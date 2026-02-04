@@ -1,0 +1,17 @@
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\bin\Debug\net8.0\Diten.Infrastructure.deps.json
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\bin\Debug\net8.0\Diten.Infrastructure.dll
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\bin\Debug\net8.0\Diten.Infrastructure.pdb
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\bin\Debug\net8.0\Diten.Application.dll
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\bin\Debug\net8.0\Diten.Domain.dll
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\bin\Debug\net8.0\Diten.Application.pdb
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\bin\Debug\net8.0\Diten.Domain.pdb
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\obj\Debug\net8.0\Diten.Infrastructure.csproj.AssemblyReference.cache
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\obj\Debug\net8.0\Diten.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\obj\Debug\net8.0\Diten.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\obj\Debug\net8.0\Diten.Infrastructure.AssemblyInfo.cs
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\obj\Debug\net8.0\Diten.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\obj\Debug\net8.0\Diten.In.B23C3681.Up2Date
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\obj\Debug\net8.0\Diten.Infrastructure.dll
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\obj\Debug\net8.0\refint\Diten.Infrastructure.dll
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\obj\Debug\net8.0\Diten.Infrastructure.pdb
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Infrastructure\obj\Debug\net8.0\ref\Diten.Infrastructure.dll

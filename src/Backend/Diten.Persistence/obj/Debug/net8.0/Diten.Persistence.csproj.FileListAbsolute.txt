@@ -1,0 +1,17 @@
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\obj\Debug\net8.0\Diten.Persistence.csproj.AssemblyReference.cache
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\obj\Debug\net8.0\Diten.Persistence.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\obj\Debug\net8.0\Diten.Persistence.AssemblyInfoInputs.cache
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\obj\Debug\net8.0\Diten.Persistence.AssemblyInfo.cs
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\obj\Debug\net8.0\Diten.Persistence.csproj.CoreCompileInputs.cache
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\bin\Debug\net8.0\Diten.Persistence.deps.json
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\bin\Debug\net8.0\Diten.Persistence.dll
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\bin\Debug\net8.0\Diten.Persistence.pdb
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\bin\Debug\net8.0\Diten.Application.dll
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\bin\Debug\net8.0\Diten.Domain.dll
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\bin\Debug\net8.0\Diten.Application.pdb
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\bin\Debug\net8.0\Diten.Domain.pdb
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\obj\Debug\net8.0\Diten.Pe.3F096B36.Up2Date
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\obj\Debug\net8.0\Diten.Persistence.dll
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\obj\Debug\net8.0\refint\Diten.Persistence.dll
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\obj\Debug\net8.0\Diten.Persistence.pdb
+C:\Users\user\Desktop\DITEN_NEW\src\Backend\Diten.Persistence\obj\Debug\net8.0\ref\Diten.Persistence.dll
