@@ -1,1 +1,11 @@
-{"Version":1,"Hash":"9ohexEFAWG+nXOmhVjxpWeTZ2CDFS8g9euZyDTOJKq8=","Source":"Diten.WebAPI","BasePath":"/","Mode":"Root","ManifestType":"Build","ReferencedProjectsConfiguration":[],"DiscoveryPatterns":[],"Assets":[],"Endpoints":[]}
+{
+  "Version": 1,
+  "Hash": "QrIsOqyJaz4qGpV1JenXBdKLGIkmkWOStIM65oI4vZA=",
+  "Source": "Diten.WebAPI",
+  "BasePath": "_content/Diten.WebAPI",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": []
+}

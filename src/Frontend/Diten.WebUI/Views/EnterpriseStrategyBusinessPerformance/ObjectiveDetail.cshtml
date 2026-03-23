@@ -1,0 +1,45 @@
+@model Diten.WebUI.Models.EnterpriseStrategy.EnterpriseStrategyPageViewModel
+@{
+    ViewData["Title"] = "Objective Detail";
+    var objectiveId = (ViewData["ObjectiveId"]?.ToString() ?? string.Empty);
+}
+
+@await Html.PartialAsync("Components/_SubdomainShell", Model)
+<div class="row g-3">
+    <div class="col-12 col-lg-8">
+        <div class="card mb-3">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Objective @objectiveId</h5>
+                <div class="btn-group btn-group-sm">
+                    <a href="/management-governance/enterprise-strategy-business-performance/objectives" class="btn btn-outline-secondary">Back to List</a>
+                    <button id="objective-detail-edit" class="btn btn-primary">Edit</button>
+                </div>
+            </div>
+        </div>
+        <ul class="nav nav-pills mb-3">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#objective-overview-tab">Overview</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#objective-metrics-tab">Target & Metrics</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#objective-initiative-tab">Initiative Alignment</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#objective-project-tab">Project Traceability</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#objective-dependency-tab">Dependencies</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#objective-evidence-tab">Decisions & Evidence</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#objective-audit-tab">Audit / Change Log</button></li>
+        </ul>
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="objective-overview-tab"><div class="card"><div class="card-body" id="objective-detail-overview"></div></div></div>
+            <div class="tab-pane fade" id="objective-metrics-tab"><div class="card"><div class="card-body" id="objective-detail-metrics"></div></div></div>
+            <div class="tab-pane fade" id="objective-initiative-tab"><div class="card"><div class="card-body" id="objective-detail-initiatives"></div></div></div>
+            <div class="tab-pane fade" id="objective-project-tab"><div class="card"><div class="card-body" id="objective-detail-projects"></div></div></div>
+            <div class="tab-pane fade" id="objective-dependency-tab"><div class="card"><div class="card-body" id="objective-detail-dependencies"></div></div></div>
+            <div class="tab-pane fade" id="objective-evidence-tab"><div class="card"><div class="card-body" id="objective-detail-evidence"></div></div></div>
+            <div class="tab-pane fade" id="objective-audit-tab"><div class="card"><div class="card-body" id="objective-detail-audit"></div></div></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-4">@await Html.PartialAsync("Components/_GovernanceSidePanel")</div>
+</div>
+
+@section Scripts {
+    <script>window.objectiveDetailId = "@objectiveId";</script>
+    <script src="~/assets/js/pages/enterprise-strategy/strategy-apis.js"></script>
+    <script src="~/assets/js/pages/enterprise-strategy/objective-detail.js"></script>
+}

@@ -1,20 +1,20 @@
 {
   "version": 2,
-  "dgSpecHash": "RZZiiVm7jVU=",
+  "dgSpecHash": "0NCWQrKlZhc=",
   "success": true,
-  "projectFilePath": "C:\\Users\\user\\Desktop\\DITEN_NEW\\src\\Backend\\Diten.Application\\Diten.Application.csproj",
+  "projectFilePath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application/Diten.Application.csproj",
   "expectedPackageFiles": [
-    "C:\\Users\\user\\.nuget\\packages\\fluentvalidation\\12.1.1\\fluentvalidation.12.1.1.nupkg.sha512",
-    "C:\\Users\\user\\.nuget\\packages\\fluentvalidation.dependencyinjectionextensions\\12.1.1\\fluentvalidation.dependencyinjectionextensions.12.1.1.nupkg.sha512",
-    "C:\\Users\\user\\.nuget\\packages\\mediatr\\14.0.0\\mediatr.14.0.0.nupkg.sha512",
-    "C:\\Users\\user\\.nuget\\packages\\mediatr.contracts\\2.0.1\\mediatr.contracts.2.0.1.nupkg.sha512",
-    "C:\\Users\\user\\.nuget\\packages\\microsoft.extensions.dependencyinjection.abstractions\\10.0.0\\microsoft.extensions.dependencyinjection.abstractions.10.0.0.nupkg.sha512",
-    "C:\\Users\\user\\.nuget\\packages\\microsoft.extensions.logging.abstractions\\10.0.0\\microsoft.extensions.logging.abstractions.10.0.0.nupkg.sha512",
-    "C:\\Users\\user\\.nuget\\packages\\microsoft.identitymodel.abstractions\\8.14.0\\microsoft.identitymodel.abstractions.8.14.0.nupkg.sha512",
-    "C:\\Users\\user\\.nuget\\packages\\microsoft.identitymodel.jsonwebtokens\\8.14.0\\microsoft.identitymodel.jsonwebtokens.8.14.0.nupkg.sha512",
-    "C:\\Users\\user\\.nuget\\packages\\microsoft.identitymodel.logging\\8.14.0\\microsoft.identitymodel.logging.8.14.0.nupkg.sha512",
-    "C:\\Users\\user\\.nuget\\packages\\microsoft.identitymodel.tokens\\8.14.0\\microsoft.identitymodel.tokens.8.14.0.nupkg.sha512",
-    "C:\\Users\\user\\.nuget\\packages\\system.diagnostics.diagnosticsource\\10.0.0\\system.diagnostics.diagnosticsource.10.0.0.nupkg.sha512"
+    "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget/fluentvalidation/12.1.1/fluentvalidation.12.1.1.nupkg.sha512",
+    "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget/fluentvalidation.dependencyinjectionextensions/12.1.1/fluentvalidation.dependencyinjectionextensions.12.1.1.nupkg.sha512",
+    "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget/mediatr/14.0.0/mediatr.14.0.0.nupkg.sha512",
+    "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget/mediatr.contracts/2.0.1/mediatr.contracts.2.0.1.nupkg.sha512",
+    "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget/microsoft.extensions.dependencyinjection.abstractions/10.0.0/microsoft.extensions.dependencyinjection.abstractions.10.0.0.nupkg.sha512",
+    "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget/microsoft.extensions.logging.abstractions/10.0.0/microsoft.extensions.logging.abstractions.10.0.0.nupkg.sha512",
+    "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget/microsoft.identitymodel.abstractions/8.14.0/microsoft.identitymodel.abstractions.8.14.0.nupkg.sha512",
+    "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget/microsoft.identitymodel.jsonwebtokens/8.14.0/microsoft.identitymodel.jsonwebtokens.8.14.0.nupkg.sha512",
+    "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget/microsoft.identitymodel.logging/8.14.0/microsoft.identitymodel.logging.8.14.0.nupkg.sha512",
+    "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget/microsoft.identitymodel.tokens/8.14.0/microsoft.identitymodel.tokens.8.14.0.nupkg.sha512",
+    "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget/system.diagnostics.diagnosticsource/10.0.0/system.diagnostics.diagnosticsource.10.0.0.nupkg.sha512"
   ],
   "logs": []
 }

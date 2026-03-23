@@ -2,11 +2,15 @@ using Asp.Versioning;
 using Diten.Application;
 using Diten.Persistence;
 using Diten.Infrastructure;
+using Diten.WebAPI.Health;
+using Diten.WebAPI.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllers();
+builder.Services.AddHealthChecks()
+    .AddCheck<EnterpriseStrategyDependencyHealthCheck>("enterprise_strategy_ppm_dependency");
 
 // Add Layers
 builder.Services.AddApplication();
@@ -42,6 +46,8 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+Directory.CreateDirectory(Path.Combine(app.Environment.ContentRootPath, "Data", "uploads"));
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -56,10 +62,15 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseCors("AllowAll");
+app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHealthChecks("/healthz");
 
 // Seed Database
 await DbInitializer.SeedData(app.Services);

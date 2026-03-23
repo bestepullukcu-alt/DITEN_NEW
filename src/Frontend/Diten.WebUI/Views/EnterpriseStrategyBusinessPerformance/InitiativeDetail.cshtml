@@ -1,0 +1,37 @@
+@model Diten.WebUI.Models.EnterpriseStrategy.EnterpriseStrategyPageViewModel
+@{
+    ViewData["Title"] = "Initiative Detail";
+    var initiativeId = (ViewData["InitiativeId"]?.ToString() ?? string.Empty);
+}
+
+@await Html.PartialAsync("Components/_SubdomainShell", Model)
+<div class="row g-3">
+    <div class="col-12 col-lg-8">
+        <div class="card mb-3"><div class="card-body d-flex justify-content-between align-items-center"><h5 class="mb-0">Initiative @initiativeId</h5><a class="btn btn-sm btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/initiatives">Back</a></div></div>
+        <ul class="nav nav-pills mb-3">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#init-strategy">Strategy Overview</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#init-execution">Execution Summary</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#init-kpi">KPI / Success Measure</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#init-projects">Linked Projects</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#init-dependencies">Dependencies</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#init-evidence">Decisions & Evidence</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#init-audit">Audit / Sync Status</button></li>
+        </ul>
+        <div class="tab-content">
+            <div id="init-strategy" class="tab-pane fade show active"><div class="card"><div class="card-body" id="initiative-detail-strategy"></div></div></div>
+            <div id="init-execution" class="tab-pane fade"><div class="card"><div class="card-body" id="initiative-detail-execution"></div></div></div>
+            <div id="init-kpi" class="tab-pane fade"><div class="card"><div class="card-body" id="initiative-detail-kpi"></div></div></div>
+            <div id="init-projects" class="tab-pane fade"><div class="card"><div class="card-body" id="initiative-detail-projects"></div></div></div>
+            <div id="init-dependencies" class="tab-pane fade"><div class="card"><div class="card-body" id="initiative-detail-dependencies"></div></div></div>
+            <div id="init-evidence" class="tab-pane fade"><div class="card"><div class="card-body" id="initiative-detail-evidence"></div></div></div>
+            <div id="init-audit" class="tab-pane fade"><div class="card"><div class="card-body" id="initiative-detail-audit"></div></div></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-4">@await Html.PartialAsync("Components/_GovernanceSidePanel")</div>
+</div>
+
+@section Scripts {
+    <script>window.initiativeDetailId = "@initiativeId";</script>
+    <script src="~/assets/js/pages/enterprise-strategy/strategy-apis.js"></script>
+    <script src="~/assets/js/pages/enterprise-strategy/initiative-detail.js"></script>
+}

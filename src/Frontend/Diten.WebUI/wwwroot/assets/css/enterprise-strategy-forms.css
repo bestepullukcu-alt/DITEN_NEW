@@ -1,0 +1,180 @@
+.es-modal .modal-dialog {
+  max-width: 980px;
+}
+
+.es-modal .modal-content {
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.es-modal .modal-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  max-height: calc(90vh - 160px);
+  padding: 1rem 1.25rem 0.75rem;
+}
+
+.es-modal .modal-header {
+  flex: 0 0 auto;
+  border-bottom: 1px solid #dee2e6;
+  background: #fff;
+  z-index: 2;
+}
+
+.es-modal .modal-header .modal-title {
+  font-weight: 700;
+  margin-bottom: 0.1rem;
+}
+
+.es-modal .modal-footer.sticky-footer {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  border-top: 1px solid #dee2e6;
+  z-index: 2;
+  flex: 0 0 auto;
+  padding: 0.75rem 1.25rem;
+}
+
+.es-form-section-header {
+  border-bottom: 2px solid #dfe6ee;
+  padding: 0.15rem 0 0.45rem;
+  margin: 0.75rem 0 0.65rem;
+}
+
+.es-form-section-header h6 {
+  font-size: 0.83rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.es-form-grid .form-label {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.es-form-grid .form-label:not(.es-required) {
+  color: #4f5b68;
+}
+
+.es-modal input[readonly],
+.es-modal textarea[readonly] {
+  background-color: #f6f8fb;
+  color: #5a6776;
+}
+
+.es-form-grid .form-text {
+  margin-top: 0.2rem;
+}
+
+.es-compact-table {
+  border: 1px solid #e3e8ef;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.es-compact-table-header,
+.es-compact-table-row {
+  display: grid;
+  grid-template-columns: 2.1fr 1.1fr 1fr 1fr 1fr 1.1fr auto;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.45rem 0.55rem;
+}
+
+.es-objective-target-table .es-compact-table-header,
+.es-objective-target-table .es-compact-table-row {
+  grid-template-columns: 1fr 1fr 1.1fr auto;
+}
+
+.es-compact-table-header {
+  background: #f7f9fc;
+  border-bottom: 1px solid #e3e8ef;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #44546a;
+}
+
+.es-compact-table-row + .es-compact-table-row {
+  border-top: 1px solid #edf1f6;
+}
+
+.es-compact-table-row .form-control.form-control-sm,
+.es-compact-table-row .form-select.form-select-sm {
+  min-height: calc(1.45em + 0.5rem + 2px);
+  padding: 0.2rem 0.45rem;
+  font-size: 0.82rem;
+}
+
+.es-field-help {
+  font-size: 0.78rem;
+  color: #6c757d;
+}
+
+.es-required::after {
+  content: " *";
+  color: #dc3545;
+}
+
+.es-validation-summary {
+  margin-bottom: 0.75rem;
+}
+
+.es-row-actions-col {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.es-row-actions .dropdown-toggle::after,
+.es-row-actions .btn[data-bs-toggle="dropdown"]::after {
+  display: none;
+}
+
+.connection-register-table-wrap {
+  max-height: 68vh;
+  overflow: auto;
+}
+
+#connection-register-table th,
+#connection-register-table td {
+  white-space: nowrap;
+  font-size: 0.8rem;
+}
+
+.es-col-draggable {
+  cursor: grab;
+  user-select: none;
+}
+
+.es-col-drag-handle {
+  cursor: grab;
+  color: #6c757d;
+  font-size: 0.8rem;
+}
+
+.es-col-dragging {
+  opacity: 0.55;
+}
+
+.es-col-drop-target {
+  outline: 2px dashed #6ea8fe;
+  outline-offset: -2px;
+}
+
+#connection-plan-years-grid .conn-plan-cell {
+  border: 1px solid #e9edf3;
+  border-radius: 0.4rem;
+  padding: 0.4rem;
+}
+
+#connection-plan-years-grid .conn-plan-cell-active {
+  border-color: #0d6efd;
+  background: #eef5ff;
+}
+
+#connection-plan-years-grid .conn-plan-cell-dim {
+  opacity: 0.55;
+  background: #f8f9fa;
+}

@@ -1,32 +1,97 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\user\\Desktop\\DITEN_NEW\\src\\Frontend\\Diten.WebUI\\Diten.WebUI.csproj": {}
+    "/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Diten.WebUI.csproj": {}
   },
   "projects": {
-    "C:\\Users\\user\\Desktop\\DITEN_NEW\\src\\Frontend\\Diten.WebUI\\Diten.WebUI.csproj": {
+    "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application/Diten.Application.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\user\\Desktop\\DITEN_NEW\\src\\Frontend\\Diten.WebUI\\Diten.WebUI.csproj",
-        "projectName": "Diten.WebUI",
-        "projectPath": "C:\\Users\\user\\Desktop\\DITEN_NEW\\src\\Frontend\\Diten.WebUI\\Diten.WebUI.csproj",
-        "packagesPath": "C:\\Users\\user\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\user\\Desktop\\DITEN_NEW\\src\\Frontend\\Diten.WebUI\\obj\\",
+        "projectUniqueName": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application/Diten.Application.csproj",
+        "projectName": "Diten.Application",
+        "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application/Diten.Application.csproj",
+        "packagesPath": "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget",
+        "outputPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application/obj/",
         "projectStyle": "PackageReference",
-        "fallbackFolders": [
-          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
-        ],
         "configFilePaths": [
-          "C:\\Users\\user\\AppData\\Roaming\\NuGet\\NuGet.Config",
-          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
-          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
+          "/Users/natig/.nuget/NuGet/NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net8.0"
         ],
         "sources": {
-          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
-          "C:\\Program Files\\dotnet\\library-packs": {},
+          "https://api.nuget.org/v3/index.json": {}
+        },
+        "frameworks": {
+          "net8.0": {
+            "targetAlias": "net8.0",
+            "projectReferences": {
+              "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/Diten.Domain.csproj": {
+                "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/Diten.Domain.csproj"
+              }
+            }
+          }
+        },
+        "warningProperties": {
+          "warnAsError": [
+            "NU1605"
+          ]
+        },
+        "restoreAuditProperties": {
+          "enableAudit": "true",
+          "auditLevel": "low",
+          "auditMode": "direct"
+        }
+      },
+      "frameworks": {
+        "net8.0": {
+          "targetAlias": "net8.0",
+          "dependencies": {
+            "FluentValidation.DependencyInjectionExtensions": {
+              "target": "Package",
+              "version": "[12.1.1, )"
+            },
+            "MediatR": {
+              "target": "Package",
+              "version": "[14.0.0, )"
+            }
+          },
+          "imports": [
+            "net461",
+            "net462",
+            "net47",
+            "net471",
+            "net472",
+            "net48",
+            "net481"
+          ],
+          "assetTargetFallback": true,
+          "warn": true,
+          "frameworkReferences": {
+            "Microsoft.NETCore.App": {
+              "privateAssets": "all"
+            }
+          },
+          "runtimeIdentifierGraphPath": "/Users/natig/.dotnet/sdk/8.0.417/PortableRuntimeIdentifierGraph.json"
+        }
+      }
+    },
+    "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/Diten.Domain.csproj": {
+      "version": "1.0.0",
+      "restore": {
+        "projectUniqueName": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/Diten.Domain.csproj",
+        "projectName": "Diten.Domain",
+        "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/Diten.Domain.csproj",
+        "packagesPath": "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget",
+        "outputPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/obj/",
+        "projectStyle": "PackageReference",
+        "configFilePaths": [
+          "/Users/natig/.nuget/NuGet/NuGet.Config"
+        ],
+        "originalTargetFrameworks": [
+          "net8.0"
+        ],
+        "sources": {
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -44,12 +109,157 @@
           "enableAudit": "true",
           "auditLevel": "low",
           "auditMode": "direct"
-        },
-        "SdkAnalysisLevel": "10.0.100"
+        }
       },
       "frameworks": {
         "net8.0": {
           "targetAlias": "net8.0",
+          "imports": [
+            "net461",
+            "net462",
+            "net47",
+            "net471",
+            "net472",
+            "net48",
+            "net481"
+          ],
+          "assetTargetFallback": true,
+          "warn": true,
+          "frameworkReferences": {
+            "Microsoft.NETCore.App": {
+              "privateAssets": "all"
+            }
+          },
+          "runtimeIdentifierGraphPath": "/Users/natig/.dotnet/sdk/8.0.417/PortableRuntimeIdentifierGraph.json"
+        }
+      }
+    },
+    "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Persistence/Diten.Persistence.csproj": {
+      "version": "1.0.0",
+      "restore": {
+        "projectUniqueName": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Persistence/Diten.Persistence.csproj",
+        "projectName": "Diten.Persistence",
+        "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Persistence/Diten.Persistence.csproj",
+        "packagesPath": "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget",
+        "outputPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Persistence/obj/",
+        "projectStyle": "PackageReference",
+        "configFilePaths": [
+          "/Users/natig/.nuget/NuGet/NuGet.Config"
+        ],
+        "originalTargetFrameworks": [
+          "net8.0"
+        ],
+        "sources": {
+          "https://api.nuget.org/v3/index.json": {}
+        },
+        "frameworks": {
+          "net8.0": {
+            "targetAlias": "net8.0",
+            "projectReferences": {
+              "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application/Diten.Application.csproj": {
+                "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application/Diten.Application.csproj"
+              },
+              "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/Diten.Domain.csproj": {
+                "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/Diten.Domain.csproj"
+              }
+            }
+          }
+        },
+        "warningProperties": {
+          "warnAsError": [
+            "NU1605"
+          ]
+        },
+        "restoreAuditProperties": {
+          "enableAudit": "true",
+          "auditLevel": "low",
+          "auditMode": "direct"
+        }
+      },
+      "frameworks": {
+        "net8.0": {
+          "targetAlias": "net8.0",
+          "dependencies": {
+            "Microsoft.Extensions.Configuration.Abstractions": {
+              "target": "Package",
+              "version": "[10.0.2, )"
+            },
+            "MongoDB.Driver": {
+              "target": "Package",
+              "version": "[3.6.0, )"
+            }
+          },
+          "imports": [
+            "net461",
+            "net462",
+            "net47",
+            "net471",
+            "net472",
+            "net48",
+            "net481"
+          ],
+          "assetTargetFallback": true,
+          "warn": true,
+          "frameworkReferences": {
+            "Microsoft.NETCore.App": {
+              "privateAssets": "all"
+            }
+          },
+          "runtimeIdentifierGraphPath": "/Users/natig/.dotnet/sdk/8.0.417/PortableRuntimeIdentifierGraph.json"
+        }
+      }
+    },
+    "/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Diten.WebUI.csproj": {
+      "version": "1.0.0",
+      "restore": {
+        "projectUniqueName": "/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Diten.WebUI.csproj",
+        "projectName": "Diten.WebUI",
+        "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Diten.WebUI.csproj",
+        "packagesPath": "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget",
+        "outputPath": "/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/obj/",
+        "projectStyle": "PackageReference",
+        "configFilePaths": [
+          "/Users/natig/.nuget/NuGet/NuGet.Config"
+        ],
+        "originalTargetFrameworks": [
+          "net8.0"
+        ],
+        "sources": {
+          "https://api.nuget.org/v3/index.json": {}
+        },
+        "frameworks": {
+          "net8.0": {
+            "targetAlias": "net8.0",
+            "projectReferences": {
+              "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application/Diten.Application.csproj": {
+                "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application/Diten.Application.csproj"
+              },
+              "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Persistence/Diten.Persistence.csproj": {
+                "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Persistence/Diten.Persistence.csproj"
+              }
+            }
+          }
+        },
+        "warningProperties": {
+          "warnAsError": [
+            "NU1605"
+          ]
+        },
+        "restoreAuditProperties": {
+          "enableAudit": "true",
+          "auditLevel": "low",
+          "auditMode": "direct"
+        }
+      },
+      "frameworks": {
+        "net8.0": {
+          "targetAlias": "net8.0",
+          "dependencies": {
+            "Asp.Versioning.Mvc": {
+              "target": "Package",
+              "version": "[8.1.1, )"
+            }
+          },
           "imports": [
             "net461",
             "net462",
@@ -69,7 +279,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.100-rc.2.25502.107/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "/Users/natig/.dotnet/sdk/8.0.417/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

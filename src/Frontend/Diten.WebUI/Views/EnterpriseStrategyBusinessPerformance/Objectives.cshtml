@@ -1,0 +1,244 @@
+@model Diten.WebUI.Models.EnterpriseStrategy.EnterpriseStrategyPageViewModel
+@{
+    ViewData["Title"] = "Strategy Objectives";
+}
+@await Html.PartialAsync("Components/_SubdomainShell", Model)
+<div class="row g-3">
+    <div class="col-12">
+        <div class="card mb-3">
+            <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+                <input id="objective-search" class="form-control form-control-sm w-auto" placeholder="Search objectives" />
+                <select id="objective-filter-parent" class="form-select form-select-sm w-auto"><option value="">Parent Goal</option></select>
+                <select id="objective-filter-owner" class="form-select form-select-sm w-auto"><option value="">Owner</option></select>
+                <select id="objective-filter-status" class="form-select form-select-sm w-auto"><option value="">Status</option></select>
+                <select id="objective-filter-type" class="form-select form-select-sm w-auto"><option value="">Type</option></select>
+                <select id="objective-filter-priority" class="form-select form-select-sm w-auto"><option value="">Priority</option></select>
+                <select id="objective-filter-contribution-type" class="form-select form-select-sm w-auto"><option value="">Contribution Type</option></select>
+                <select id="objective-filter-inherit-company" class="form-select form-select-sm w-auto"><option value="">Inherit Scope</option><option value="true">Yes</option><option value="false">No</option></select>
+                <input id="objective-filter-company" class="form-control form-control-sm w-auto" placeholder="Company" list="objective-filter-company-list" />
+                <input id="objective-filter-start-year" class="form-control form-control-sm w-auto" placeholder="Start Year" />
+                <input id="objective-filter-end-year" class="form-control form-control-sm w-auto" placeholder="End Year" />
+                <input id="objective-filter-scope" class="form-control form-control-sm w-auto" placeholder="Entity Scope" />
+                <button id="objective-apply-filters" class="btn btn-sm btn-outline-secondary">Apply</button>
+                <button id="objective-columns-btn" class="btn btn-sm btn-outline-secondary">Columns</button>
+                <a class="btn btn-sm btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/objectives/alignment">Objective Alignment</a>
+                <a class="btn btn-sm btn-primary ms-auto" href="/management-governance/enterprise-strategy-business-performance/library/instantiate?sourceType=Objective">Create from Library</a>
+                <button id="objective-create" class="btn btn-sm btn-outline-primary">Create Blank</button>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Data Actions</button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3">
+                        <li><button type="button" class="dropdown-item" id="objective-data-import-page">Import current page dataset</button></li>
+                        <li><button type="button" class="dropdown-item" id="objective-data-import-workbook">Import workbook</button></li>
+                        <li><hr class="dropdown-divider" /></li>
+                        <li><button type="button" class="dropdown-item" id="objective-export-csv">Export CSV</button></li>
+                        <li><button type="button" class="dropdown-item" id="objective-export-xlsx">Export Excel</button></li>
+                        <li><button type="button" class="dropdown-item" id="objective-export-workbook">Export all sheets</button></li>
+                    </ul>
+                </div>
+                <input id="objective-import-file" type="file" accept=".csv,.xlsx" class="d-none" />
+                <input id="objective-import-workbook-file" type="file" accept=".xlsx" class="d-none" />
+            </div>
+        </div>
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table" id="objectives-table">
+                    <thead><tr id="objectives-header-row"></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade es-modal" id="objectiveEditorModal" tabindex="-1" aria-hidden="true" data-bs-keyboard="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="objective-modal-title">Create Objective</h5>
+                    <p class="small text-muted mb-0">Define the objective, attach it to a parent goal, and specify contribution and target logic.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                @{
+                    ViewData["Id"] = "objective-form-error";
+                }
+                @await Html.PartialAsync("Components/Forms/_ValidationSummary")
+                @{
+                    ViewData["Title"] = "Objective Basics";
+                    ViewData["Subtitle"] = "Define objective identity and parent strategy ownership.";
+                }
+                @await Html.PartialAsync("Components/Forms/_SectionHeader")
+                <div class="row g-2 es-form-grid">
+                    <div class="col-12 col-md-6">
+                        <label for="objective-id" class="form-label">Objective ID</label>
+                        <input id="objective-id" class="form-control" readonly autocomplete="off" />
+                        <div class="es-field-help">System-assigned on create (preview). Immutable after creation.</div>
+                        <div class="es-field-help">Required on create. Use governed objective code.</div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="objective-name" class="form-label es-required">Objective</label>
+                        <input id="objective-name" class="form-control" required />
+                    </div>
+                    <div class="col-12 col-md-6">
+                        @{
+                            ViewData["Label"] = "Parent Goal";
+                            ViewData["Id"] = "objective-parent-goal";
+                            ViewData["ListId"] = "objective-parent-goal-list";
+                            ViewData["Placeholder"] = "Search goal by name or ID";
+                            ViewData["Required"] = "true";
+                        }
+                        @await Html.PartialAsync("Components/Forms/_SearchableEntitySelect")
+                        <div class="es-field-help">Search by Goal Name or Goal ID.</div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="objective-owner" class="form-label es-required">Owner</label>
+                        <input id="objective-owner" class="form-control" list="objective-owner-list" required />
+                        <datalist id="objective-owner-list"></datalist>
+                        <div class="es-field-help">Select business owner display name.</div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label for="objective-status" class="form-label">Status</label>
+                        <select id="objective-status" class="form-select"><option value="">Select status</option></select>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label for="objective-type" class="form-label es-required">Objective Type</label>
+                        <select id="objective-type" class="form-select"><option value="">Select type</option></select>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label for="objective-priority" class="form-label es-required">Priority</label>
+                        <select id="objective-priority" class="form-select"><option value="">Select priority</option></select>
+                    </div>
+                    <div class="col-12">
+                        <label for="objective-statement" class="form-label es-required">Objective Statement</label>
+                        <textarea id="objective-statement" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+
+                @{
+                    ViewData["Title"] = "Contribution & Horizon";
+                    ViewData["Subtitle"] = "Contribution logic, dates, and dependencies.";
+                }
+                @await Html.PartialAsync("Components/Forms/_SectionHeader")
+                <div class="row g-2 mb-3 es-form-grid">
+                    <div class="col-12 col-md-4">
+                        <label for="objective-contribution-type" class="form-label es-required">Contribution Type</label>
+                        <select id="objective-contribution-type" class="form-select"><option value="">Select contribution type</option></select>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label for="objective-contribution-weight" class="form-label">Contribution Weight %</label>
+                        <input id="objective-contribution-weight" type="number" min="0" max="100" step="0.01" class="form-control" placeholder="Optional" />
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label for="objective-entity-scope" class="form-label">Entity Scope</label>
+                        <input id="objective-entity-scope" class="form-control" />
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="objective-horizon-start-year" class="form-label">Start Year</label>
+                        <input id="objective-horizon-start-year" type="number" class="form-control" placeholder="2027" min="1900" max="2100" step="1" inputmode="numeric" />
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="objective-horizon-end-year" class="form-label">End Year</label>
+                        <input id="objective-horizon-end-year" type="number" class="form-control" placeholder="2031" min="1900" max="2100" step="1" inputmode="numeric" />
+                    </div>
+                    <div class="col-12">
+                        <label for="objective-dependency-notes" class="form-label">Dependency Notes</label>
+                        <textarea id="objective-dependency-notes" rows="2" class="form-control"></textarea>
+                        <div id="objective-coverage-warning" class="form-text text-muted d-none">No downstream initiative alignment yet.</div>
+                    </div>
+                </div>
+
+                @{
+                    ViewData["Title"] = "Company Scope";
+                    ViewData["Subtitle"] = "By default, objective scope inherits from the parent goal.";
+                }
+                @await Html.PartialAsync("Components/Forms/_SectionHeader")
+                <div class="row g-2 mb-3 es-form-grid">
+                    <div class="col-12 col-md-4">
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="objective-inherit-company-scope" checked />
+                            <label class="form-check-label" for="objective-inherit-company-scope">Inherit company scope from Goal</label>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label for="objective-primary-company" class="form-label">Primary Company</label>
+                        <input id="objective-primary-company" class="form-control" list="objective-company-list" />
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label for="objective-applicable-companies" class="form-label">Applicable Companies</label>
+                        <input id="objective-applicable-companies" class="form-control" placeholder="Comma-separated company IDs" />
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <strong>Targets</strong>
+                        <button id="objective-add-target" type="button" class="btn btn-sm btn-outline-secondary">Add Target Row</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="es-field-help mb-2">Workbook-aligned row: Baseline Value, Target Value, Aggregation Method.</div>
+                        <div class="es-compact-table es-objective-target-table">
+                            <div class="es-compact-table-header">
+                                <div>Baseline Value</div>
+                                <div>Target Value</div>
+                                <div>Aggregation Method</div>
+                                <div></div>
+                            </div>
+                            <div id="objective-targets-editor"></div>
+                        </div>
+                    </div>
+                </div>
+
+                @{
+                    ViewData["Title"] = "Governance";
+                    ViewData["Subtitle"] = "Decision/evidence references and version visibility.";
+                }
+                @await Html.PartialAsync("Components/Forms/_SectionHeader")
+                @{
+                    ViewData["Prefix"] = "objective";
+                    ViewData["IncludeVersion"] = "true";
+                    ViewData["DecisionLabel"] = "Decision Ref";
+                    ViewData["EvidenceLabel"] = "Evidence Ref";
+                }
+                <div class="es-form-grid">
+                    @await Html.PartialAsync("Components/Forms/_GovernanceFields")
+                </div>
+                <datalist id="objective-company-list"></datalist>
+                <datalist id="objective-filter-company-list"></datalist>
+            </div>
+            @{
+                ViewData["SaveId"] = "objective-save";
+                ViewData["SaveLabel"] = "Create Objective";
+            }
+            @await Html.PartialAsync("Components/Forms/_StickyModalFooter")
+        </div>
+    </div>
+</div>
+
+<div class="modal fade es-modal" id="objectiveGovernanceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Objective Governance</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2">
+                    <div class="col-12"><label class="form-label">Objective ID</label><input id="objective-gov-id" class="form-control" readonly /></div>
+                    <div class="col-12"><label class="form-label">Decision Ref</label><input id="objective-gov-decision" class="form-control" readonly /></div>
+                    <div class="col-12"><label class="form-label">Evidence Ref</label><input id="objective-gov-evidence" class="form-control" readonly /></div>
+                    <div class="col-12"><label class="form-label">Version</label><input id="objective-gov-version" class="form-control" readonly /></div>
+                </div>
+            </div>
+            <div class="modal-footer sticky-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/js/pages/enterprise-strategy/strategy-apis.js" asp-append-version="true"></script>
+    <script src="~/assets/js/pages/enterprise-strategy/objectives.js" asp-append-version="true"></script>
+}

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace Diten.Persistence.Context;
@@ -17,4 +18,8 @@ public class MongoDbContext
     {
         return _database.GetCollection<T>(name);
     }
+
+    /// <summary>Runs a lightweight server ping against the configured database (for health checks).</summary>
+    public Task PingAsync(CancellationToken cancellationToken = default) =>
+        _database.RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: cancellationToken);
 }

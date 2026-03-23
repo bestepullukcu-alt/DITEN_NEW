@@ -6,4 +6,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Asp.Versioning.Mvc" Version="8.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Backend\Diten.Application\Diten.Application.csproj" />
+    <ProjectReference Include="..\..\Backend\Diten.Persistence\Diten.Persistence.csproj" />
+  </ItemGroup>
+
 </Project>

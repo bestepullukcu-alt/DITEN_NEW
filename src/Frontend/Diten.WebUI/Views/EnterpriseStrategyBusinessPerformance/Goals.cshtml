@@ -1,0 +1,231 @@
+@model Diten.WebUI.Models.EnterpriseStrategy.EnterpriseStrategyPageViewModel
+@{
+    ViewData["Title"] = "Strategy Goals";
+}
+@await Html.PartialAsync("Components/_SubdomainShell", Model)
+<div class="row g-3">
+    <div class="col-12">
+        <div class="card mb-3">
+            <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+                <input id="goal-search" class="form-control form-control-sm w-auto" placeholder="Search goals" />
+                <select id="goal-filter-category" class="form-select form-select-sm w-auto"><option value="">Category</option></select>
+                <select id="goal-filter-owner" class="form-select form-select-sm w-auto"><option value="">Owner</option></select>
+                <select id="goal-filter-status" class="form-select form-select-sm w-auto"><option value="">Status</option></select>
+                <select id="goal-filter-priority" class="form-select form-select-sm w-auto"><option value="">Priority</option></select>
+                <select id="goal-filter-scope-mode" class="form-select form-select-sm w-auto"><option value="">Scope Mode</option></select>
+                <input id="goal-filter-company" class="form-control form-control-sm w-auto" placeholder="Company" list="goal-filter-company-list" />
+                <input id="goal-filter-start-year" class="form-control form-control-sm w-auto" placeholder="Start Year" />
+                <input id="goal-filter-end-year" class="form-control form-control-sm w-auto" placeholder="End Year" />
+                <input id="goal-filter-scope" class="form-control form-control-sm w-auto" placeholder="Entity Scope" />
+                <button id="goal-apply-filters" class="btn btn-sm btn-outline-secondary">Apply</button>
+                <button id="goal-columns-btn" class="btn btn-sm btn-outline-secondary">Columns</button>
+                <a class="btn btn-sm btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/goals/hierarchy">Goal Hierarchy</a>
+                <a class="btn btn-sm btn-primary ms-auto" href="/management-governance/enterprise-strategy-business-performance/library/instantiate?sourceType=Goal">Create from Library</a>
+                <button id="goal-create" class="btn btn-sm btn-outline-primary">Create Blank</button>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Data Actions</button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3">
+                        <li><button type="button" class="dropdown-item" id="goal-data-import-page">Import current page dataset</button></li>
+                        <li><button type="button" class="dropdown-item" id="goal-data-import-workbook">Import workbook</button></li>
+                        <li><hr class="dropdown-divider" /></li>
+                        <li><button type="button" class="dropdown-item" id="goal-export-csv">Export CSV</button></li>
+                        <li><button type="button" class="dropdown-item" id="goal-export-xlsx">Export Excel</button></li>
+                        <li><button type="button" class="dropdown-item" id="goal-export-workbook">Export all sheets</button></li>
+                    </ul>
+                </div>
+                <input id="goal-import-file" type="file" accept=".csv,.xlsx" class="d-none" />
+                <input id="goal-import-workbook-file" type="file" accept=".xlsx" class="d-none" />
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="row g-2" id="goal-summary-cards"></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table" id="goals-table">
+                    <thead>
+                        <tr id="goals-header-row"></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade es-modal" id="goalEditorModal" tabindex="-1" aria-hidden="true" data-bs-keyboard="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="goal-modal-title">Create Goal</h5>
+                    <p class="small text-muted mb-0">Define the strategic goal, planning horizon, ownership, and metric targets.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                @{
+                    ViewData["Id"] = "goal-form-error";
+                }
+                @await Html.PartialAsync("Components/Forms/_ValidationSummary")
+
+                @{
+                    ViewData["Title"] = "Goal Basics";
+                    ViewData["Subtitle"] = "Core identity and ownership of the governed goal.";
+                }
+                @await Html.PartialAsync("Components/Forms/_SectionHeader")
+                <div class="row g-2 es-form-grid">
+                    <div class="col-12 col-md-6">
+                        <label for="goal-id" class="form-label">Goal ID</label>
+                        <input id="goal-id" class="form-control" readonly autocomplete="off" />
+                        <div class="es-field-help">System-assigned on create (preview shown). Immutable after creation.</div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="goal-name" class="form-label es-required">Goal</label>
+                        <input id="goal-name" class="form-control" required />
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="goal-category" class="form-label es-required">Category</label>
+                        <select id="goal-category" class="form-select" required><option value="">Select category</option></select>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="goal-owner" class="form-label es-required">Owner</label>
+                        <input id="goal-owner" class="form-control" list="goal-owner-list" required />
+                        <datalist id="goal-owner-list"></datalist>
+                        <div class="es-field-help">Use owner display name, not an internal identifier.</div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="goal-status" class="form-label">Status</label>
+                        <select id="goal-status" class="form-select"><option value="">Select status</option></select>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="goal-priority" class="form-label">Priority</label>
+                        <select id="goal-priority" class="form-select"><option value="">Select priority</option></select>
+                    </div>
+                    <div class="col-12">
+                        <label for="goal-statement" class="form-label es-required">Goal Statement</label>
+                        <textarea id="goal-statement" class="form-control" rows="3" required></textarea>
+                    </div>
+                </div>
+
+                @{
+                    ViewData["Title"] = "Planning & Scope";
+                    ViewData["Subtitle"] = "Define horizon boundaries and scope context.";
+                }
+                @await Html.PartialAsync("Components/Forms/_SectionHeader")
+                <div class="row g-2 mb-3 es-form-grid">
+                    <div class="col-12 col-md-6">
+                        <label for="goal-planning-start-year" class="form-label">Start Year</label>
+                        <input id="goal-planning-start-year" type="number" class="form-control" placeholder="2027" min="1900" max="2100" step="1" inputmode="numeric" />
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="goal-planning-end-year" class="form-label">End Year</label>
+                        <input id="goal-planning-end-year" type="number" class="form-control" placeholder="2031" min="1900" max="2100" step="1" inputmode="numeric" />
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="goal-entity-scope" class="form-label">Related Entity Scope</label>
+                        <input id="goal-entity-scope" class="form-control" placeholder="Enterprise, Region, BU..." />
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="goal-change-log-ref" class="form-label">Change Log Ref</label>
+                        <input id="goal-change-log-ref" class="form-control" />
+                    </div>
+                </div>
+
+                @{
+                    ViewData["Title"] = "Company Scope";
+                    ViewData["Subtitle"] = "Use company scope to define where this goal applies.";
+                }
+                @await Html.PartialAsync("Components/Forms/_SectionHeader")
+                <div class="row g-2 mb-3 es-form-grid">
+                    <div class="col-12 col-md-4">
+                        <label for="goal-scope-mode" class="form-label">Scope Mode</label>
+                        <select id="goal-scope-mode" class="form-select"><option value="">Select scope mode</option></select>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label for="goal-primary-company" class="form-label">Primary Company</label>
+                        <input id="goal-primary-company" class="form-control" list="goal-company-list" />
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label for="goal-applicable-companies" class="form-label">Applicable Companies</label>
+                        <input id="goal-applicable-companies" class="form-control" placeholder="Comma-separated company IDs" />
+                        <div class="es-field-help">For multi-company scope, enter one or more company IDs.</div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <strong>Metrics</strong>
+                        <button id="goal-add-metric" type="button" class="btn btn-sm btn-outline-secondary">Add Metric</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="es-field-help mb-2">Workbook-aligned row: Goal Metric, Goal Metric Type, Baseline Value, Target Value, Unit of Measure, Aggregation Method.</div>
+                        <div class="es-compact-table es-goal-metric-table">
+                            <div class="es-compact-table-header">
+                                <div>Goal Metric</div>
+                                <div>Goal Metric Type</div>
+                                <div>Baseline Value</div>
+                                <div>Target Value</div>
+                                <div>Unit of Measure</div>
+                                <div>Aggregation Method</div>
+                                <div></div>
+                            </div>
+                            <div id="goal-metrics-editor"></div>
+                        </div>
+                    </div>
+                </div>
+
+                @{
+                    ViewData["Title"] = "Governance";
+                    ViewData["Subtitle"] = "References for decision and evidence traceability.";
+                }
+                @await Html.PartialAsync("Components/Forms/_SectionHeader")
+                @{
+                    ViewData["Prefix"] = "goal";
+                    ViewData["IncludeVersion"] = "true";
+                    ViewData["DecisionLabel"] = "Decision Reference";
+                    ViewData["EvidenceLabel"] = "Evidence Link";
+                }
+                <div class="es-form-grid">
+                    @await Html.PartialAsync("Components/Forms/_GovernanceFields")
+                </div>
+                <datalist id="goal-company-list"></datalist>
+                <datalist id="goal-filter-company-list"></datalist>
+            </div>
+            @{
+                ViewData["SaveId"] = "goal-save";
+                ViewData["SaveLabel"] = "Create Goal";
+            }
+            @await Html.PartialAsync("Components/Forms/_StickyModalFooter")
+        </div>
+    </div>
+</div>
+
+<div class="modal fade es-modal" id="goalGovernanceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Goal Governance</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2">
+                    <div class="col-12"><label class="form-label">Goal ID</label><input id="goal-gov-id" class="form-control" readonly /></div>
+                    <div class="col-12"><label class="form-label">Decision Reference</label><input id="goal-gov-decision" class="form-control" readonly /></div>
+                    <div class="col-12"><label class="form-label">Evidence Link</label><input id="goal-gov-evidence" class="form-control" readonly /></div>
+                    <div class="col-12"><label class="form-label">Version</label><input id="goal-gov-version" class="form-control" readonly /></div>
+                </div>
+            </div>
+            <div class="modal-footer sticky-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/js/pages/enterprise-strategy/strategy-apis.js" asp-append-version="true"></script>
+    <script src="~/assets/js/pages/enterprise-strategy/goals.js" asp-append-version="true"></script>
+}

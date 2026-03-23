@@ -1,4 +1,6 @@
 using Diten.Application.Common.Interfaces;
+using Diten.Application.EnterpriseStrategy.Repositories;
+using Diten.Domain.Aggregates.DemandIdea;
 using Diten.Persistence.Context;
 using Diten.Persistence.Repositories;
 using Diten.Application.Repositories;
@@ -13,6 +15,15 @@ public static class DependencyInjection
         services.AddSingleton<MongoDbContext>();
         services.AddScoped(typeof(IRepository<>), typeof(GenericRepository<>));
         services.AddScoped<ITaskRepository, TaskRepository>();
+        services.AddScoped<IGoalRepository, GoalRepository>();
+        services.AddScoped<IObjectiveRepository, ObjectiveRepository>();
+        services.AddScoped<IStrategyConnectionRepository, StrategyConnectionRepository>();
+        services.AddScoped<IInitiativeStrategyLinkRepository, InitiativeStrategyLinkRepository>();
+        services.AddScoped<IProjectStrategyLinkRepository, ProjectStrategyLinkRepository>();
+        services.AddScoped<IPpmInitiativeCacheRepository, PpmInitiativeCacheRepository>();
+        services.AddScoped<IPpmProjectCacheRepository, PpmProjectCacheRepository>();
+        services.AddScoped<IStrategyLibraryRepository, StrategyLibraryRepository>();
+        services.AddScoped<IKpiScorecardRepository, KpiScorecardRepository>();
 
         return services;
     }

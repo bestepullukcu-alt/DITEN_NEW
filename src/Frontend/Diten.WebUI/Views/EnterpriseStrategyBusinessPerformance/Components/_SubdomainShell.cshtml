@@ -1,0 +1,58 @@
+@model Diten.WebUI.Models.EnterpriseStrategy.EnterpriseStrategyPageViewModel
+<link rel="stylesheet" href="~/assets/css/enterprise-strategy-forms.css" />
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div>
+                <h4 class="mb-1">@Model.Title</h4>
+                <p class="text-muted mb-0">@Model.Subtitle</p>
+                <div class="small text-muted mt-2">@string.Join(" / ", Model.Breadcrumbs)</div>
+            </div>
+            <div class="d-flex gap-2">
+                @foreach (var card in Model.MetricCards)
+                {
+                    <div class="border rounded p-2 bg-label-secondary">
+                        <div class="fw-semibold">@card.Value</div>
+                        <div class="small">@card.Label</div>
+                        <div class="small text-muted">@card.Trend</div>
+                    </div>
+                }
+            </div>
+        </div>
+        <ul class="nav nav-tabs mt-3">
+            @foreach (var tab in Model.Tabs)
+            {
+                var active = string.Equals(tab.Key, Model.ActiveTab, StringComparison.OrdinalIgnoreCase);
+                <li class="nav-item">
+                    <a class="nav-link @(active ? "active" : "")" href="@tab.Route">@tab.Label</a>
+                </li>
+            }
+        </ul>
+    </div>
+</div>
+
+@if (Model.AccessDenied)
+{
+    <div class="alert alert-danger">Access denied for this workspace.</div>
+}
+else if (Model.HasError)
+{
+    <div class="alert alert-warning">@Model.ErrorMessage</div>
+}
+else if (Model.IsLoading)
+{
+    <div class="alert alert-info">Loading enterprise strategy data...</div>
+}
+
+<script src="~/assets/js/pages/enterprise-strategy/strategy-apis.js" asp-append-version="true"></script>
+<script src="~/assets/js/pages/enterprise-strategy/index.js" asp-append-version="true"></script>
+<script src="~/assets/js/pages/enterprise-strategy/ui-states.js" asp-append-version="true"></script>
+<script src="~/assets/js/pages/enterprise-strategy/permissions.js" asp-append-version="true"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="~/assets/js/pages/enterprise-strategy/workbook-io.js" asp-append-version="true"></script>
+<script src="~/assets/js/pages/enterprise-strategy/workbook-option-sources.js" asp-append-version="true"></script>
+<script src="~/assets/js/pages/enterprise-strategy/table-controls.js" asp-append-version="true"></script>
+<script src="~/assets/js/pages/enterprise-strategy/table-page-utils.js" asp-append-version="true"></script>
+<script src="~/assets/js/pages/enterprise-strategy/modal-form-utils.js" asp-append-version="true"></script>
+<script src="~/assets/js/pages/enterprise-strategy/row-actions-menu.js" asp-append-version="true"></script>

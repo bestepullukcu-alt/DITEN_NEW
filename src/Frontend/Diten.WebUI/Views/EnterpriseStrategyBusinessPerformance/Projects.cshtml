@@ -1,0 +1,154 @@
+@model Diten.WebUI.Models.EnterpriseStrategy.EnterpriseStrategyPageViewModel
+@{
+    ViewData["Title"] = "Projects";
+}
+@await Html.PartialAsync("Components/_SubdomainShell", Model)
+<div class="alert alert-info">Project lifecycle is owned in PPM. This page is the strategy entry, sync, and traceability view.</div>
+
+<div class="card mb-3">
+    <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+        <input id="project-search" class="form-control form-control-sm w-auto" placeholder="Search projects" />
+        <select id="project-filter-status" class="form-select form-select-sm w-auto"><option value="">Status</option></select>
+        <select id="project-filter-phase" class="form-select form-select-sm w-auto"><option value="">Stage / Phase</option></select>
+        <select id="project-filter-risk" class="form-select form-select-sm w-auto"><option value="">Risk Rating</option></select>
+        <select id="project-filter-parent-goal" class="form-select form-select-sm w-auto"><option value="">Parent Goal</option></select>
+        <select id="project-filter-parent-objective" class="form-select form-select-sm w-auto"><option value="">Parent Objective</option></select>
+        <select id="project-filter-parent-initiative" class="form-select form-select-sm w-auto"><option value="">Parent Initiative</option></select>
+        <select id="project-filter-owner" class="form-select form-select-sm w-auto"><option value="">PM / Owner</option></select>
+        <select id="project-filter-sponsor" class="form-select form-select-sm w-auto"><option value="">Sponsor</option></select>
+        <select id="project-filter-delivery" class="form-select form-select-sm w-auto"><option value="">Delivery Type</option></select>
+        <select id="project-filter-readiness" class="form-select form-select-sm w-auto"><option value="">Readiness Status</option></select>
+        <input id="project-filter-delivery-company" class="form-control form-control-sm w-auto" placeholder="Delivery Company" list="project-company-list" />
+        <input id="project-filter-funding-company" class="form-control form-control-sm w-auto" placeholder="Funding/Owning Company" list="project-company-list" />
+        <input id="project-filter-scope" class="form-control form-control-sm w-auto" placeholder="Entity Scope" />
+        <button id="project-apply-filters" class="btn btn-sm btn-outline-secondary">Apply</button>
+        <button id="project-columns-btn" class="btn btn-sm btn-outline-secondary">Columns</button>
+        <a class="btn btn-sm btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/library/projects" title="Browse project templates">Project templates</a>
+        <a class="btn btn-sm btn-primary ms-auto" href="/management-governance/enterprise-strategy-business-performance/library/instantiate?sourceType=Project">Create from Library</a>
+        <button id="project-create-ppm" class="btn btn-sm btn-outline-primary">Create Blank</button>
+        <button id="project-link-existing" class="btn btn-sm btn-outline-primary">Link Existing Project</button>
+        <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Data Actions</button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3">
+                <li><button type="button" class="dropdown-item" id="project-sync">Sync from PPM</button></li>
+                <li><button type="button" class="dropdown-item" id="project-data-import-page">Import current page dataset</button></li>
+                <li><button type="button" class="dropdown-item" id="project-data-import-workbook">Import workbook</button></li>
+                <li><hr class="dropdown-divider" /></li>
+                <li><button type="button" class="dropdown-item" id="project-export">Export CSV</button></li>
+                <li><button type="button" class="dropdown-item" id="project-export-xlsx">Export Excel</button></li>
+                <li><button type="button" class="dropdown-item" id="project-export-workbook">Export all sheets</button></li>
+            </ul>
+        </div>
+        <input id="project-import-file" type="file" accept=".csv,.xlsx" class="d-none" />
+        <input id="project-import-workbook-file" type="file" accept=".xlsx" class="d-none" />
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-sm" id="projects-table">
+            <thead>
+                <tr id="projects-header-row"></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card mt-3 d-none" id="project-detail-card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <strong>Project Traceability Detail</strong>
+        <button id="project-detail-link-btn" class="btn btn-sm btn-outline-primary">Open Link Existing Project</button>
+    </div>
+    <div class="card-body">
+        <div id="project-detail-content" class="small text-muted"></div>
+    </div>
+</div>
+
+<div class="modal fade es-modal" id="projectPpmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title">New Project in PPM</h5>
+                    <p class="small text-muted mb-0">Create in PPM first, then establish strategy traceability.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                @{
+                    ViewData["Id"] = "project-ppm-error";
+                }
+                @await Html.PartialAsync("Components/Forms/_ValidationSummary")
+                <div class="es-form-section-header">
+                    <h6 class="mb-1">PPM Creation Basics</h6>
+                </div>
+                <div class="row g-2">
+                    <div class="col-12 col-md-6"><label class="form-label es-required">Project Name</label><input id="ppm-project-name" class="form-control" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label es-required">Parent Initiative</label><input id="ppm-parent-initiative" class="form-control" list="ppm-initiative-list" required /></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Parent Objective (derived)</label><input id="ppm-project-parent-objective" class="form-control" readonly /></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Parent Goal (derived)</label><input id="ppm-project-parent-goal" class="form-control" readonly /></div>
+                    <div class="col-12"><label class="form-label">Project Description</label><textarea id="ppm-project-description" rows="2" class="form-control"></textarea></div>
+                    <div class="col-12 col-md-6"><label class="form-label es-required">Project Owner / PM</label><input id="ppm-project-owner" class="form-control" required /></div>
+                    <div class="col-12 col-md-6"><label class="form-label es-required">Project Sponsor</label><input id="ppm-project-sponsor" class="form-control" required /></div>
+                    <div class="col-12 col-md-4"><label class="form-label es-required">Project Status</label><input id="ppm-project-status" class="form-control" required /></div>
+                    <div class="col-12 col-md-4"><label class="form-label es-required">Stage / Phase</label><input id="ppm-project-phase" class="form-control" required /></div>
+                    <div class="col-12 col-md-4"><label class="form-label">Delivery Type</label><input id="ppm-project-delivery-type" class="form-control" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label es-required">Start Period</label><input id="ppm-project-start-period" class="form-control" placeholder="2027-Q2" required /></div>
+                    <div class="col-12 col-md-6"><label class="form-label es-required">End Period</label><input id="ppm-project-end-period" class="form-control" placeholder="2028-Q2" required /></div>
+                </div>
+                <div class="es-form-section-header">
+                    <h6 class="mb-1">Delivery &amp; Ownership</h6>
+                </div>
+                <div class="row g-2">
+                    <div class="col-12 col-md-4"><label class="form-label">Project Success Metric</label><input id="ppm-project-success-metric" class="form-control" /></div>
+                    <div class="col-12 col-md-4"><label class="form-label">Metric Baseline</label><input id="ppm-project-metric-baseline" class="form-control" /></div>
+                    <div class="col-12 col-md-4"><label class="form-label">Metric Target</label><input id="ppm-project-metric-target" class="form-control" /></div>
+                    <div class="col-12 col-md-4"><label class="form-label">Entity Scope</label><input id="ppm-project-entity-scope" class="form-control" /></div>
+                    <div class="col-12 col-md-4"><label class="form-label">Budget / CapEx / OpEx</label><input id="ppm-project-budget" class="form-control" /></div>
+                    <div class="col-12 col-md-4"><label class="form-label">Risk Rating</label><input id="ppm-project-risk-rating" class="form-control" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Readiness Status</label><input id="ppm-project-readiness" class="form-control" /></div>
+                </div>
+                <div class="es-form-section-header">
+                    <h6 class="mb-1">Strategy Context</h6>
+                </div>
+                <div class="row g-2">
+                    <div class="col-12 col-md-6"><label class="form-label">Strategy Traceability Note</label><input id="ppm-project-trace-note" class="form-control" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label es-required">Delivery Company</label><input id="ppm-project-delivery-company" class="form-control" list="project-company-list" required /></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Funding / Owning Company</label><input id="ppm-project-funding-company" class="form-control" list="project-company-list" /></div>
+                </div>
+                <datalist id="ppm-initiative-list"></datalist>
+                <datalist id="project-company-list"></datalist>
+            </div>
+            <div class="modal-footer sticky-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="project-ppm-create">Create in PPM</button></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade es-modal" id="projectLinkModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Link Existing Project</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                @{
+                    ViewData["Id"] = "project-link-error";
+                }
+                @await Html.PartialAsync("Components/Forms/_ValidationSummary")
+                <div class="row g-2">
+                    <div class="col-12"><label class="form-label es-required">Project search</label><input id="link-project-id" class="form-control" list="link-project-list" required /></div>
+                    <div class="col-12"><label class="form-label es-required">Parent Initiative</label><input id="link-parent-initiative" class="form-control" list="ppm-initiative-list" required /></div>
+                    <div class="col-12"><label class="form-label">Parent Objective (derived)</label><input id="link-project-parent-objective" class="form-control" readonly /></div>
+                    <div class="col-12"><label class="form-label">Parent Goal (derived)</label><input id="link-project-parent-goal" class="form-control" readonly /></div>
+                    <div class="col-12"><label class="form-label">Strategy Traceability Note</label><textarea id="link-project-note" rows="2" class="form-control"></textarea></div>
+                </div>
+                <datalist id="link-project-list"></datalist>
+            </div>
+            <div class="modal-footer sticky-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="project-link-confirm">Link Project</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/js/pages/enterprise-strategy/strategy-apis.js" asp-append-version="true"></script>
+    <script src="~/assets/js/pages/enterprise-strategy/projects.js" asp-append-version="true"></script>
+}

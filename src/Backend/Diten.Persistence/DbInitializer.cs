@@ -1,4 +1,6 @@
+using Diten.Application.Common.Interfaces;
 using Diten.Application.Repositories;
+using Diten.Domain.Aggregates.DemandIdea;
 using Diten.Domain.Aggregates.Task;
 using Microsoft.Extensions.DependencyInjection;
 using System;
@@ -32,5 +34,8 @@ public static class DbInitializer
                 await repository.AddAsync(task);
             }
         }
+
+        var demandRepo = scope.ServiceProvider.GetRequiredService<IRepository<DemandIdeaAggregate>>();
+        await DemandIdeaSeed.SeedIfEmptyAsync(demandRepo);
     }
 }

@@ -1,0 +1,23 @@
+@{
+    var prefix = (ViewData["Prefix"]?.ToString() ?? "entity");
+    var includeVersion = (ViewData["IncludeVersion"]?.ToString() ?? "true");
+    var decisionLabel = (ViewData["DecisionLabel"]?.ToString() ?? "Decision Reference");
+    var evidenceLabel = (ViewData["EvidenceLabel"]?.ToString() ?? "Evidence Reference");
+}
+<div class="row g-3">
+    <div class="col-12 col-md-6">
+        <label for="@($"{prefix}-decision-reference")" class="form-label">@decisionLabel</label>
+        <input id="@($"{prefix}-decision-reference")" class="form-control" />
+    </div>
+    <div class="col-12 col-md-6">
+        <label for="@($"{prefix}-evidence-reference")" class="form-label">@evidenceLabel</label>
+        <input id="@($"{prefix}-evidence-reference")" class="form-control" />
+    </div>
+    @if (includeVersion == "true")
+    {
+        <div class="col-12 col-md-6">
+            <label for="@($"{prefix}-version")" class="form-label">Version</label>
+            <input id="@($"{prefix}-version")" class="form-control" readonly />
+        </div>
+    }
+</div>

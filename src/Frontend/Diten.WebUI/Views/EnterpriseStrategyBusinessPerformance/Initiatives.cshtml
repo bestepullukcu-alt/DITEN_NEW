@@ -1,0 +1,151 @@
+@model Diten.WebUI.Models.EnterpriseStrategy.EnterpriseStrategyPageViewModel
+@{
+    ViewData["Title"] = "Initiatives";
+}
+@await Html.PartialAsync("Components/_SubdomainShell", Model)
+<div class="alert alert-info">Initiative lifecycle is owned in PPM. This page is the strategy entry, sync, and alignment view.</div>
+
+<div class="card mb-3">
+    <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+        <input id="initiative-search" class="form-control form-control-sm w-auto" placeholder="Search initiatives" />
+        <select id="initiative-filter-owner" class="form-select form-select-sm w-auto"><option value="">Owner</option></select>
+        <select id="initiative-filter-status" class="form-select form-select-sm w-auto"><option value="">Status</option></select>
+        <select id="initiative-filter-type" class="form-select form-select-sm w-auto"><option value="">Type</option></select>
+        <select id="initiative-filter-parent-goal" class="form-select form-select-sm w-auto"><option value="">Parent Goal</option></select>
+        <select id="initiative-filter-parent-objective" class="form-select form-select-sm w-auto"><option value="">Parent Objective</option></select>
+        <select id="initiative-filter-wave" class="form-select form-select-sm w-auto"><option value="">Planning Wave / Phase</option></select>
+        <select id="initiative-filter-priority" class="form-select form-select-sm w-auto"><option value="">Priority</option></select>
+        <select id="initiative-filter-complexity" class="form-select form-select-sm w-auto"><option value="">Complexity</option></select>
+        <select id="initiative-filter-maturity" class="form-select form-select-sm w-auto"><option value="">Maturity / Readiness</option></select>
+        <input id="initiative-filter-sponsoring-company" class="form-control form-control-sm w-auto" placeholder="Sponsoring Company" list="initiative-company-list" />
+        <input id="initiative-filter-participating-company" class="form-control form-control-sm w-auto" placeholder="Participating Company" list="initiative-company-list" />
+        <select id="initiative-filter-class" class="form-select form-select-sm w-auto"><option value="">Initiative Class</option></select>
+        <input id="initiative-filter-scope" class="form-control form-control-sm w-auto" placeholder="Entity Scope" />
+        <button id="initiative-apply-filters" class="btn btn-sm btn-outline-secondary">Apply</button>
+        <button id="initiative-columns-btn" class="btn btn-sm btn-outline-secondary">Columns</button>
+        <a class="btn btn-sm btn-primary ms-auto" href="/management-governance/enterprise-strategy-business-performance/library/instantiate?sourceType=Initiative">Create from Library</a>
+        <button id="initiative-create-ppm" class="btn btn-sm btn-outline-primary">Create Blank</button>
+        <button id="initiative-link-existing" class="btn btn-sm btn-outline-primary">Link Existing Initiative</button>
+        <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Data Actions</button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3">
+                <li><button type="button" class="dropdown-item" id="initiative-sync">Sync from PPM</button></li>
+                <li><button type="button" class="dropdown-item" id="initiative-data-import-page">Import current page dataset</button></li>
+                <li><button type="button" class="dropdown-item" id="initiative-data-import-workbook">Import workbook</button></li>
+                <li><hr class="dropdown-divider" /></li>
+                <li><button type="button" class="dropdown-item" id="initiative-export">Export CSV</button></li>
+                <li><button type="button" class="dropdown-item" id="initiative-export-xlsx">Export Excel</button></li>
+                <li><button type="button" class="dropdown-item" id="initiative-export-workbook">Export all sheets</button></li>
+            </ul>
+        </div>
+        <input id="initiative-import-file" type="file" accept=".csv,.xlsx" class="d-none" />
+        <input id="initiative-import-workbook-file" type="file" accept=".xlsx" class="d-none" />
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-sm" id="initiatives-table">
+            <thead>
+                <tr id="initiatives-header-row"></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card mt-3 d-none" id="initiative-detail-card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <strong>Initiative Detail</strong>
+        <button id="initiative-detail-link-btn" class="btn btn-sm btn-outline-primary">Open Link Existing Initiative</button>
+    </div>
+    <div class="card-body">
+        <div id="initiative-detail-content" class="small text-muted"></div>
+    </div>
+</div>
+
+<div class="modal fade es-modal" id="initiativePpmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title">New Initiative in PPM</h5>
+                    <p class="small text-muted mb-0">Create in PPM first, then align to strategy context.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                @{
+                    ViewData["Id"] = "initiative-ppm-error";
+                }
+                @await Html.PartialAsync("Components/Forms/_ValidationSummary")
+                <div class="es-form-section-header">
+                    <h6 class="mb-1">PPM Creation Basics</h6>
+                    <p class="text-muted small mb-0">Required core fields for handoff to PPM.</p>
+                </div>
+                <div class="row g-2">
+                    <div class="col-12 col-md-6"><label class="form-label es-required">Initiative Name</label><input id="ppm-initiative-name" class="form-control" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label es-required">Parent Objective</label><input id="ppm-parent-objective" class="form-control" list="ppm-objective-list" required /></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Parent Goal (derived)</label><input id="ppm-parent-goal" class="form-control" readonly /><div class="es-field-help">Derived from Parent Objective.</div></div>
+                    <div class="col-12"><label class="form-label">Initiative Description</label><textarea id="ppm-initiative-description" rows="2" class="form-control"></textarea></div>
+                    <div class="col-12 col-md-6"><label class="form-label es-required">Initiative Owner</label><input id="ppm-initiative-owner" class="form-control" required /></div>
+                    <div class="col-12 col-md-6"><label class="form-label es-required">Initiative Type</label><input id="ppm-initiative-type" class="form-control" required /></div>
+                    <div class="col-12 col-md-4"><label class="form-label es-required">Planning Wave / Phase</label><input id="ppm-wave" class="form-control" placeholder="2027-Q1" required /></div>
+                    <div class="col-12 col-md-4"><label class="form-label">Priority</label><input id="ppm-priority" class="form-control" /></div>
+                    <div class="col-12 col-md-4"><label class="form-label">Complexity</label><input id="ppm-complexity" class="form-control" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label es-required">Start Period</label><input id="ppm-start-period" class="form-control" placeholder="2027-Q1" required /></div>
+                    <div class="col-12 col-md-6"><label class="form-label es-required">End Period</label><input id="ppm-end-period" class="form-control" placeholder="2028-Q4" required /></div>
+                </div>
+                <div class="es-form-section-header">
+                    <h6 class="mb-1">Planning &amp; Ownership</h6>
+                </div>
+                <div class="row g-2">
+                    <div class="col-12 col-md-6"><label class="form-label">Primary KPI / Success Measure</label><input id="ppm-primary-kpi" class="form-control" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Entity Scope</label><input id="ppm-entity-scope" class="form-control" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Budget Envelope</label><input id="ppm-budget-envelope" class="form-control" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Maturity / Readiness</label><input id="ppm-readiness" class="form-control" /></div>
+                </div>
+                <div class="es-form-section-header">
+                    <h6 class="mb-1">Strategy Context</h6>
+                </div>
+                <div class="row g-2">
+                    <div class="col-12"><label class="form-label">Strategy Alignment Note</label><input id="ppm-alignment-note" class="form-control" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label es-required">Sponsoring Company</label><input id="ppm-sponsoring-company" class="form-control" list="initiative-company-list" required /></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Participating Companies</label><input id="ppm-participating-companies" class="form-control" placeholder="Comma-separated company IDs" /></div>
+                </div>
+                <datalist id="ppm-objective-list"></datalist>
+                <datalist id="initiative-company-list"></datalist>
+            </div>
+            <div class="modal-footer sticky-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="initiative-ppm-create">Create in PPM</button></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade es-modal" id="initiativeLinkModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Link Existing Initiative</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                @{
+                    ViewData["Id"] = "initiative-link-error";
+                }
+                @await Html.PartialAsync("Components/Forms/_ValidationSummary")
+                <div class="row g-2">
+                    <div class="col-12"><label class="form-label es-required">Initiative search</label><input id="link-initiative-id" class="form-control" list="link-initiative-list" required /></div>
+                    <div class="col-12"><label class="form-label es-required">Parent Objective</label><input id="link-parent-objective" class="form-control" list="ppm-objective-list" required /></div>
+                    <div class="col-12"><label class="form-label">Parent Goal (derived)</label><input id="link-parent-goal" class="form-control" readonly /></div>
+                    <div class="col-12"><label class="form-label">Strategy Alignment Note</label><textarea id="link-alignment-note" rows="2" class="form-control"></textarea></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Contribution Weight</label><input id="link-contribution-weight" class="form-control" type="number" min="0" max="100" step="0.01" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Notes</label><input id="link-notes" class="form-control" /></div>
+                </div>
+                <datalist id="link-initiative-list"></datalist>
+            </div>
+            <div class="modal-footer sticky-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="initiative-link-confirm">Link Initiative</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/js/pages/enterprise-strategy/strategy-apis.js" asp-append-version="true"></script>
+    <script src="~/assets/js/pages/enterprise-strategy/initiatives.js" asp-append-version="true"></script>
+}

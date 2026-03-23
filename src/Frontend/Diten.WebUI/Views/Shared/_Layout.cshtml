@@ -1,5 +1,23 @@
-﻿@using Microsoft.Extensions.Configuration
+@using Microsoft.Extensions.Configuration
+@using Diten.WebUI.Config
+@using Microsoft.AspNetCore.Hosting
 @inject IConfiguration Configuration
+@inject IWebHostEnvironment WebHostEnvironment
+@{
+  const string UiReleaseVersion = "2026.02.08-esbp";
+  var menuCtrl = ViewContext.RouteData.Values["Controller"]?.ToString() ?? "";
+  var menuAct = ViewContext.RouteData.Values["Action"]?.ToString() ?? "";
+  var currentPath = Context?.Request?.Path.Value?.ToLowerInvariant() ?? "";
+  var isManagementGovernance = string.Equals(menuCtrl, "ManagementGovernance", StringComparison.OrdinalIgnoreCase);
+  var isDemandIdeas = string.Equals(menuCtrl, "DemandIdeas", StringComparison.OrdinalIgnoreCase);
+  var isDecomposition = string.Equals(menuCtrl, "DecompositionTreeBuilder", StringComparison.OrdinalIgnoreCase);
+  var mgmtGovOpen = currentPath.StartsWith("/management-governance")
+      || isDemandIdeas
+      || isDecomposition;
+  var sidebarSubdomains = ManagementGovernanceRegistry.SidebarSubdomains;
+  var demandIdeasNestedActive = currentPath.StartsWith(ManagementGovernanceRegistry.DemandIdeasNestedRoute.ToLowerInvariant());
+  var decompositionNestedActive = currentPath.StartsWith(ManagementGovernanceRegistry.DecompositionNestedRoute.ToLowerInvariant());
+}
 <!DOCTYPE html>
 <html lang="en" class="layout-navbar-fixed layout-menu-fixed layout-compact" dir="ltr" data-skin="default"
   data-assets-path="/assets/" data-template="vertical-menu-template" data-bs-theme="light">
@@ -31,7 +49,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Play:wght@400;700&family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap"
     rel="stylesheet" />
 
   <link rel="stylesheet" href="~/assets/vendor/fonts/iconify-icons.css" />
@@ -109,9 +127,28 @@
   <!-- Global Config -->
   <script>
     window.APP_CONFIG = {
-      API_BASE_URL: '@Configuration["ApiSettings:BaseUrl"]'
+      API_BASE_URL: '@Configuration["ApiSettings:BaseUrl"]',
+      UI_VERSION: '@UiReleaseVersion'
     };
   </script>
+  <style>
+    body {
+      font-family: "Play", "Public Sans", sans-serif !important;
+    }
+
+    /* Ensure notification dropdown is visible above page overlays/cards */
+    .layout-navbar,
+    .layout-navbar .navbar-nav,
+    .layout-navbar .navbar-nav .nav-item {
+      overflow: visible !important;
+    }
+
+    .layout-navbar .navbar-dropdown.dropdown-notifications .dropdown-menu {
+      z-index: 1300;
+      min-width: 22rem;
+    }
+  </style>
+  @await RenderSectionAsync("Styles", required: false)
 </head>
 
 <body>
@@ -145,6 +182,54 @@
               <div>Dashboard</div>
             </a>
           </li>
+          <li class="menu-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "InventoryGovernance" ? "active" : "")">
+            <a href="/InventoryGovernance/Index" class="menu-link">
+              <i class="menu-icon icon-base bx bx-layer"></i>
+              <div>Inventory Governance</div>
+            </a>
+          </li>
+          <li class="menu-item @(mgmtGovOpen ? "open" : "")">
+            <a href="javascript:void(0);" class="menu-link menu-toggle">
+              <i class="menu-icon icon-base bx bx-briefcase-alt-2"></i>
+              <div>Management &amp; Governance</div>
+            </a>
+            <ul class="menu-sub">
+              @foreach (var subdomain in sidebarSubdomains)
+              {
+                var subdomainPathPrefix = subdomain.Route.ToLowerInvariant();
+                var subdomainIsActive = currentPath.StartsWith(subdomainPathPrefix);
+                var hasChildren = subdomain.SidebarChildren.Any();
+                var childIsActive = hasChildren && subdomain.SidebarChildren.Any(x => currentPath.StartsWith(x.Route.ToLowerInvariant()));
+                <li class="menu-item @((subdomainIsActive || childIsActive) ? "active open" : "")">
+                  @if (hasChildren)
+                  {
+                    <a href="@subdomain.Route" class="menu-link menu-toggle">
+                      <div class="text-truncate" title="@subdomain.Name">@subdomain.Name</div>
+                    </a>
+                    <ul class="menu-sub">
+                      @foreach (var child in subdomain.SidebarChildren)
+                      {
+                        var childActive = currentPath.StartsWith(child.Route.ToLowerInvariant())
+                            || (child.Route == ManagementGovernanceRegistry.DemandIdeasNestedRoute && isDemandIdeas)
+                            || (child.Route == ManagementGovernanceRegistry.DecompositionNestedRoute && isDecomposition);
+                        <li class="menu-item @(childActive ? "active" : "")">
+                          <a href="@child.Route" class="menu-link">
+                            <div class="text-truncate" title="@child.Label">@child.Label</div>
+                          </a>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  else
+                  {
+                    <a href="@subdomain.Route" class="menu-link">
+                      <div class="text-truncate" title="@subdomain.Name">@subdomain.Name</div>
+                    </a>
+                  }
+                </li>
+              }
+            </ul>
+          </li>
           <li
             class="menu-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "TaskReports" ? "active" : "")">
             <a href="/TaskReports/TaskReport" class="menu-link">
@@ -155,12 +240,6 @@
         </ul>
       </aside>
 
-      <div class="menu-mobile-toggler d-xl-none rounded-1">
-        <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large text-bg-secondary p-2 rounded-1">
-          <i class="bx bx-menu icon-base"></i>
-          <i class="bx bx-chevron-right icon-base"></i>
-        </a>
-      </div>
       <!-- / Menu -->
 
       <!-- Layout container -->
@@ -259,7 +338,7 @@
                   data-bs-auto-close="outside" aria-expanded="false">
                   <span class="position-relative">
                     <i class="icon-base bx bx-bell icon-md"></i>
-                    <span class="badge rounded-pill bg-danger badge-dot badge-notifications border"></span>
+                    <span class="badge rounded-pill bg-danger badge-notifications border">8</span>
                   </span>
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end p-0">
@@ -548,8 +627,12 @@
                   2018 , made with by
                   <a href="#" target="_blank" class="footer-link">Diten</a>
                 </div>
-                <div class="d-none d-lg-inline-block">
-
+                <div class="d-none d-md-inline-block text-muted small">
+                  <span title="Client UI bundle marker for cache and support">UI @UiReleaseVersion</span>
+                  @if (string.Equals(WebHostEnvironment.EnvironmentName, "Development", StringComparison.OrdinalIgnoreCase))
+                  {
+                    <span class="ms-1">· @WebHostEnvironment.EnvironmentName</span>
+                  }
                 </div>
               </div>
             </div>

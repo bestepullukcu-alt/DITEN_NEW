@@ -1,0 +1,26 @@
+---
+description: DITEN frontend standards (MVC, UI, JS)
+globs: src/Frontend/**/*
+alwaysApply: false
+---
+
+# Frontend Standards – DITEN Platform
+
+## Genel Mimari
+- Frontend: ASP.NET Core MVC (.NET 8)
+- UI Template: Sneat Admin Template
+
+## Frontend Page Creation Standard
+- Yeni sayfa: View + JS ayrı klasör yapısı ile oluşturulur.
+
+## Sneat Compatible DataTable Standard
+- Vanilla JS + DataTable v2 kullanılır.
+
+## Frontend – Backend Connection Standard
+- `window.APP_CONFIG.API_BASE_URL` kullanılır.
+
+## Build & Run Standards
+- `dotnet build` / `dotnet run`
+
+## New Page Checklist
+- Yeni sayfa açarken kontrol listesi.

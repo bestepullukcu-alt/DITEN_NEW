@@ -1,0 +1,89 @@
+using Asp.Versioning;
+using Diten.Application.Commands.EnterpriseStrategyCommands;
+using Diten.Application.Common.Models;
+using Diten.Application.Dtos.EnterpriseStrategy;
+using Diten.Application.EnterpriseStrategy.Shared;
+using Diten.Application.Queries.EnterpriseStrategyQueries;
+using Diten.WebAPI.Security;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Diten.WebAPI.Controllers;
+
+[ApiController]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/enterprise-strategy/projects")]
+public sealed class EnterpriseStrategyProjectsController : EnterpriseStrategyApiControllerBase
+{
+    private readonly IMediator _mediator;
+    private readonly ICorrelationContextAccessor _correlation;
+
+    public EnterpriseStrategyProjectsController(IMediator mediator, ICorrelationContextAccessor correlation)
+    {
+        _mediator = mediator;
+        _correlation = correlation;
+    }
+
+    [HttpGet]
+    [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ProjectView)]
+    public async Task<ActionResult<ApiResponseEnvelope<PagedResponseDto<ProjectStrategyLinkViewDto>>>> List([FromQuery] PagedRequestDto request, CancellationToken ct)
+        => HandleResult(await _mediator.Send(new ListProjectsQuery { Request = request }, ct), _correlation.CorrelationId);
+
+    [HttpGet("{projectId}")]
+    [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ProjectView)]
+    public async Task<ActionResult<ApiResponseEnvelope<ProjectDetailDto>>> Get(string projectId, CancellationToken ct)
+        => HandleResult(await _mediator.Send(new GetProjectByIdQuery { ProjectId = projectId }, ct), _correlation.CorrelationId);
+
+    [HttpPut("{projectId}/strategy-link")]
+    [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ProjectLink)]
+    public async Task<ActionResult<ApiResponseEnvelope<ProjectStrategyLinkViewDto>>> UpsertLink(string projectId, [FromBody] ProjectStrategyLinkViewDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
+        => HandleResult(await _mediator.Send(new UpsertProjectStrategyLinkCommand
+        {
+            ProjectId = projectId,
+            Link = body,
+            ExpectedVersion = expectedVersion,
+            Actor = User?.Identity?.Name ?? "anonymous",
+            CorrelationId = _correlation.CorrelationId
+        }, ct), _correlation.CorrelationId);
+
+    [HttpPatch("{projectId}/strategy-link/status")]
+    [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ProjectLink)]
+    public async Task<ActionResult<ApiResponseEnvelope<ProjectStrategyLinkViewDto>>> ChangeLinkStatus(string projectId, [FromBody] StatusChangeRequestDto body, CancellationToken ct)
+        => HandleResult(await _mediator.Send(new ChangeProjectStrategyLinkStatusCommand
+        {
+            ProjectId = projectId,
+            Status = body.Status,
+            ExpectedVersion = body.ExpectedVersion,
+            Actor = User?.Identity?.Name ?? "anonymous",
+            CorrelationId = _correlation.CorrelationId
+        }, ct), _correlation.CorrelationId);
+
+    [HttpDelete("{projectId}/strategy-link")]
+    [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ProjectUnlink)]
+    public async Task<ActionResult<ApiResponseEnvelope<bool>>> DeleteLink(string projectId, CancellationToken ct)
+        => HandleResult(await _mediator.Send(new DeleteProjectStrategyLinkCommand
+        {
+            ProjectId = projectId,
+            Actor = User?.Identity?.Name ?? "anonymous",
+            CorrelationId = _correlation.CorrelationId
+        }, ct), _correlation.CorrelationId);
+
+    [HttpPost("sync")]
+    [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ProjectSync)]
+    public async Task<ActionResult<ApiResponseEnvelope<SyncResultDto>>> Sync(CancellationToken ct)
+        => HandleResult(await _mediator.Send(new SyncProjectsCommand
+        {
+            CorrelationId = _correlation.CorrelationId,
+            Actor = User?.Identity?.Name ?? "anonymous"
+        }, ct), _correlation.CorrelationId);
+
+    [HttpGet("{projectId}/traceability")]
+    [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ProjectView)]
+    public async Task<ActionResult<ApiResponseEnvelope<string>>> Traceability(string projectId, CancellationToken ct)
+        => HandleResult(await _mediator.Send(new GetProjectTraceabilityQuery { ProjectId = projectId }, ct), _correlation.CorrelationId);
+
+    [HttpGet("{projectId}/upstream-lineage")]
+    [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ProjectView)]
+    public async Task<ActionResult<ApiResponseEnvelope<string>>> UpstreamLineage(string projectId, CancellationToken ct)
+        => HandleResult(await _mediator.Send(new GetProjectUpstreamLineageQuery { ProjectId = projectId }, ct), _correlation.CorrelationId);
+}

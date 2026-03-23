@@ -134,7 +134,7 @@
         },
         "runtime": {
           "Diten.Application.dll": {
-            "assemblyVersion": "1.0.0.0",
+            "assemblyVersion": "1.0.0",
             "fileVersion": "1.0.0.0"
           }
         }
@@ -142,7 +142,7 @@
       "Diten.Domain/1.0.0": {
         "runtime": {
           "Diten.Domain.dll": {
-            "assemblyVersion": "1.0.0.0",
+            "assemblyVersion": "1.0.0",
             "fileVersion": "1.0.0.0"
           }
         }

@@ -1,7 +1,5 @@
 is_global = true
 build_property.TargetFramework = net8.0
-build_property.TargetFrameworkIdentifier = .NETCoreApp
-build_property.TargetFrameworkVersion = v8.0
 build_property.TargetPlatformMinVersion = 
 build_property.UsingMicrosoftNETSdkWeb = true
 build_property.ProjectTypeGuids = 
@@ -11,45 +9,427 @@ build_property.EnforceExtendedAnalyzerRules =
 build_property._SupportedPlatformList = Linux,macOS,Windows
 build_property.RootNamespace = Diten.WebUI
 build_property.RootNamespace = Diten.WebUI
-build_property.ProjectDir = C:\Users\user\Desktop\DITEN_NEW\src\Frontend\Diten.WebUI\
+build_property.ProjectDir = /Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/
 build_property.EnableComHosting = 
 build_property.EnableGeneratedComInterfaceComImportInterop = 
 build_property.RazorLangVersion = 8.0
 build_property.SupportLocalizedComponentNames = 
 build_property.GenerateRazorMetadataSourceChecksumAttributes = 
-build_property.MSBuildProjectDirectory = C:\Users\user\Desktop\DITEN_NEW\src\Frontend\Diten.WebUI
+build_property.MSBuildProjectDirectory = /Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI
 build_property._RazorSourceGeneratorDebug = 
-build_property.EffectiveAnalysisLevelStyle = 8.0
-build_property.EnableCodeStyleSeverity = 
 
-[C:/Users/user/Desktop/DITEN_NEW/src/Frontend/Diten.WebUI/Views/Home/Index.cshtml]
-build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxJbmRleC5jc2h0bWw=
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/DecompositionTreeBuilder/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRGVjb21wb3NpdGlvblRyZWVCdWlsZGVyL0luZGV4LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/user/Desktop/DITEN_NEW/src/Frontend/Diten.WebUI/Views/Home/Privacy.cshtml]
-build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxQcml2YWN5LmNzaHRtbA==
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/DemandIdeas/Capture.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRGVtYW5kSWRlYXMvQ2FwdHVyZS5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/user/Desktop/DITEN_NEW/src/Frontend/Diten.WebUI/Views/Shared/Error.cshtml]
-build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXEVycm9yLmNzaHRtbA==
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/DemandIdeas/Dashboard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRGVtYW5kSWRlYXMvRGFzaGJvYXJkLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/user/Desktop/DITEN_NEW/src/Frontend/Diten.WebUI/Views/Shared/_ValidationScriptsPartial.cshtml]
-build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9WYWxpZGF0aW9uU2NyaXB0c1BhcnRpYWwuY3NodG1s
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/DemandIdeas/Detail.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRGVtYW5kSWRlYXMvRGV0YWlsLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/user/Desktop/DITEN_NEW/src/Frontend/Diten.WebUI/Views/TaskReports/TaskReport.cshtml]
-build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVGFza1JlcG9ydHNcVGFza1JlcG9ydC5jc2h0bWw=
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/DemandIdeas/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRGVtYW5kSWRlYXMvSW5kZXguY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/user/Desktop/DITEN_NEW/src/Frontend/Diten.WebUI/Views/_ViewImports.cshtml]
-build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdJbXBvcnRzLmNzaHRtbA==
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/DemandIdeas/ModulePlaceholder.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRGVtYW5kSWRlYXMvTW9kdWxlUGxhY2Vob2xkZXIuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/user/Desktop/DITEN_NEW/src/Frontend/Diten.WebUI/Views/_ViewStart.cshtml]
-build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdTdGFydC5jc2h0bWw=
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/DemandIdeas/_CaptureApiFormPartial.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRGVtYW5kSWRlYXMvX0NhcHR1cmVBcGlGb3JtUGFydGlhbC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/user/Desktop/DITEN_NEW/src/Frontend/Diten.WebUI/Views/Shared/_Layout.cshtml]
-build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9MYXlvdXQuY3NodG1s
-build_metadata.AdditionalFiles.CssScope = b-1o70b29yu4
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/DemandIdeas/_CaptureFormPartial.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRGVtYW5kSWRlYXMvX0NhcHR1cmVGb3JtUGFydGlhbC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/CascadeBuilder.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9DYXNjYWRlQnVpbGRlci5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/Forms/_GovernanceFields.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL0Zvcm1zL19Hb3Zlcm5hbmNlRmllbGRzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/Forms/_LabeledField.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL0Zvcm1zL19MYWJlbGVkRmllbGQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/Forms/_ModalFormShell.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL0Zvcm1zL19Nb2RhbEZvcm1TaGVsbC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/Forms/_RepeatableMetricTable.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL0Zvcm1zL19SZXBlYXRhYmxlTWV0cmljVGFibGUuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/Forms/_SearchableEntitySelect.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL0Zvcm1zL19TZWFyY2hhYmxlRW50aXR5U2VsZWN0LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/Forms/_SectionHeader.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL0Zvcm1zL19TZWN0aW9uSGVhZGVyLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/Forms/_StickyModalFooter.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL0Zvcm1zL19TdGlja3lNb2RhbEZvb3Rlci5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/Forms/_ValidationSummary.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL0Zvcm1zL19WYWxpZGF0aW9uU3VtbWFyeS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/_Badges.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL19CYWRnZXMuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/_EntityHeader.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL19FbnRpdHlIZWFkZXIuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/_FilterBar.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL19GaWx0ZXJCYXIuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/_GovernanceSidePanel.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL19Hb3Zlcm5hbmNlU2lkZVBhbmVsLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/_LineageChip.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL19MaW5lYWdlQ2hpcC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/_MetricSummaryCards.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL19NZXRyaWNTdW1tYXJ5Q2FyZHMuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/_SavedViewToolbar.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL19TYXZlZFZpZXdUb29sYmFyLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/_Scripts.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL19TY3JpcHRzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Components/_SubdomainShell.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db21wb25lbnRzL19TdWJkb21haW5TaGVsbC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Connections.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db25uZWN0aW9ucy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/ConnectionsGap.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db25uZWN0aW9uc0dhcC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/ConnectionsGraph.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db25uZWN0aW9uc0dyYXBoLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/ConnectionsLineage.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db25uZWN0aW9uc0xpbmVhZ2UuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/ConsolidationView.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Db25zb2xpZGF0aW9uVmlldy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/DecisionsActions.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9EZWNpc2lvbnNBY3Rpb25zLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/GoalDetail.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Hb2FsRGV0YWlsLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/GoalHierarchy.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Hb2FsSGllcmFyY2h5LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Goals.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Hb2Fscy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/InitiativeDetail.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Jbml0aWF0aXZlRGV0YWlsLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Initiatives.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Jbml0aWF0aXZlcy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/KpiCatalog.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9LcGlDYXRhbG9nLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/KpiDetail.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9LcGlEZXRhaWwuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/KpiEditor.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9LcGlFZGl0b3IuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/KpiGovernance.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9LcGlHb3Zlcm5hbmNlLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/KpiLibraryCatalog.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9LcGlMaWJyYXJ5Q2F0YWxvZy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/KpiOwnership.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9LcGlPd25lcnNoaXAuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/KpiScorecard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9LcGlTY29yZWNhcmQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/KpiScorecardPackDetail.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9LcGlTY29yZWNhcmRQYWNrRGV0YWlsLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/KpiScorecardPacks.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9LcGlTY29yZWNhcmRQYWNrcy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/KpiTemplateDetail.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9LcGlUZW1wbGF0ZURldGFpbC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/KpiThresholdModels.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9LcGlUaHJlc2hvbGRNb2RlbHMuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/ObjectiveAlignment.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9PYmplY3RpdmVBbGlnbm1lbnQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/ObjectiveDetail.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9PYmplY3RpdmVEZXRhaWwuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Objectives.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9PYmplY3RpdmVzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Overview.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9PdmVydmlldy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/ProjectDetail.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Qcm9qZWN0RGV0YWlsLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/Projects.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9Qcm9qZWN0cy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/ReviewCalendar.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9SZXZpZXdDYWxlbmRhci5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/ReviewHistory.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9SZXZpZXdIaXN0b3J5LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/ReviewPack.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9SZXZpZXdQYWNrLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/StrategyLibraryBlueprintDetail.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9TdHJhdGVneUxpYnJhcnlCbHVlcHJpbnREZXRhaWwuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/StrategyLibraryCatalog.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9TdHJhdGVneUxpYnJhcnlDYXRhbG9nLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/StrategyLibraryGovernance.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9TdHJhdGVneUxpYnJhcnlHb3Zlcm5hbmNlLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/StrategyLibraryImportWorkbench.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9TdHJhdGVneUxpYnJhcnlJbXBvcnRXb3JrYmVuY2guY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/StrategyLibraryInstantiateWizard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9TdHJhdGVneUxpYnJhcnlJbnN0YW50aWF0ZVdpemFyZC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/StrategyLibraryProjects.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9TdHJhdGVneUxpYnJhcnlQcm9qZWN0cy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/StrategyLibraryUsage.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9TdHJhdGVneUxpYnJhcnlVc2FnZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/TargetAllocation.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9UYXJnZXRBbGxvY2F0aW9uLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/EnterpriseStrategyBusinessPerformance/VarianceAnalysis.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvRW50ZXJwcmlzZVN0cmF0ZWd5QnVzaW5lc3NQZXJmb3JtYW5jZS9WYXJpYW5jZUFuYWx5c2lzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/Home/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvSG9tZS9JbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/Home/Privacy.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvSG9tZS9Qcml2YWN5LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/InventoryGovernance/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvSW52ZW50b3J5R292ZXJuYW5jZS9JbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/InventoryGovernance/_GovernanceKpiStrip.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvSW52ZW50b3J5R292ZXJuYW5jZS9fR292ZXJuYW5jZUtwaVN0cmlwLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Cadence.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ2FkZW5jZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_ActivityFeed.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fQWN0aXZpdHlGZWVkLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_AlertSummaryCard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fQWxlcnRTdW1tYXJ5Q2FyZC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_CadenceWidget.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fQ2FkZW5jZVdpZGdldC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_DependencyList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fRGVwZW5kZW5jeUxpc3QuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_DomainHeader.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fRG9tYWluSGVhZGVyLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_FilterPanel.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fRmlsdGVyUGFuZWwuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_HealthBadge.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fSGVhbHRoQmFkZ2UuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_KPIStatCard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fS1BJU3RhdENhcmQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_ModuleCard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fTW9kdWxlQ2FyZC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_PlaceholderModuleState.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fUGxhY2Vob2xkZXJNb2R1bGVTdGF0ZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_RiskBadge.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fUmlza0JhZGdlLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_SavedViewBar.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fU2F2ZWRWaWV3QmFyLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_SearchBar.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fU2VhcmNoQmFyLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_StatusBadge.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fU3RhdHVzQmFkZ2UuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_SubdomainCard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fU3ViZG9tYWluQ2FyZC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Components/_WorkQueueWidget.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvQ29tcG9uZW50cy9fV29ya1F1ZXVlV2lkZ2V0LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/ExecutiveCockpit.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvRXhlY3V0aXZlQ29ja3BpdC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Favorites.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvRmF2b3JpdGVzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvSW5kZXguY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/ModulePlaceholder.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvTW9kdWxlUGxhY2Vob2xkZXIuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/RecentActivity.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvUmVjZW50QWN0aXZpdHkuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Reports.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvUmVwb3J0cy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Search.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvU2VhcmNoLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Subdomain.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvU3ViZG9tYWluLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/Subdomains.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvU3ViZG9tYWlucy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/SubdomainWorkspace.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvU3ViZG9tYWluV29ya3NwYWNlLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/ManagementGovernance/WorkQueue.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvTWFuYWdlbWVudEdvdmVybmFuY2UvV29ya1F1ZXVlLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/Shared/Error.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvU2hhcmVkL0Vycm9yLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/Shared/_ValidationScriptsPartial.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvU2hhcmVkL19WYWxpZGF0aW9uU2NyaXB0c1BhcnRpYWwuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/TaskReports/TaskReport.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvVGFza1JlcG9ydHMvVGFza1JlcG9ydC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/_ViewImports.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvX1ZpZXdJbXBvcnRzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/_ViewStart.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvX1ZpZXdTdGFydC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[/Users/natig/Documents/DITEN_NEW/src/Frontend/Diten.WebUI/Views/Shared/_Layout.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvU2hhcmVkL19MYXlvdXQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = b-rjbrtu2wv8

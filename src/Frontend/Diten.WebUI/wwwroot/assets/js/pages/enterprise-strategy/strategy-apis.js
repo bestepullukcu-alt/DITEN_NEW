@@ -1,0 +1,434 @@
+(function (window) {
+  "use strict";
+
+  const apiBase = window.APP_CONFIG?.API_BASE_URL || "";
+  const base = `${apiBase}/api/v1/enterprise-strategy`;
+  const responseCache = new Map();
+
+  function clearCache(prefix) {
+    for (const key of responseCache.keys()) {
+      if (!prefix || key.startsWith(prefix)) responseCache.delete(key);
+    }
+  }
+
+  async function fetchJson(url, options) {
+    const response = await fetch(url, options);
+    let body = null;
+    try {
+      body = await response.json();
+    } catch {
+      body = null;
+    }
+    if (!response.ok || (body && body.success === false)) {
+      const err = new Error("Request failed");
+      err.payload = body;
+      err.status = response.status;
+      throw err;
+    }
+    return body && Object.prototype.hasOwnProperty.call(body, "data") ? body.data : body;
+  }
+
+  async function fetchGet(url, ttlMs = 10000) {
+    const now = Date.now();
+    const cached = responseCache.get(url);
+    if (cached && cached.expiresAt > now) return cached.value;
+    const value = await fetchJson(url);
+    responseCache.set(url, { value, expiresAt: now + ttlMs });
+    return value;
+  }
+
+  /** Runtime strategy grids need full datasets; API defaults to pageSize=20 without this. */
+  const defaultStrategyListPageSize = 5000;
+  function ensurePagedListQuery(query) {
+    const p = new URLSearchParams(query || "");
+    if (!p.has("page")) p.set("page", "1");
+    if (!p.has("pageSize")) p.set("pageSize", String(defaultStrategyListPageSize));
+    return p.toString();
+  }
+
+  window.strategyGoalsApi = {
+    list: (query = "") => fetchGet(`${base}/goals?${ensurePagedListQuery(query)}`),
+    create: async (payload) => {
+      const result = await fetchJson(`${base}/goals`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      clearCache(`${base}/goals`);
+      return result;
+    },
+    get: (goalId) => fetchGet(`${base}/goals/${encodeURIComponent(goalId)}`),
+    update: async (goalId, payload, expectedVersion) => {
+      const result = await fetchJson(`${base}/goals/${encodeURIComponent(goalId)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "If-Match": String(expectedVersion ?? 0) },
+        body: JSON.stringify(payload),
+      });
+      clearCache(`${base}/goals`);
+      return result;
+    },
+    status: async (goalId, status, expectedVersion) => {
+      const result = await fetchJson(`${base}/goals/${encodeURIComponent(goalId)}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, expectedVersion }),
+      });
+      clearCache(`${base}/goals`);
+      return result;
+    },
+    archive: async (goalId, expectedVersion) => {
+      const result = await fetchJson(`${base}/goals/${encodeURIComponent(goalId)}/archive`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedVersion }),
+      });
+      clearCache(`${base}/goals`);
+      return result;
+    },
+    restore: async (goalId, expectedVersion) => {
+      const result = await fetchJson(`${base}/goals/${encodeURIComponent(goalId)}/restore`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedVersion }),
+      });
+      clearCache(`${base}/goals`);
+      return result;
+    },
+    objectives: (goalId) => fetchGet(`${base}/goals/${encodeURIComponent(goalId)}/objectives`),
+    summary: (goalId) => fetchGet(`${base}/goals/${encodeURIComponent(goalId)}/summary`),
+  };
+
+  window.strategyObjectivesApi = {
+    list: (query = "") => fetchGet(`${base}/objectives?${ensurePagedListQuery(query)}`),
+    create: async (payload) => {
+      const result = await fetchJson(`${base}/objectives`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      clearCache(`${base}/objectives`);
+      return result;
+    },
+    get: (id) => fetchGet(`${base}/objectives/${encodeURIComponent(id)}`),
+    update: async (id, payload, expectedVersion) => {
+      const result = await fetchJson(`${base}/objectives/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "If-Match": String(expectedVersion ?? 0) },
+        body: JSON.stringify(payload),
+      });
+      clearCache(`${base}/objectives`);
+      return result;
+    },
+    status: async (id, status, expectedVersion) => {
+      const result = await fetchJson(`${base}/objectives/${encodeURIComponent(id)}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, expectedVersion }),
+      });
+      clearCache(`${base}/objectives`);
+      return result;
+    },
+    archive: async (id, expectedVersion) => {
+      const result = await fetchJson(`${base}/objectives/${encodeURIComponent(id)}/archive`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedVersion }),
+      });
+      clearCache(`${base}/objectives`);
+      return result;
+    },
+    restore: async (id, expectedVersion) => {
+      const result = await fetchJson(`${base}/objectives/${encodeURIComponent(id)}/restore`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedVersion }),
+      });
+      clearCache(`${base}/objectives`);
+      return result;
+    },
+    initiatives: (id) => fetchGet(`${base}/objectives/${encodeURIComponent(id)}/initiatives`),
+    projects: (id) => fetchGet(`${base}/objectives/${encodeURIComponent(id)}/projects`),
+    alignmentSummary: (id) => fetchGet(`${base}/objectives/${encodeURIComponent(id)}/alignment-summary`),
+  };
+
+  window.strategyConnectionsApi = {
+    list: (query = "") => fetchGet(`${base}/connections${query ? `?${query}` : ""}`),
+    create: async (payload) => {
+      const result = await fetchJson(`${base}/connections`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      clearCache(`${base}/connections`);
+      return result;
+    },
+    get: (id) => fetchGet(`${base}/connections/${encodeURIComponent(id)}`),
+    update: async (id, payload, expectedVersion) => {
+      const result = await fetchJson(`${base}/connections/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "If-Match": String(expectedVersion ?? 0) },
+        body: JSON.stringify(payload),
+      });
+      clearCache(`${base}/connections`);
+      return result;
+    },
+    status: async (id, status, expectedVersion) => {
+      const result = await fetchJson(`${base}/connections/${encodeURIComponent(id)}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, expectedVersion }),
+      });
+      clearCache(`${base}/connections`);
+      return result;
+    },
+    remove: async (id) => {
+      const result = await fetchJson(`${base}/connections/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      clearCache(`${base}/connections`);
+      return result;
+    },
+    tree: () => fetchGet(`${base}/connections/tree`),
+    graph: () => fetchGet(`${base}/connections/graph`),
+    matrix: (mode) => fetchGet(`${base}/connections/matrix?mode=${encodeURIComponent(mode || "")}`),
+    coverageGaps: () => fetchGet(`${base}/connections/coverage-gaps`),
+    validateGraph: () =>
+      fetchJson(`${base}/connections/validate-graph`, {
+        method: "POST",
+      }),
+  };
+
+  window.initiativeStrategyApi = {
+    list: (query = "") => fetchGet(`${base}/initiatives${query ? `?${query}` : ""}`),
+    get: (id) => fetchGet(`${base}/initiatives/${encodeURIComponent(id)}`),
+    upsertLink: async (id, payload, expectedVersion) => {
+      const result = await fetchJson(`${base}/initiatives/${encodeURIComponent(id)}/strategy-link`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "If-Match": String(expectedVersion ?? 0) },
+        body: JSON.stringify(payload),
+      });
+      clearCache(`${base}/initiatives`);
+      return result;
+    },
+    status: async (id, status, expectedVersion) => {
+      const result = await fetchJson(`${base}/initiatives/${encodeURIComponent(id)}/strategy-link/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, expectedVersion }),
+      });
+      clearCache(`${base}/initiatives`);
+      return result;
+    },
+    unlink: async (id) => {
+      const result = await fetchJson(`${base}/initiatives/${encodeURIComponent(id)}/strategy-link`, {
+        method: "DELETE",
+      });
+      clearCache(`${base}/initiatives`);
+      return result;
+    },
+    sync: async () => {
+      const result = await fetchJson(`${base}/initiatives/sync`, {
+        method: "POST",
+      });
+      clearCache(`${base}/initiatives`);
+      return result;
+    },
+    projects: (id) => fetchGet(`${base}/initiatives/${encodeURIComponent(id)}/projects`),
+    traceability: (id) => fetchGet(`${base}/initiatives/${encodeURIComponent(id)}/traceability`),
+  };
+  window.projectStrategyApi = {
+    list: (query = "") => fetchGet(`${base}/projects?${ensurePagedListQuery(query)}`),
+    get: (id) => fetchGet(`${base}/projects/${encodeURIComponent(id)}`),
+    upsertLink: async (id, payload, expectedVersion) => {
+      const result = await fetchJson(`${base}/projects/${encodeURIComponent(id)}/strategy-link`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "If-Match": String(expectedVersion ?? 0) },
+        body: JSON.stringify(payload),
+      });
+      clearCache(`${base}/projects`);
+      return result;
+    },
+    status: async (id, status, expectedVersion) => {
+      const result = await fetchJson(`${base}/projects/${encodeURIComponent(id)}/strategy-link/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, expectedVersion }),
+      });
+      clearCache(`${base}/projects`);
+      return result;
+    },
+    unlink: async (id) => {
+      const result = await fetchJson(`${base}/projects/${encodeURIComponent(id)}/strategy-link`, {
+        method: "DELETE",
+      });
+      clearCache(`${base}/projects`);
+      return result;
+    },
+    sync: async () => {
+      const result = await fetchJson(`${base}/projects/sync`, {
+        method: "POST",
+      });
+      clearCache(`${base}/projects`);
+      return result;
+    },
+    traceability: (id) => fetchGet(`${base}/projects/${encodeURIComponent(id)}/traceability`),
+    upstreamLineage: (id) => fetchGet(`${base}/projects/${encodeURIComponent(id)}/upstream-lineage`),
+  };
+  window.strategyCompaniesApi = {
+    list: async () => {
+      try {
+        return await fetchGet(`${base}/companies`);
+      } catch {
+        const opts = window.enterpriseWorkbookOptions;
+        return { items: (opts?.companies || []).map((c) => ({ ...c })) };
+      }
+    }
+  };
+  function toQueryString(input) {
+    if (!input) return "";
+    if (typeof input === "string") return input;
+    const params = new URLSearchParams();
+    Object.entries(input).forEach(([key, value]) => {
+      if (value === null || value === undefined) return;
+      const text = String(value).trim();
+      if (!text) return;
+      params.set(key, text);
+    });
+    return params.toString();
+  }
+
+  window.strategyKpisApi = {
+    list: (query = "") => fetchGet(`${base}/kpis${toQueryString(query) ? `?${toQueryString(query)}` : ""}`),
+    get: (id) => fetchGet(`${base}/kpis/${encodeURIComponent(id)}`),
+    usage: (id) => fetchGet(`${base}/kpis/${encodeURIComponent(id)}/usage`),
+    ownership: () => fetchGet(`${base}/kpis/ownership`),
+    scorecard: (query = "") => fetchGet(`${base}/kpis/scorecard${toQueryString(query) ? `?${toQueryString(query)}` : ""}`),
+    create: async (payload) => {
+      const result = await fetchJson(`${base}/kpis`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      clearCache(`${base}/kpis`);
+      return result;
+    },
+    update: async (id, payload, expectedVersion) => {
+      const result = await fetchJson(`${base}/kpis/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "If-Match": String(expectedVersion ?? 0) },
+        body: JSON.stringify(payload)
+      });
+      clearCache(`${base}/kpis`);
+      return result;
+    },
+    archive: async (id, expectedVersion) => {
+      const result = await fetchJson(`${base}/kpis/${encodeURIComponent(id)}/archive`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedVersion: expectedVersion ?? 0 })
+      });
+      clearCache(`${base}/kpis`);
+      return result;
+    },
+    instantiateFromLibrary: async (templateId, allowDuplicates = false) => {
+      const result = await fetchJson(`${base}/kpis/instantiate-from-library`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ templateId, allowDuplicates })
+      });
+      clearCache(`${base}/kpis`);
+      clearCache(`${base}/kpi-library`);
+      return result;
+    }
+  };
+
+  window.kpiLibraryApi = {
+    templates: (query = "") => fetchGet(`${base}/kpi-library/templates${toQueryString(query) ? `?${toQueryString(query)}` : ""}`),
+    template: (id) => fetchGet(`${base}/kpi-library/templates/${encodeURIComponent(id)}`),
+    cloneTemplate: (id) => fetchJson(`${base}/kpi-library/templates/${encodeURIComponent(id)}/clone`, { method: "POST" }),
+    lifecycle: (id, action) => fetchJson(`${base}/kpi-library/templates/${encodeURIComponent(id)}/lifecycle`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action })
+    }),
+    thresholdModels: () => fetchGet(`${base}/kpi-library/threshold-models`),
+    thresholdModel: (idOrCode) => fetchGet(`${base}/kpi-library/threshold-models/${encodeURIComponent(idOrCode)}`),
+    packs: (query = "") => fetchGet(`${base}/kpi-library/packs${toQueryString(query) ? `?${toQueryString(query)}` : ""}`),
+    pack: (id) => fetchGet(`${base}/kpi-library/packs/${encodeURIComponent(id)}`),
+    packItems: (id) => fetchGet(`${base}/kpi-library/packs/${encodeURIComponent(id)}/items`),
+    governanceSummary: () => fetchGet(`${base}/kpi-library/governance/summary`),
+    governanceExceptions: () => fetchGet(`${base}/kpi-library/governance/exceptions`),
+    governanceActions: () => fetchGet(`${base}/kpi-library/governance/actions`)
+  };
+
+  window.strategyCascadeApi = {
+    builder: (query = "") => fetchGet(`${base}/cascade/builder${toQueryString(query) ? `?${toQueryString(query)}` : ""}`),
+    targetAllocation: (query = "") => fetchGet(`${base}/cascade/target-allocation${toQueryString(query) ? `?${toQueryString(query)}` : ""}`),
+    consolidation: (query = "") => fetchGet(`${base}/cascade/consolidation${toQueryString(query) ? `?${toQueryString(query)}` : ""}`),
+    variance: (query = "") => fetchGet(`${base}/cascade/variance${toQueryString(query) ? `?${toQueryString(query)}` : ""}`)
+  };
+
+  window.strategyReviewsApi = {
+    calendar: () => fetchGet(`${base}/reviews/calendar`),
+    pack: (query = "") => fetchGet(`${base}/reviews/pack${toQueryString(query) ? `?${toQueryString(query)}` : ""}`),
+    decisions: (query = "") => fetchGet(`${base}/reviews/decisions${toQueryString(query) ? `?${toQueryString(query)}` : ""}`),
+    createDecision: (payload) => fetchJson(`${base}/reviews/decisions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    }),
+    updateDecisionStatus: (decisionId, status) => fetchJson(`${base}/reviews/decisions/${encodeURIComponent(decisionId)}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status, expectedVersion: 0 })
+    }),
+    history: () => fetchGet(`${base}/reviews/history`)
+  };
+
+  window.strategyLibraryApi = {
+    importWorkbook: (payload) => fetchJson(`${base}/strategy-library/import`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    }),
+    getImportBatch: (batchId) => fetchGet(`${base}/strategy-library/import/${encodeURIComponent(batchId)}`),
+    approveImport: (batchId) => fetchJson(`${base}/strategy-library/import/${encodeURIComponent(batchId)}/approve`, {
+      method: "POST"
+    }),
+    catalog: (query = "") => fetchGet(`${base}/strategy-library/catalog${toQueryString(query) ? `?${toQueryString(query)}` : ""}`),
+    projectsLibrary: (query = "") => fetchGet(`${base}/strategy-library/projects?${ensurePagedListQuery(typeof query === "object" && query !== null ? toQueryString(query) : query)}`),
+    projectLibraryMetrics: (id) => fetchGet(`${base}/strategy-library/projects/${encodeURIComponent(id)}/metrics`),
+    template: (id) => fetchGet(`${base}/strategy-library/templates/${encodeURIComponent(id)}`),
+    blueprint: (id) => fetchGet(`${base}/strategy-library/blueprints/${encodeURIComponent(id)}`),
+    templateVersions: (id) => fetchGet(`${base}/strategy-library/templates/${encodeURIComponent(id)}/versions`),
+    submitReviewTemplate: (id) => fetchJson(`${base}/strategy-library/templates/${encodeURIComponent(id)}/submit-review`, { method: "POST" }),
+    approveTemplate: (id) => fetchJson(`${base}/strategy-library/templates/${encodeURIComponent(id)}/approve`, { method: "POST" }),
+    publishTemplate: (id) => fetchJson(`${base}/strategy-library/templates/${encodeURIComponent(id)}/publish`, { method: "POST" }),
+    retireTemplate: (id) => fetchJson(`${base}/strategy-library/templates/${encodeURIComponent(id)}/retire`, { method: "POST" }),
+    publishBlueprint: (id) => fetchJson(`${base}/strategy-library/blueprints/${encodeURIComponent(id)}/publish`, { method: "POST" }),
+    retireBlueprint: (id) => fetchJson(`${base}/strategy-library/blueprints/${encodeURIComponent(id)}/retire`, { method: "POST" }),
+    instantiateTemplate: (id, payload) => fetchJson(`${base}/strategy-library/templates/${encodeURIComponent(id)}/instantiate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    }),
+    instantiateBlueprint: (id, payload) => fetchJson(`${base}/strategy-library/blueprints/${encodeURIComponent(id)}/instantiate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    }),
+    usageSummary: () => fetchGet(`${base}/strategy-library/usage/summary`),
+    usageTemplates: () => fetchGet(`${base}/strategy-library/usage/templates`),
+    usageBlueprints: () => fetchGet(`${base}/strategy-library/usage/blueprints`)
+  };
+
+  window.metricCatalogApi = { list: () => window.strategyKpisApi.list() };
+  window.auditEvidenceApi = { list: () => Promise.resolve({ items: [] }) };
+
+  /** Lookups + runtime ID preview (ES&amp;BP governed selectors). */
+  window.strategyEnterpriseMetaApi = {
+    lookups: () => fetchGet(`${base}/lookups`),
+    /** Skip cache so preview reflects latest allocations. */
+    runtimeIdPreview: () => fetchJson(`${base}/runtime-ids/preview`),
+  };
+})(window);
