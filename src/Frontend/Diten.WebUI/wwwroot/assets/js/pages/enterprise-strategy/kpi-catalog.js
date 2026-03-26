@@ -566,16 +566,20 @@
   async function hydrateEditorOptions() {
     workbook.fillSelect?.(fields.category, workbook.goalObjectiveTypes || [], { placeholder: "Select category" });
     workbook.fillSelect?.(fields.type, ["Leading", "Lagging", "Diagnostic", "Predictive"], { placeholder: "Select type" });
+    workbook.fillSelect?.(fields.status, ["Active", "Draft", "Archived"], { placeholder: "Select status" });
     workbook.fillSelect?.(fields.unitOfMeasure, workbook.unitOfMeasure || [], { placeholder: "Select unit" });
     workbook.fillSelect?.(fields.aggregationMethod, workbook.connectionAggregation || [], { placeholder: "Select method" });
+    workbook.fillSelect?.(fields.reportingFrequency, workbook.reportingFrequencies || [], { placeholder: "Select frequency" });
     workbook.fillSelect?.(fields.owner, workbook.userOptions?.() || [], { placeholder: "Select owner" });
     workbook.fillSelect?.(fields.backupOwner, workbook.userOptions?.() || [], { placeholder: "Select backup owner" });
+    workbook.fillSelect?.(fields.scopeMode, workbook.scopeModeValues || ["Enterprise", "SingleCompany", "MultiCompany"], { placeholder: "Select scope" });
     workbook.fillDatalist?.(document.getElementById("kpi-company-list"), workbook.companyOptions?.() || []);
     try {
       const models = await window.kpiLibraryApi.thresholdModels();
-      workbook.fillSelect?.(fields.thresholdModel, (models || []).map((x) => x.modelCode), { placeholder: "Select threshold model" });
+      const values = (models || []).map((x) => x.modelCode).filter(Boolean);
+      workbook.fillSelect?.(fields.thresholdModel, values.length ? values : (workbook.thresholdModels || []), { placeholder: "Select threshold model" });
     } catch {
-      workbook.fillSelect?.(fields.thresholdModel, [], { placeholder: "Select threshold model" });
+      workbook.fillSelect?.(fields.thresholdModel, workbook.thresholdModels || [], { placeholder: "Select threshold model" });
     }
   }
 

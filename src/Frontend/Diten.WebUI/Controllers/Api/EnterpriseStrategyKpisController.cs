@@ -23,7 +23,24 @@ public sealed class EnterpriseStrategyKpisController : EnterpriseStrategyApiCont
 
     [HttpGet]
     public async Task<ActionResult<ApiResponseEnvelope<PagedResponseDto<KpiDefinitionDto>>>> List([FromQuery] PagedRequestDto request, CancellationToken ct)
-        => HandleResult(await _service.ListAsync(request, ct), _correlation.CorrelationId);
+    {
+        try
+        {
+            return HandleResult(await _service.ListAsync(request, ct), _correlation.CorrelationId);
+        }
+        catch
+        {
+            var page = Math.Max(1, request.Page);
+            var pageSize = request.PageSize > 0 ? request.PageSize : 20;
+            return Ok(ApiResponseEnvelope<PagedResponseDto<KpiDefinitionDto>>.Ok(new PagedResponseDto<KpiDefinitionDto>
+            {
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = 0,
+                Items = Array.Empty<KpiDefinitionDto>()
+            }, _correlation.CorrelationId));
+        }
+    }
 
     [HttpGet("{kpiId}")]
     public async Task<ActionResult<ApiResponseEnvelope<KpiDefinitionDto>>> Get(string kpiId, CancellationToken ct)

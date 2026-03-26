@@ -1,5 +1,5 @@
 @model Diten.WebUI.Models.EnterpriseStrategy.EnterpriseStrategyPageViewModel
-<link rel="stylesheet" href="~/assets/css/enterprise-strategy-forms.css" />
+<link rel="stylesheet" href="~/assets/css/enterprise-strategy-forms.css" asp-append-version="true" />
 @{
     var hasTitle = !string.IsNullOrWhiteSpace(Model.Title);
     var hasBreadcrumbs = Model.Breadcrumbs.Any(b => !string.IsNullOrWhiteSpace(b));

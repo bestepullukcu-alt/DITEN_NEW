@@ -188,16 +188,22 @@
   function hydrateOptions() {
     workbook.fillSelect?.(fields.category, workbook.goalObjectiveTypes || [], { placeholder: "Select category" });
     workbook.fillSelect?.(fields.type, ["Leading", "Lagging", "Diagnostic", "Predictive"], { placeholder: "Select type" });
+    workbook.fillSelect?.(fields.status, ["Active", "Draft", "Archived"], { placeholder: "Select status" });
     workbook.fillSelect?.(fields.unit, workbook.unitOfMeasure || [], { placeholder: "Select unit" });
     workbook.fillSelect?.(fields.agg, workbook.connectionAggregation || [], { placeholder: "Select method" });
+    workbook.fillSelect?.(fields.frequency, workbook.reportingFrequencies || [], { placeholder: "Select frequency" });
+    workbook.fillSelect?.(fields.threshold, workbook.thresholdModels || [], { placeholder: "Select threshold model" });
     workbook.fillSelect?.(fields.owner, workbook.userOptions?.() || [], { placeholder: "Select owner" });
     workbook.fillSelect?.(fields.backupOwner, workbook.userOptions?.() || [], { placeholder: "Select backup owner" });
+    workbook.fillSelect?.(fields.scope, workbook.scopeModeValues || ["Enterprise", "SingleCompany", "MultiCompany"], { placeholder: "Select scope" });
     workbook.fillDatalist?.(document.getElementById("editor-kpi-company-list"), workbook.companyOptions?.() || []);
   }
 
   form?.addEventListener("submit", save);
   (async function init() {
+    await workbook.ensureLookupsLoaded?.();
     await workbook.ensureUsersLoaded?.();
+    await workbook.ensureCompaniesLoaded?.();
     hydrateOptions();
     await load();
   })().catch((err) => {

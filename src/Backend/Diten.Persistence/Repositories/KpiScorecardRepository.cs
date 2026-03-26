@@ -25,7 +25,9 @@ public sealed class KpiScorecardRepository : IKpiScorecardRepository
     }
 
     public async Task<IReadOnlyList<KpiTemplateAggregate>> ListKpiTemplatesAsync(CancellationToken cancellationToken = default) =>
-        await _templates.Find(_ => true).ToListAsync(cancellationToken);
+        await _templates
+            .Find(x => x.TemplateCode != null && x.TemplateCode != string.Empty)
+            .ToListAsync(cancellationToken);
 
     public async Task<KpiTemplateAggregate?> GetKpiTemplateAsync(string id, CancellationToken cancellationToken = default) =>
         await _templates.Find(x => x.Id == id || x.TemplateCode == id).FirstOrDefaultAsync(cancellationToken);

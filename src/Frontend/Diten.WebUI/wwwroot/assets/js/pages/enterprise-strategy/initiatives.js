@@ -310,7 +310,7 @@
     const uniq = (arr) => [...new Set(arr.filter(Boolean))];
     workbook.fillSelect?.(filters.owner, workbook.userOptions?.() || [], { placeholder: "Owner" });
     workbook.fillSelect?.(filters.status, workbook.lifecycleStatus || state.rows.map((x) => x.status), { placeholder: "Status" });
-    workbook.fillSelect?.(filters.type, workbook.goalObjectiveTypes || state.rows.map((x) => x.type), { placeholder: "Type" });
+    workbook.fillSelect?.(filters.type, workbook.initiativeTypes || workbook.goalObjectiveTypes || state.rows.map((x) => x.type), { placeholder: "Type" });
     workbook.fillSelect?.(filters.parentGoal, uniq(state.rows.map((x) => x.parentGoalId)), { placeholder: "Parent Goal" });
     workbook.fillSelect?.(filters.parentObjective, uniq(state.rows.map((x) => x.parentObjectiveId)), { placeholder: "Parent Objective" });
     workbook.fillSelect?.(filters.wave, workbook.waveValues || uniq(state.rows.map((x) => x.waveOrPhase)), { placeholder: "Planning Wave / Phase" });
@@ -321,7 +321,7 @@
     objectiveList.innerHTML = state.objectives.map((o) => `<option value="${o.id}"></option><option value="${o.id} — ${o.name}"></option><option value="${o.id} - ${o.name}"></option>`).join("");
     initiativeList.innerHTML = state.rows.map((i) => `<option value="${i.initiativeId}"></option><option value="${i.initiativeId} - ${i.initiativeName || ""}"></option><option value="${i.initiativeId} — ${i.initiativeName || ""}"></option>`).join("");
     workbook.fillSelect?.(byId("ppm-initiative-owner"), workbook.userOptions?.() || [], { placeholder: "Select owner" });
-    ensureInputDatalist("ppm-initiative-type", "ppm-initiative-type-list", workbook.goalObjectiveTypes || uniq(state.rows.map((x) => x.type)));
+    ensureInputDatalist("ppm-initiative-type", "ppm-initiative-type-list", workbook.initiativeTypes || workbook.goalObjectiveTypes || uniq(state.rows.map((x) => x.type)));
     ensureInputDatalist("ppm-wave", "ppm-wave-list", workbook.waveValues || uniq(state.rows.map((x) => x.waveOrPhase)));
     ensureInputDatalist("ppm-priority", "ppm-priority-list", workbook.priorities || uniq(state.rows.map((x) => x.priority)));
     ensureInputDatalist("ppm-complexity", "ppm-complexity-list", workbook.complexityRiskScale || uniq(state.rows.map((x) => x.complexity)));
@@ -668,7 +668,9 @@
 
   async function load() {
     try {
+      await workbook.ensureLookupsLoaded?.();
       await workbook.ensureUsersLoaded?.();
+      await workbook.ensureCompaniesLoaded?.();
       const [list, objectives, goals] = await Promise.all([
         window.initiativeStrategyApi.list(),
         window.strategyObjectivesApi.list(),
@@ -725,7 +727,8 @@
     window.enterpriseStrategyUi?.notify?.(m, k);
   };
 
-  byId("initiative-create-ppm")?.addEventListener("click", () => {
+  byId("initiative-create-ppm")?.addEventListener("click", async () => {
+    await load();
     ppmErr.classList.add("d-none");
     if (!byId("ppm-priority")?.value) byId("ppm-priority").value = "High";
     if (!byId("ppm-complexity")?.value) byId("ppm-complexity").value = "Medium";

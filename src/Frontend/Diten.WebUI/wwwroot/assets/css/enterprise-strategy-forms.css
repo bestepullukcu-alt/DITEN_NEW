@@ -1389,13 +1389,23 @@ button.es-table-head-label {
 }
 
 /* ES&BP hierarchy horizon: Start Date / End Date (dd/mm/yyyy + calendar) */
+.esbp-horizon-field .esbp-horizon-input-group {
+  display: flex;
+  flex-wrap: nowrap !important;
+  align-items: stretch;
+}
+
 .esbp-horizon-field .esbp-horizon-input-group .form-control {
+  flex: 1 1 auto;
+  width: 1% !important;
+  min-width: 0;
   min-height: calc(1.5em + 0.75rem + 2px);
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }
 
 .esbp-horizon-field .esbp-horizon-calendar-btn {
+  flex: 0 0 auto;
   cursor: pointer;
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;

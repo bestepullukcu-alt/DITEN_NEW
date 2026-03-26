@@ -721,7 +721,9 @@
 
   async function load() {
     try {
+      await workbook.ensureLookupsLoaded?.();
       await workbook.ensureUsersLoaded?.();
+      await workbook.ensureCompaniesLoaded?.();
       const [projects, initiatives, objectives, goals, kpis, companies] = await Promise.all([
         window.projectStrategyApi.list(),
         window.initiativeStrategyApi.list("page=1&pageSize=5000"),
@@ -742,10 +744,10 @@
       state.objectives = objectives?.items || [];
       state.goals = goals?.items || [];
       state.kpis = kpis?.items || [];
-      workbook.companies = (companies?.items || []).filter((x) => x?.companyId);
+      const loadedCompanies = (companies?.items || []).filter((x) => x?.companyId);
+      if (loadedCompanies.length) workbook.companies = loadedCompanies;
     } catch {
       state.rows = [];
-      workbook.companies = [];
     }
     hydrateOptions();
     applyFilters();
@@ -755,7 +757,8 @@
     window.enterpriseStrategyUi?.notify?.(m, k);
   };
 
-  byId("project-create-ppm")?.addEventListener("click", () => {
+  byId("project-create-ppm")?.addEventListener("click", async () => {
+    await load();
     ppmErr.classList.add("d-none");
     byId("ppm-sec-identity") && (byId("ppm-sec-identity").open = true);
     byId("ppm-sec-strategy") && (byId("ppm-sec-strategy").open = true);

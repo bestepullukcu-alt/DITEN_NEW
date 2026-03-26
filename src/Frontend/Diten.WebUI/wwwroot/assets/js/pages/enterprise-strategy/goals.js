@@ -58,6 +58,7 @@
   let filterSummaryHost = null;
   let pager = null;
   const selectedGoalIds = new Set();
+  let applicableCompaniesPickerActiveIndex = -1;
 
   let creationModeCode = "Blank";
   let sourceTemplateId = "";
@@ -107,6 +108,7 @@
   const yearRegex = /^\d{4}$/;
   const workbook = window.enterpriseWorkbookOptions || {};
   const uniq = (values) => [...new Set((values || []).filter(Boolean).map((v) => String(v).trim()))];
+  const nonEmpty = (values, fallback) => (Array.isArray(values) && values.length ? values : fallback);
   const notify = (m, k = "success") => window.enterpriseStrategyUi?.notify?.(m, k);
   const debounce = (fn, wait = 250) => {
     let timerId = null;
@@ -164,10 +166,30 @@
   });
   const parseYear = (v) => {
     const s = String(v ?? "").trim();
-    if (!/^\d{4}$/.test(s)) return null;
-    const n = Number(s);
-    if (!Number.isInteger(n)) return null;
-    return n;
+    if (!s) return null;
+    if (/^\d{4}$/.test(s)) {
+      const n = Number(s);
+      return Number.isInteger(n) ? n : null;
+    }
+    const dmy = s.match(/^(\d{2})[./-](\d{2})[./-](\d{4})$/);
+    if (dmy) {
+      const day = Number(dmy[1]);
+      const month = Number(dmy[2]);
+      const year = Number(dmy[3]);
+      const dt = new Date(year, month - 1, day);
+      if (dt.getFullYear() === year && dt.getMonth() === month - 1 && dt.getDate() === day) return year;
+      return null;
+    }
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) {
+      const year = Number(iso[1]);
+      const month = Number(iso[2]);
+      const day = Number(iso[3]);
+      const dt = new Date(year, month - 1, day);
+      if (dt.getFullYear() === year && dt.getMonth() === month - 1 && dt.getDate() === day) return year;
+      return null;
+    }
+    return null;
   };
   const parseDecimal = (value) => {
     const text = String(value ?? "").trim();
@@ -198,8 +220,8 @@
     return null;
   };
   const getPlanningYears = () => {
-    const start = parseYear(getEl("goal-planning-start-year")?.value);
-    const end = parseYear(getEl("goal-planning-end-year")?.value);
+    const start = planningYearFromInput("goal-planning-start-year");
+    const end = planningYearFromInput("goal-planning-end-year");
     if (!start || !end || end < start) return [];
     const years = [];
     for (let y = start; y <= end; y++) years.push(y);
@@ -467,6 +489,270 @@
       `<div class="goal-source-summary-note">${escapeHtml(note)}</div>`;
   }
   const getMultiValues = (el) => Array.from(el?.selectedOptions || []).map((x) => String(x.value || "").trim()).filter(Boolean);
+  const getApplicableCompaniesElements = () => ({
+    select: getEl("goal-applicable-companies"),
+    root: getEl("goal-applicable-companies-picker"),
+    toggle: getEl("goal-applicable-companies-toggle"),
+    display: getEl("goal-applicable-companies-display"),
+    panel: getEl("goal-applicable-companies-panel"),
+    search: getEl("goal-applicable-companies-search"),
+    options: getEl("goal-applicable-companies-options"),
+    selectAll: getEl("goal-applicable-companies-select-all"),
+    clearAll: getEl("goal-applicable-companies-clear-all")
+  });
+  const applicableCompaniesPlaceholder = () => {
+    const { root } = getApplicableCompaniesElements();
+    return String(root?.dataset?.placeholder || "Select applicable companies...").trim();
+  };
+  const isApplicableCompaniesPanelOpen = () => {
+    const { panel } = getApplicableCompaniesElements();
+    return Boolean(panel && !panel.classList.contains("d-none"));
+  };
+  const visibleApplicableOptionButtons = () => {
+    const { options } = getApplicableCompaniesElements();
+    return Array.from(options?.querySelectorAll(".es-company-multi-select-option") || []);
+  };
+  const setApplicableCompaniesPanelOpen = (open) => {
+    const { root, toggle, panel, search, options } = getApplicableCompaniesElements();
+    if (!root || !toggle || !panel) return;
+    const allowOpen = open && !toggle.disabled;
+    panel.classList.toggle("d-none", !allowOpen);
+    toggle.classList.toggle("is-open", allowOpen);
+    toggle.setAttribute("aria-expanded", allowOpen ? "true" : "false");
+    if (allowOpen) {
+      syncApplicableCompaniesPickerFromSelect();
+      if (search) {
+        search.focus();
+        search.select?.();
+      } else {
+        options?.focus();
+      }
+      return;
+    }
+    applicableCompaniesPickerActiveIndex = -1;
+  };
+  const ensureApplicableOptionInView = (btn) => {
+    if (!btn) return;
+    const { options } = getApplicableCompaniesElements();
+    if (!options) return;
+    const top = options.scrollTop;
+    const bottom = top + options.clientHeight;
+    const itemTop = btn.offsetTop;
+    const itemBottom = itemTop + btn.offsetHeight;
+    if (itemTop < top) options.scrollTop = itemTop;
+    if (itemBottom > bottom) options.scrollTop = itemBottom - options.clientHeight;
+  };
+  const setApplicableActiveIndex = (nextIndex) => {
+    const buttons = visibleApplicableOptionButtons();
+    if (!buttons.length) {
+      applicableCompaniesPickerActiveIndex = -1;
+      return;
+    }
+    const bounded = Math.max(0, Math.min(nextIndex, buttons.length - 1));
+    applicableCompaniesPickerActiveIndex = bounded;
+    buttons.forEach((btn, idx) => {
+      const isActive = idx === bounded;
+      btn.classList.toggle("is-active", isActive);
+      if (isActive) ensureApplicableOptionInView(btn);
+    });
+  };
+  const applyApplicableSelections = (values, dispatchChange = true) => {
+    const { select } = getApplicableCompaniesElements();
+    if (!select) return;
+    const selected = new Set((values || []).map((v) => String(v || "").trim()).filter(Boolean));
+    let changed = false;
+    Array.from(select.options || []).forEach((opt) => {
+      const shouldBeSelected = selected.has(String(opt.value || "").trim());
+      if (opt.selected !== shouldBeSelected) {
+        opt.selected = shouldBeSelected;
+        changed = true;
+      }
+    });
+    if (dispatchChange && changed) {
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    } else if (!dispatchChange || !changed) {
+      syncApplicableCompaniesPickerFromSelect();
+    }
+  };
+  const toggleApplicableCompanyValue = (value) => {
+    const { select } = getApplicableCompaniesElements();
+    if (!select) return;
+    const targetValue = String(value || "").trim();
+    if (!targetValue) return;
+    const targetOption = Array.from(select.options || []).find((opt) => String(opt.value || "").trim() === targetValue);
+    if (!targetOption) return;
+    targetOption.selected = !targetOption.selected;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  const syncApplicableCompaniesDisplay = () => {
+    const { select, display, toggle } = getApplicableCompaniesElements();
+    if (!display || !select) return;
+    const selectedOptions = Array.from(select.selectedOptions || []);
+    const names = selectedOptions.map((opt) => String(opt.textContent || "").trim()).filter(Boolean);
+    const count = names.length;
+    if (!count) {
+      display.textContent = applicableCompaniesPlaceholder();
+      if (toggle) toggle.title = "";
+      return;
+    }
+    if (count <= 2) {
+      display.textContent = names.join(", ");
+    } else {
+      const preview = names.slice(0, 2).join(", ");
+      display.textContent = `${preview} +${count - 2} more (${count} selected)`;
+    }
+    if (toggle) toggle.title = names.join(", ");
+  };
+  const renderApplicableCompaniesOptions = () => {
+    const { select, search, options } = getApplicableCompaniesElements();
+    if (!select || !options) return;
+    const query = String(search?.value || "").trim().toLowerCase();
+    const all = Array.from(select.options || []).map((opt) => ({
+      value: String(opt.value || "").trim(),
+      label: String(opt.textContent || "").trim(),
+      selected: Boolean(opt.selected)
+    }));
+    const filtered = all.filter((row) => {
+      if (!row.value || !row.label) return false;
+      return !query || row.label.toLowerCase().includes(query);
+    });
+    options.innerHTML = "";
+    if (!filtered.length) {
+      const empty = document.createElement("div");
+      empty.className = "es-company-multi-select-empty";
+      empty.textContent = "No matching companies.";
+      options.appendChild(empty);
+      applicableCompaniesPickerActiveIndex = -1;
+      return;
+    }
+    filtered.forEach((row, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "es-company-multi-select-option";
+      btn.dataset.companyValue = row.value;
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", row.selected ? "true" : "false");
+      btn.innerHTML = `<input type="checkbox" class="form-check-input" ${row.selected ? "checked" : ""} tabindex="-1" aria-hidden="true" /><span>${escapeHtml(row.label)}</span>`;
+      if (idx === 0) btn.classList.add("is-active");
+      options.appendChild(btn);
+    });
+    setApplicableActiveIndex(0);
+  };
+  const syncApplicableCompaniesPickerFromSelect = () => {
+    const { select, toggle } = getApplicableCompaniesElements();
+    if (!select || !toggle) return;
+    const isDisabled = Boolean(select.disabled);
+    toggle.disabled = isDisabled;
+    toggle.classList.toggle("disabled", isDisabled);
+    if (isDisabled) setApplicableCompaniesPanelOpen(false);
+    syncApplicableCompaniesDisplay();
+    if (isApplicableCompaniesPanelOpen()) renderApplicableCompaniesOptions();
+  };
+  function onApplicableCompaniesPickerKeyDown(event) {
+    const { search } = getApplicableCompaniesElements();
+    const open = isApplicableCompaniesPanelOpen();
+    if (!open && (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      setApplicableCompaniesPanelOpen(true);
+      return;
+    }
+    if (!open) return;
+    const buttons = visibleApplicableOptionButtons();
+    if (!buttons.length) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setApplicableCompaniesPanelOpen(false);
+      }
+      return;
+    }
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setApplicableActiveIndex(applicableCompaniesPickerActiveIndex + 1);
+      return;
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setApplicableActiveIndex(applicableCompaniesPickerActiveIndex - 1);
+      return;
+    }
+    if (event.key === "Home") {
+      event.preventDefault();
+      setApplicableActiveIndex(0);
+      return;
+    }
+    if (event.key === "End") {
+      event.preventDefault();
+      setApplicableActiveIndex(buttons.length - 1);
+      return;
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      if (event.target === search && event.key === " ") return;
+      event.preventDefault();
+      const activeBtn = buttons[applicableCompaniesPickerActiveIndex] || buttons[0];
+      const value = String(activeBtn?.dataset?.companyValue || "").trim();
+      if (value) toggleApplicableCompanyValue(value);
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setApplicableCompaniesPanelOpen(false);
+      const { toggle } = getApplicableCompaniesElements();
+      toggle?.focus();
+    }
+  }
+  function initApplicableCompaniesPicker() {
+    const { select, root, toggle, panel, search, options, selectAll, clearAll } = getApplicableCompaniesElements();
+    if (!select || !root || !toggle || !panel || !options) return;
+    if (root.dataset.initialized === "1") {
+      syncApplicableCompaniesPickerFromSelect();
+      return;
+    }
+    root.dataset.initialized = "1";
+    toggle.addEventListener("click", () => {
+      setApplicableCompaniesPanelOpen(!isApplicableCompaniesPanelOpen());
+    });
+    toggle.addEventListener("keydown", onApplicableCompaniesPickerKeyDown);
+    panel.addEventListener("keydown", onApplicableCompaniesPickerKeyDown);
+    search?.addEventListener("input", () => {
+      renderApplicableCompaniesOptions();
+    });
+    options.addEventListener("click", (event) => {
+      const btn = event.target.closest(".es-company-multi-select-option");
+      if (!btn) return;
+      const value = String(btn.dataset.companyValue || "").trim();
+      if (!value) return;
+      toggleApplicableCompanyValue(value);
+    });
+    options.addEventListener("mousemove", (event) => {
+      const btn = event.target.closest(".es-company-multi-select-option");
+      if (!btn) return;
+      const buttons = visibleApplicableOptionButtons();
+      const idx = buttons.indexOf(btn);
+      if (idx >= 0) setApplicableActiveIndex(idx);
+    });
+    selectAll?.addEventListener("click", () => {
+      const values = Array.from(select.options || []).map((opt) => String(opt.value || "").trim()).filter(Boolean);
+      applyApplicableSelections(values, true);
+      search?.focus();
+    });
+    clearAll?.addEventListener("click", () => {
+      applyApplicableSelections([], true);
+      search?.focus();
+    });
+    select.addEventListener("change", () => {
+      syncApplicableCompaniesPickerFromSelect();
+    });
+    document.addEventListener("mousedown", (event) => {
+      if (!isApplicableCompaniesPanelOpen()) return;
+      const target = event.target;
+      if (root.contains(target)) return;
+      setApplicableCompaniesPanelOpen(false);
+    });
+    modalEl?.addEventListener("hide.bs.modal", () => {
+      setApplicableCompaniesPanelOpen(false);
+    });
+    syncApplicableCompaniesPickerFromSelect();
+  }
   const isValidAbsoluteUrl = (value) => {
     const text = String(value || "").trim();
     if (!text) return true;
@@ -539,6 +825,102 @@
     const d = new Date(s);
     return Number.isNaN(d.getTime()) ? "" : String(d.getUTCFullYear());
   };
+  const parseDmyToIso = (value) => {
+    const s = String(value || "").trim();
+    const m = s.match(/^(\d{2})[./-](\d{2})[./-](\d{4})$/);
+    if (!m) return "";
+    const day = Number(m[1]);
+    const month = Number(m[2]);
+    const year = Number(m[3]);
+    const dt = new Date(year, month - 1, day);
+    if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) return "";
+    return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  };
+  const formatIsoToDmy = (value) => {
+    const iso = normalizeIsoDate(value);
+    if (!iso) return "";
+    const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return "";
+    return `${m[3]}/${m[2]}/${m[1]}`;
+  };
+  const formatIsoRangeToDmy = (startIso, endIso) => {
+    const start = formatIsoToDmy(startIso);
+    const end = formatIsoToDmy(endIso);
+    if (!start && !end) return "";
+    if (start && end) return `${start} - ${end}`;
+    return start || end;
+  };
+  const normalizeIsoDate = (value) => {
+    const raw = String(value || "").trim();
+    if (!raw) return "";
+    const isoPrefix = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const isoCandidate = isoPrefix ? `${isoPrefix[1]}-${isoPrefix[2]}-${isoPrefix[3]}` : "";
+    const iso = parseDmyToIso(raw) || isoCandidate || (/^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : "");
+    if (!iso) return "";
+    const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return "";
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const d = Number(m[3]);
+    const dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return "";
+    return iso;
+  };
+  const goalHorizonIsoFromInput = (id) => {
+    const el = getEl(id);
+    if (!el) return "";
+    return normalizeIsoDate(el.value);
+  };
+  const planningYearFromInput = (id) => parseYear(goalHorizonIsoFromInput(id));
+  const setPlanningInputIso = (id, iso, triggerChange = false) => {
+    const el = getEl(id);
+    if (!el) return;
+    el.value = normalizeIsoDate(iso);
+    if (triggerChange) el.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  const setPlanningInputFromYear = (id, year, isEnd, triggerChange = false) => {
+    const y = parseYear(year);
+    if (!y) {
+      setPlanningInputIso(id, "", triggerChange);
+      return;
+    }
+    const iso = isEnd ? `${y}-12-31` : `${y}-01-01`;
+    setPlanningInputIso(id, iso, triggerChange);
+  };
+  const setPlanningInputFromRaw = (id, raw, isEnd, triggerChange = false) => {
+    const text = String(raw || "").trim();
+    if (!text) {
+      setPlanningInputIso(id, "", triggerChange);
+      return;
+    }
+    const iso = normalizeIsoDate(text);
+    if (iso) {
+      setPlanningInputIso(id, iso, triggerChange);
+      return;
+    }
+    const year = parseYear(text);
+    if (year) {
+      setPlanningInputFromYear(id, year, isEnd, triggerChange);
+      return;
+    }
+    setPlanningInputIso(id, "", triggerChange);
+  };
+  const setPlanningInputBounds = (id, bounds, isEnd) => {
+    const el = getEl(id);
+    if (!el) return;
+    const minIso = bounds?.minIso || "1900-01-01";
+    const maxIso = bounds?.maxIso || "2100-12-31";
+    if (el._flatpickr) {
+      el._flatpickr.set("minDate", minIso);
+      el._flatpickr.set("maxDate", maxIso);
+      return;
+    }
+    el.min = minIso;
+    el.max = maxIso;
+    if (isEnd && el.placeholder === "dd/mm/yyyy") {
+      // no-op; keeps intent explicit for end-date input
+    }
+  };
   const strategyPeriodLabel = (period) => {
     const name = String(period?.name || "").trim();
     const type = String(
@@ -548,8 +930,10 @@
       period?.type ||
       ""
     ).trim();
-    const startYear = fromDateToYear(period?.startDate);
-    const endYear = fromDateToYear(period?.endDate);
+    const bounds = strategyPeriodDateBounds(period);
+    const startYear = bounds?.minYear ? String(bounds.minYear) : fromDateToYear(period?.startDate);
+    const endYear = bounds?.maxYear ? String(bounds.maxYear) : fromDateToYear(period?.endDate);
+    const dateRange = bounds ? formatIsoRangeToDmy(bounds.minIso, bounds.maxIso) : "";
     const periodRange = startYear && endYear ? `${startYear}\u2013${endYear}` : "No period";
     const owner = String(
       period?.ownerDisplayName ||
@@ -559,13 +943,27 @@
       ""
     ).trim() || "Unassigned";
     const envelope = startYear && endYear ? `${startYear}\u2013${endYear} Strategy Period` : "Strategy Period";
-    return [envelope, name || "Unnamed", type || "N/A", owner].join(" | ");
+    const envelopeWithDates = dateRange ? `${envelope} (${dateRange})` : envelope;
+    return [envelopeWithDates, name || "Unnamed", type || "N/A", owner].join(" | ");
   };
-  const strategyPeriodYearBounds = (period) => {
-    const min = parseYear(fromDateToYear(period?.startDate));
-    const max = parseYear(fromDateToYear(period?.endDate));
-    if (!min || !max || max < min) return null;
-    return { min, max };
+  const strategyPeriodDateBounds = (period) => {
+    const startYear = parseYear(period?.startYear);
+    const endYear = parseYear(period?.endYear);
+    const minIso =
+      normalizeIsoDate(period?.startDate) ||
+      normalizeIsoDate(period?.effectiveFrom) ||
+      (startYear ? `${startYear}-01-01` : "");
+    const maxIso =
+      normalizeIsoDate(period?.endDate) ||
+      normalizeIsoDate(period?.effectiveTo) ||
+      (endYear ? `${endYear}-12-31` : "");
+    if (!minIso || !maxIso || maxIso < minIso) return null;
+    return {
+      minIso,
+      maxIso,
+      minYear: parseYear(minIso),
+      maxYear: parseYear(maxIso)
+    };
   };
   const isActiveStatus = (value) => String(value || "").trim().toLowerCase() === "active";
   function getStrategyPeriodScopeQuery() {
@@ -580,34 +978,30 @@
     const summary = getEl("goal-allowed-horizon-summary");
     const startEl = getEl("goal-planning-start-year");
     const endEl = getEl("goal-planning-end-year");
-    const bounds = strategyPeriodYearBounds(selectedStrategyPeriodContext);
-    if (startEl) {
-      startEl.min = bounds ? String(bounds.min) : "1900";
-      startEl.max = bounds ? String(bounds.max) : "2100";
-    }
-    if (endEl) {
-      endEl.min = bounds ? String(bounds.min) : "1900";
-      endEl.max = bounds ? String(bounds.max) : "2100";
-    }
+    const bounds = strategyPeriodDateBounds(selectedStrategyPeriodContext);
+    setPlanningInputBounds("goal-planning-start-year", bounds, false);
+    setPlanningInputBounds("goal-planning-end-year", bounds, true);
     if (helper) {
       helper.textContent = bounds
-        ? "Start Year and End Year are derived from the selected Strategy Period envelope."
-        : "Select an Active Strategy Period to derive Goal Start and End Year.";
+        ? "Start Date and End Date are derived from the selected Strategy Period envelope."
+        : "Select an Active Strategy Period to derive Goal Start and End Date.";
     }
     if (summary) {
       summary.textContent = bounds
-        ? `Allowed horizon: ${bounds.min}\u2013${bounds.max}. You may narrow, but not extend.`
+        ? `Allowed horizon: ${formatIsoToDmy(bounds.minIso)} to ${formatIsoToDmy(bounds.maxIso)}. You may narrow, but not extend.`
         : "Allowed horizon: ---. You may narrow, but not extend.";
     }
     syncGoalHorizonUiState();
     if (!applyDefaults || !bounds) return;
     let changed = false;
-    if (startEl && String(startEl.value || "").trim() !== String(bounds.min)) {
-      startEl.value = String(bounds.min);
+    const startIso = goalHorizonIsoFromInput("goal-planning-start-year");
+    const endIso = goalHorizonIsoFromInput("goal-planning-end-year");
+    if (startEl && startIso !== bounds.minIso) {
+      setPlanningInputIso("goal-planning-start-year", bounds.minIso, false);
       changed = true;
     }
-    if (endEl && String(endEl.value || "").trim() !== String(bounds.max)) {
-      endEl.value = String(bounds.max);
+    if (endEl && endIso !== bounds.maxIso) {
+      setPlanningInputIso("goal-planning-end-year", bounds.maxIso, false);
       changed = true;
     }
     if (changed) {
@@ -750,7 +1144,7 @@
           : `${selectedApplicableCount} compan${selectedApplicableCount === 1 ? "y" : "ies"} selected.`;
     }
     if (window.jQuery && primary) window.jQuery(primary).trigger("change.select2");
-    if (window.jQuery) window.jQuery(applicable).trigger("change.select2");
+    syncApplicableCompaniesPickerFromSelect();
   }
 
   function getEl(id) {
@@ -769,7 +1163,11 @@
   function initGoalSelect2() {
     if (!window.jQuery || !window.jQuery.fn?.select2 || !modalEl) return;
     const $ = window.jQuery;
-    ["#goal-owner", "#goal-primary-company", "#goal-applicable-companies", "#goal-strategy-period"].forEach((selector) => {
+    const $legacyApplicable = $("#goal-applicable-companies");
+    if ($legacyApplicable.length && $legacyApplicable.hasClass("select2-hidden-accessible")) {
+      try { $legacyApplicable.select2("destroy"); } catch (_) { }
+    }
+    ["#goal-owner", "#goal-primary-company", "#goal-strategy-period"].forEach((selector) => {
       const $el = $(selector);
       if (!$el.length) return;
       if ($el.hasClass("select2-hidden-accessible")) {
@@ -1330,8 +1728,8 @@
     initialStrategyPeriodId = strategyPeriodId;
     previousStrategyPeriodIdRaw = strategyPeriodId;
     if (getEl("goal-strategy-period")) getEl("goal-strategy-period").value = strategyPeriodId;
-    if (getEl("goal-planning-start-year")) getEl("goal-planning-start-year").value = fromDateToYear(item?.planningHorizonStart) || String(item?.startYear || "");
-    if (getEl("goal-planning-end-year")) getEl("goal-planning-end-year").value = fromDateToYear(item?.planningHorizonEnd) || String(item?.endYear || "");
+    setPlanningInputFromRaw("goal-planning-start-year", item?.planningHorizonStart || String(item?.startYear || ""), false);
+    setPlanningInputFromRaw("goal-planning-end-year", item?.planningHorizonEnd || String(item?.endYear || ""), true);
     previousStartYearRaw = String(getEl("goal-planning-start-year")?.value || "").trim();
     previousEndYearRaw = String(getEl("goal-planning-end-year")?.value || "").trim();
     if (getEl("goal-entity-scope")) getEl("goal-entity-scope").value = item?.entityScope || "";
@@ -1419,8 +1817,8 @@
   }
 
   function collectLegacyPayload() {
-    const startYear = parseYear(getEl("goal-planning-start-year")?.value);
-    const endYear = parseYear(getEl("goal-planning-end-year")?.value);
+    const startYear = planningYearFromInput("goal-planning-start-year");
+    const endYear = planningYearFromInput("goal-planning-end-year");
     const metrics = getMetrics();
     const yearlyBudgets = collectYearlyBudgetsFromDom();
     return {
@@ -1488,6 +1886,8 @@
       resolveCompanyIdFromElement(getEl("goal-primary-company")) || null,
       getMultiValues(getEl("goal-applicable-companies"))
     );
+    const startIso = goalHorizonIsoFromInput("goal-planning-start-year");
+    const endIso = goalHorizonIsoFromInput("goal-planning-end-year");
     return {
       goal: String(getEl("goal-name")?.value || "").trim(),
       categoryCode: String(getEl("goal-category")?.value || "").trim(),
@@ -1496,8 +1896,10 @@
       priorityCode: String(getEl("goal-priority")?.value || "").trim(),
       goalStatement: String(getEl("goal-statement")?.value || "").trim(),
       planning: {
-        startYear: parseYear(getEl("goal-planning-start-year")?.value),
-        endYear: parseYear(getEl("goal-planning-end-year")?.value),
+        startDate: startIso || null,
+        endDate: endIso || null,
+        startYear: planningYearFromInput("goal-planning-start-year"),
+        endYear: planningYearFromInput("goal-planning-end-year"),
         strategyPeriodId: String(getEl("goal-strategy-period")?.value || "").trim() || null,
         relatedEntityScope: String(getEl("goal-entity-scope")?.value || "").trim(),
         changeLogRef: String(getEl("goal-change-log-ref")?.value || "").trim()
@@ -1562,8 +1964,10 @@
 
   function createRequestToGoalDto(payload) {
     const p = payload || collectCreateRequest();
-    const startYear = Number(p?.planning?.startYear || 0) || null;
-    const endYear = Number(p?.planning?.endYear || 0) || null;
+    const startIso = normalizeIsoDate(p?.planning?.startDate || p?._startYearRaw);
+    const endIso = normalizeIsoDate(p?.planning?.endDate || p?._endYearRaw);
+    const startYear = parseYear(startIso) || Number(p?.planning?.startYear || 0) || null;
+    const endYear = parseYear(endIso) || Number(p?.planning?.endYear || 0) || null;
     return {
       id: isEditMode ? String(getEl("goal-id")?.value || "").trim() : "",
       name: String(p.goal || "").trim(),
@@ -1575,8 +1979,8 @@
       priority: String(p.priorityCode || "").trim(),
       statement: String(p.goalStatement || "").trim(),
       strategyPeriodId: String(p?.planning?.strategyPeriodId || "").trim() || null,
-      planningHorizonStart: startYear ? toStartDateIso(startYear) : null,
-      planningHorizonEnd: endYear ? toEndDateIso(endYear) : null,
+      planningHorizonStart: startIso || (startYear ? toStartDateIso(startYear) : null),
+      planningHorizonEnd: endIso || (endYear ? toEndDateIso(endYear) : null),
       startYear,
       endYear,
       entityScope: String(p?.planning?.relatedEntityScope || "").trim(),
@@ -1661,11 +2065,13 @@
     if (!payload.statusCode) errors.push("Status is required.");
     if (!payload.priorityCode) errors.push("Priority is required.");
     if (!payload.goalStatement) errors.push("Goal Statement is required.");
-    if (!yearRegex.test(payload._startYearRaw || "")) errors.push("Start Year must be a valid 4-digit year.");
-    if (!yearRegex.test(payload._endYearRaw || "")) errors.push("End Year must be a valid 4-digit year.");
-    const start = parseYear(payload._startYearRaw);
-    const end = parseYear(payload._endYearRaw);
-    if (start && end && end < start) errors.push("End Year must be greater than or equal to Start Year.");
+    const startIso = normalizeIsoDate(payload._startYearRaw);
+    const endIso = normalizeIsoDate(payload._endYearRaw);
+    const start = parseYear(startIso);
+    const end = parseYear(endIso);
+    if (!startIso) errors.push("Start Date is required.");
+    if (!endIso) errors.push("End Date is required.");
+    if (startIso && endIso && endIso < startIso) errors.push("End Date must be on or after Start Date.");
     const selectedStrategyPeriodId = String(payload?.planning?.strategyPeriodId || payload?.strategyPeriodId || "").trim();
     if (!selectedStrategyPeriodId) {
       errors.push("Strategy Period is required.");
@@ -1674,14 +2080,14 @@
       if (!selectedPeriod && !(isEditMode && selectedStrategyPeriodId === initialStrategyPeriodId)) {
         errors.push("Select an Active Strategy Period.");
       } else if (selectedPeriod) {
-        const bounds = strategyPeriodYearBounds(selectedPeriod);
-        if (bounds && start && (start < bounds.min || start > bounds.max)) {
-          errors.push(`Start Year must be within Strategy Period year range ${bounds.min}\u2013${bounds.max}.`);
+        const bounds = strategyPeriodDateBounds(selectedPeriod);
+        if (bounds && startIso && (startIso < bounds.minIso || startIso > bounds.maxIso)) {
+          errors.push(`Start Date must be within Strategy Period range ${bounds.minIso} to ${bounds.maxIso}.`);
         }
-        if (bounds && end && (end < bounds.min || end > bounds.max)) {
-          errors.push(`End Year must be within Strategy Period year range ${bounds.min}\u2013${bounds.max}.`);
+        if (bounds && endIso && (endIso < bounds.minIso || endIso > bounds.maxIso)) {
+          errors.push(`End Date must be within Strategy Period range ${bounds.minIso} to ${bounds.maxIso}.`);
         }
-        if (bounds && start && end && (start < bounds.min || end > bounds.max)) {
+        if (bounds && startIso && endIso && (startIso < bounds.minIso || endIso > bounds.maxIso)) {
           errors.push("Goal horizon cannot exceed Strategy Period horizon.");
         }
         const periodCompanyId = String(selectedPeriod.companyId || "").trim();
@@ -1925,8 +2331,8 @@
       if (text.includes("scope mode")) out.set("goal-scope-mode", "Applicability Mode is required.");
       if (text.includes("applicable compan")) out.set("goal-applicable-companies", "Applicable Companies are required.");
       if (text.includes("strategy period")) out.set("goal-strategy-period", "Strategy Period selection is invalid.");
-      if (text.includes("start year")) out.set("goal-planning-start-year", "Start Year is required.");
-      if (text.includes("end year")) out.set("goal-planning-end-year", "End Year is required.");
+      if (text.includes("start year") || text.includes("start date")) out.set("goal-planning-start-year", "Start Date is required.");
+      if (text.includes("end year") || text.includes("end date")) out.set("goal-planning-end-year", "End Date is required.");
       if (text.includes("owner")) out.set("goal-owner", "Owner is required.");
       if (text.includes("category")) out.set("goal-category", "Category is required.");
       if (text.includes("goal statement")) out.set("goal-statement", "Goal Statement is required.");
@@ -1938,6 +2344,29 @@
       if (payloadMap.size) return payloadMap;
     }
     return out;
+  }
+
+  function enrichStrategyPeriodBoundaryMessage(message, payload) {
+    const text = String(message || "").trim();
+    if (!text) return text;
+    const selectedStrategyPeriodId = String(payload?.planning?.strategyPeriodId || payload?.strategyPeriodId || "").trim();
+    if (!selectedStrategyPeriodId) return text;
+    const selectedPeriod =
+      strategyPeriodsById.get(selectedStrategyPeriodId) ||
+      activeStrategyPeriods.find((x) => String(x.id || "").trim() === selectedStrategyPeriodId) ||
+      null;
+    const bounds = strategyPeriodDateBounds(selectedPeriod);
+    if (!bounds) return text;
+    const startDmy = formatIsoToDmy(bounds.minIso);
+    const endDmy = formatIsoToDmy(bounds.maxIso);
+    const lc = text.toLowerCase();
+    if (lc.includes("start date must be on or after the strategy period start date")) {
+      return `${text} (Strategy Period Start: ${startDmy})`;
+    }
+    if (lc.includes("end date must be on or before the strategy period end date")) {
+      return `${text} (Strategy Period End: ${endDmy})`;
+    }
+    return text;
   }
 
   function showErrors(errors, fieldMap) {
@@ -1977,11 +2406,13 @@
     if (!payload.statusCode) out.set("goal-status", "Status is required.");
     if (!payload.priorityCode) out.set("goal-priority", "Priority is required.");
     if (!String(payload.goalStatement || "").trim()) out.set("goal-statement", "Goal Statement is required.");
-    if (!yearRegex.test(payload._startYearRaw || "")) out.set("goal-planning-start-year", "Start Year must be a valid 4-digit year.");
-    if (!yearRegex.test(payload._endYearRaw || "")) out.set("goal-planning-end-year", "End Year must be a valid 4-digit year.");
-    const start = parseYear(payload._startYearRaw);
-    const end = parseYear(payload._endYearRaw);
-    if (start && end && end < start) out.set("goal-planning-end-year", "End Year must be >= Start Year.");
+    const startIso = normalizeIsoDate(payload._startYearRaw);
+    const endIso = normalizeIsoDate(payload._endYearRaw);
+    const start = parseYear(startIso);
+    const end = parseYear(endIso);
+    if (!startIso) out.set("goal-planning-start-year", "Start Date is required.");
+    if (!endIso) out.set("goal-planning-end-year", "End Date is required.");
+    if (startIso && endIso && endIso < startIso) out.set("goal-planning-end-year", "End Date must be on or after Start Date.");
     const selectedStrategyPeriodId = String(payload?.planning?.strategyPeriodId || payload?.strategyPeriodId || "").trim();
     if (!selectedStrategyPeriodId) {
       out.set("goal-strategy-period", "Strategy Period is required.");
@@ -1992,14 +2423,14 @@
           out.set("goal-strategy-period", "Select an Active Strategy Period.");
         }
       } else {
-        const bounds = strategyPeriodYearBounds(selectedPeriod);
-        if (bounds && start && (start < bounds.min || start > bounds.max)) {
-          out.set("goal-planning-start-year", `Start Year must be within Strategy Period year range ${bounds.min}\u2013${bounds.max}.`);
+        const bounds = strategyPeriodDateBounds(selectedPeriod);
+        if (bounds && startIso && (startIso < bounds.minIso || startIso > bounds.maxIso)) {
+          out.set("goal-planning-start-year", `Start Date must be within Strategy Period range ${formatIsoToDmy(bounds.minIso)} to ${formatIsoToDmy(bounds.maxIso)}.`);
         }
-        if (bounds && end && (end < bounds.min || end > bounds.max)) {
-          out.set("goal-planning-end-year", `End Year must be within Strategy Period year range ${bounds.min}\u2013${bounds.max}.`);
+        if (bounds && endIso && (endIso < bounds.minIso || endIso > bounds.maxIso)) {
+          out.set("goal-planning-end-year", `End Date must be within Strategy Period range ${formatIsoToDmy(bounds.minIso)} to ${formatIsoToDmy(bounds.maxIso)}.`);
         }
-        if (bounds && start && end && (start < bounds.min || end > bounds.max)) {
+        if (bounds && startIso && endIso && (startIso < bounds.minIso || endIso > bounds.maxIso)) {
           out.set("goal-planning-end-year", "Goal horizon cannot exceed Strategy Period horizon.");
         }
         const periodCompanyId = String(selectedPeriod.companyId || "").trim();
@@ -2254,6 +2685,7 @@
   }
 
   async function load() {
+    await workbook.ensureLookupsLoaded?.();
     await workbook.ensureUsersLoaded?.();
     await workbook.ensureCompaniesLoaded?.();
     metricCatalogByName = new Map();
@@ -2273,14 +2705,16 @@
         });
       });
     } catch (_) { }
-    const data = await window.strategyGoalsApi.list();
-    const items = data?.items || [];
-    const statusOptions = uniq(items.map((x) => x.status)).length
-      ? uniq(items.map((x) => x.status))
-      : ["Draft", "Active", "On Hold", "Archived"];
-    const categoryOptions = workbook.goalObjectiveTypes || uniq(items.map((x) => x.category));
-    const ownerRefs = userOptions();
-    const priorityOptions = workbook.priorities || uniq(items.map((x) => x.priority));
+    let items = [];
+    try {
+      const data = await window.strategyGoalsApi.list();
+      items = data?.items || [];
+    } catch (_) {
+      items = [];
+    }
+    const statusOptions = nonEmpty(uniq(items.map((x) => x.status)), nonEmpty(workbook.lifecycleStatus, ["Draft", "Active", "On Hold", "Archived"]));
+    const categoryOptions = nonEmpty(workbook.goalObjectiveTypes, uniq(items.map((x) => x.category)));
+    const priorityOptions = nonEmpty(workbook.priorities, uniq(items.map((x) => x.priority)));
     cachedItems = items;
     const ownerEl = document.getElementById("goal-owner");
     if (ownerEl) {
@@ -2317,9 +2751,11 @@
         if (current.includes(opt.value)) opt.selected = true;
         el.appendChild(opt);
       });
+      if (id === "goal-applicable-companies") syncApplicableCompaniesPickerFromSelect();
     };
     fillCompanySelect("goal-primary-company");
     fillCompanySelect("goal-applicable-companies");
+    initApplicableCompaniesPicker();
     if (scopeEl && scopeEl.tagName === "INPUT") scopeEl.setAttribute("list", "goal-entity-scope-list");
     const scopeList = document.getElementById("goal-entity-scope-list") || (() => {
       const dl = document.createElement("datalist");
@@ -2674,6 +3110,69 @@
 
   let pickerCatalogRows = [];
 
+  function normalizeCatalogItems(raw) {
+    if (Array.isArray(raw)) return raw;
+    if (Array.isArray(raw?.items)) return raw.items;
+    if (Array.isArray(raw?.Items)) return raw.Items;
+    return [];
+  }
+
+  function normalizeCatalogRow(row) {
+    if (!row || typeof row !== "object") return null;
+    const rawType = String(row.type ?? row.Type ?? row.templateType ?? row.TemplateType ?? row.itemType ?? row.ItemType ?? "").trim();
+    return {
+      id: String(row.id ?? row.Id ?? row.templateCode ?? row.TemplateCode ?? "").trim(),
+      name: String(row.name ?? row.Name ?? row.templateCode ?? row.TemplateCode ?? "").trim(),
+      category: String(row.category ?? row.Category ?? row.categoryOrType ?? row.CategoryOrType ?? "").trim(),
+      statement: String(row.statement ?? row.Statement ?? row.description ?? row.Description ?? "").trim(),
+      templateType: String(row.templateType ?? row.TemplateType ?? rawType).trim(),
+      itemType: String(row.itemType ?? row.ItemType ?? "").trim(),
+      kpiType: String(row.type ?? row.Type ?? "").trim(),
+      status: String(row.status ?? row.Status ?? "").trim(),
+      version: row.version ?? row.Version ?? row.versionLabel ?? row.VersionLabel ?? null
+    };
+  }
+
+  function isBlueprintPackType(row) {
+    const type = String(row?.templateType || row?.itemType || "").trim().toLowerCase();
+    return type === "blueprintpack" || type === "blueprint pack";
+  }
+
+  function isGoalTemplateType(row) {
+    const type = String(row?.templateType || row?.itemType || "").trim().toLowerCase();
+    return type === "goal" || type === "goaltemplate" || type === "goal template";
+  }
+
+  function normalizeSourceVersion(value) {
+    const n = Number(value);
+    return Number.isInteger(n) ? n : null;
+  }
+
+  function sourceRowTypeLabel(row) {
+    return String(row?.kpiType || row?.templateType || row?.itemType || "").trim();
+  }
+
+  function fillGoalSourceCategoryFilter(rows) {
+    const el = document.getElementById("goal-source-picker-category");
+    if (!el) return;
+    const prev = String(el.value || "");
+    const values = [...new Set((rows || []).map((x) => String(x?.category || "").trim()).filter(Boolean))];
+    el.innerHTML = `<option value="">All categories</option>${values.map((x) => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("")}`;
+    if (prev && values.includes(prev)) el.value = prev;
+  }
+
+  function applyGoalSourcePickerFilters() {
+    const q = String(document.getElementById("goal-source-picker-search")?.value || "").trim().toLowerCase();
+    const selectedCategory = String(document.getElementById("goal-source-picker-category")?.value || "").trim().toLowerCase();
+    const rows = pickerCatalogRows.filter((x) => {
+      const haystack = `${x.name} ${x.category} ${x.statement} ${x.templateType} ${x.itemType} ${x.kpiType}`.toLowerCase();
+      if (q && !haystack.includes(q)) return false;
+      if (selectedCategory && String(x?.category || "").trim().toLowerCase() !== selectedCategory) return false;
+      return true;
+    });
+    renderGoalSourcePickerRows(rows);
+  }
+
   async function applyGoalTemplateDetail(templateId) {
     const detail = await window.strategyLibraryApi.template(templateId);
     const attrs = detail.attributes || {};
@@ -2707,8 +3206,8 @@
       if (ownerByValue) ownerSelect.value = ownerByValue.value;
       else if (ownerByText) ownerSelect.value = ownerByText.value;
     }
-    if (getEl("goal-planning-start-year")) getEl("goal-planning-start-year").value = prefill?.planningStartYear || "";
-    if (getEl("goal-planning-end-year")) getEl("goal-planning-end-year").value = prefill?.planningEndYear || "";
+    setPlanningInputFromRaw("goal-planning-start-year", prefill?.planningStartYear || "", false);
+    setPlanningInputFromRaw("goal-planning-end-year", prefill?.planningEndYear || "", true);
     previousStartYearRaw = String(getEl("goal-planning-start-year")?.value || "").trim();
     previousEndYearRaw = String(getEl("goal-planning-end-year")?.value || "").trim();
     const gm = detail.goalMetrics || detail.GoalMetrics || [];
@@ -2769,15 +3268,26 @@
     const tbody = document.getElementById("goal-source-picker-tbody");
     if (!tbody) return;
     tbody.innerHTML = "";
+    if (!(rows || []).length) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = '<td colspan="5" class="text-center text-muted py-3">No matching sources found.</td>';
+      tbody.appendChild(tr);
+      return;
+    }
     (rows || []).forEach((row) => {
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td><code>${row.id}</code></td><td>${row.name || ""}</td><td>${row.templateType || row.itemType || ""}</td><td>${row.status || ""}</td><td class="text-end"><button type="button" class="btn btn-sm btn-primary goal-pick-source">Select</button></td>`;
+      const rowName = String(row.name || "").trim();
+      const rowCategory = String(row.category || "").trim();
+      const rowStatement = String(row.statement || "").trim();
+      const rowType = sourceRowTypeLabel(row);
+      const rowId = String(row.id || "").trim();
+      tr.innerHTML = `<td>${escapeHtml(rowName || "-")}</td><td>${escapeHtml(rowCategory || "-")}</td><td>${escapeHtml(rowStatement || "-")}</td><td>${escapeHtml(rowType || "-")}</td><td class="text-end"><button type="button" class="btn btn-sm btn-primary goal-pick-source"${rowId ? "" : " disabled"}>Select</button></td>`;
       tr.querySelector(".goal-pick-source")?.addEventListener("click", async () => {
         try {
           if (creationModeCode === "Template") {
             sourceTemplateId = row.id;
             sourceBlueprintPackId = "";
-            sourceTemplateVersion = row.version ?? null;
+            sourceTemplateVersion = normalizeSourceVersion(row.version);
             selectedSourceMeta = {
               id: row.id,
               name: row.name || row.id,
@@ -2818,18 +3328,27 @@
 
   async function loadGoalSourcePickerCatalog() {
     const mode = creationModeCode;
-    const params = { page: 1, pageSize: 200 };
-    if (mode === "Template") params.templateType = "Goal";
     try {
-      const data = await window.strategyLibraryApi.catalog(params);
-      let items = data?.items || [];
+      const params = { page: 1, pageSize: 200 };
+      if (mode === "Template") params.templateType = "Goal";
+      const data = await window.strategyLibraryApi.catalog(params, { skipCache: true });
+      let items = normalizeCatalogItems(data).map(normalizeCatalogRow).filter(Boolean);
+      if (mode === "Template") {
+        if (!items.length) {
+          const fallbackData = await window.strategyLibraryApi.catalog({ page: 1, pageSize: 200 }, { skipCache: true });
+          items = normalizeCatalogItems(fallbackData).map(normalizeCatalogRow).filter(Boolean);
+        }
+        items = items.filter((x) => isGoalTemplateType(x) && !isBlueprintPackType(x));
+      }
       if (mode === "BlueprintPack") {
-        items = items.filter((x) => String(x.templateType || x.itemType || "").toLowerCase() === "blueprintpack");
+        items = items.filter((x) => isBlueprintPackType(x));
       }
       pickerCatalogRows = items;
-      renderGoalSourcePickerRows(items);
+      fillGoalSourceCategoryFilter(items);
+      applyGoalSourcePickerFilters();
     } catch (err) {
       pickerCatalogRows = [];
+      fillGoalSourceCategoryFilter([]);
       renderGoalSourcePickerRows([]);
       notify(window.enterpriseStrategyUi?.getErrorMessage(err, "Catalog failed") || "Catalog failed", "error");
     }
@@ -2871,6 +3390,10 @@
       notify("Choose Template mode first.", "warning");
       return;
     }
+    const searchInput = document.getElementById("goal-source-picker-search");
+    if (searchInput) searchInput.value = "";
+    const categoryInput = document.getElementById("goal-source-picker-category");
+    if (categoryInput) categoryInput.value = "";
     await loadGoalSourcePickerCatalog();
     goalSourcePickerModal?.show();
   });
@@ -2882,10 +3405,11 @@
     updateSourceSummary();
     markDirty();
   });
-  document.getElementById("goal-source-picker-search")?.addEventListener("input", (e) => {
-    const q = String(e.target.value || "").toLowerCase();
-    const rows = pickerCatalogRows.filter((x) => `${x.id} ${x.name} ${x.templateType} ${x.status}`.toLowerCase().includes(q));
-    renderGoalSourcePickerRows(rows);
+  document.getElementById("goal-source-picker-search")?.addEventListener("input", () => {
+    applyGoalSourcePickerFilters();
+  });
+  document.getElementById("goal-source-picker-category")?.addEventListener("change", () => {
+    applyGoalSourcePickerFilters();
   });
 
   function openCreateWithMode(mode) {
@@ -2899,7 +3423,10 @@
     }
   }
 
-  createBtn?.addEventListener("click", () => openCreateWithMode("Blank"));
+  createBtn?.addEventListener("click", async () => {
+    await load();
+    openCreateWithMode("Blank");
+  });
   addMetricBtn?.addEventListener("click", () => {
     if (!metricHost) return;
     const row = metricRow();
@@ -2947,8 +3474,8 @@
         window.jQuery(getEl("goal-strategy-period")).trigger("change.select2");
       }
       syncSelectedGoalStrategyPeriod({ applyDefaults: false });
-      if (getEl("goal-planning-start-year")) getEl("goal-planning-start-year").value = priorStart;
-      if (getEl("goal-planning-end-year")) getEl("goal-planning-end-year").value = priorEnd;
+      setPlanningInputFromRaw("goal-planning-start-year", priorStart, false);
+      setPlanningInputFromRaw("goal-planning-end-year", priorEnd, true);
       return;
     }
     const budgetOk = syncBudgetYearRowsWithHorizonChange({ skipConfirm: false, skipMarkDirty: true });
@@ -2958,8 +3485,8 @@
         window.jQuery(getEl("goal-strategy-period")).trigger("change.select2");
       }
       syncSelectedGoalStrategyPeriod({ applyDefaults: false });
-      if (getEl("goal-planning-start-year")) getEl("goal-planning-start-year").value = priorStart;
-      if (getEl("goal-planning-end-year")) getEl("goal-planning-end-year").value = priorEnd;
+      setPlanningInputFromRaw("goal-planning-start-year", priorStart, false);
+      setPlanningInputFromRaw("goal-planning-end-year", priorEnd, true);
       renderBudgetYearRows(priorBudget);
       return;
     }
@@ -2993,8 +3520,8 @@
   const onPlanningYearChanged = () => {
     const ok = syncGoalHorizonDrivenRows({ skipConfirm: false, markAsDirty: false });
     if (!ok) {
-      if (getEl("goal-planning-start-year")) getEl("goal-planning-start-year").value = previousStartYearRaw;
-      if (getEl("goal-planning-end-year")) getEl("goal-planning-end-year").value = previousEndYearRaw;
+      setPlanningInputFromRaw("goal-planning-start-year", previousStartYearRaw, false);
+      setPlanningInputFromRaw("goal-planning-end-year", previousEndYearRaw, true);
       return;
     }
     previousStartYearRaw = String(getEl("goal-planning-start-year")?.value || "").trim();
@@ -3055,7 +3582,8 @@
       await load();
     } catch (err) {
       saveFailed = true;
-      const backendList = window.enterpriseModalFormUtils?.backendErrors?.(err, "Save failed") || [window.enterpriseStrategyUi.getErrorMessage(err, "Save failed")];
+      const rawBackendList = window.enterpriseModalFormUtils?.backendErrors?.(err, "Save failed") || [window.enterpriseStrategyUi.getErrorMessage(err, "Save failed")];
+      const backendList = rawBackendList.map((msg) => enrichStrategyPeriodBoundaryMessage(msg, payload));
       window.enterpriseModalFormUtils?.applyBackendFieldErrors?.(err, {
         goal: getEl("goal-name"),
         name: getEl("goal-name"),
@@ -3070,6 +3598,8 @@
         strategyperiodid: getEl("goal-strategy-period"),
         strategy_period_id: getEl("goal-strategy-period"),
         "planning.strategyperiodid": getEl("goal-strategy-period"),
+        "planning.startdate": getEl("goal-planning-start-year"),
+        "planning.enddate": getEl("goal-planning-end-year"),
         "planning.startyear": getEl("goal-planning-start-year"),
         "planning.endyear": getEl("goal-planning-end-year"),
         start_year: getEl("goal-planning-start-year"),
@@ -3235,6 +3765,10 @@
       : null;
     drawer?.hide();
   });
+  if (window.esbpHorizonDates?.initIn) {
+    window.esbpHorizonDates.initIn(modalEl || document);
+    modalEl?.addEventListener("shown.bs.modal", () => window.esbpHorizonDates.initIn(modalEl));
+  }
 
   load().catch(() => { });
 })(window, document);

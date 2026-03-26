@@ -48,12 +48,12 @@ public sealed class EnterpriseStrategyLookupsController : EnterpriseStrategyApiC
     [HttpGet("runtime-ids/preview")]
     public async Task<ActionResult<ApiResponseEnvelope<EnterpriseStrategyRuntimeIdPreviewDto>>> RuntimeIdPreview(CancellationToken ct)
     {
-        var goals = await _goals.ListAsync(ct);
-        var objectives = await _objectives.ListAsync(ct);
-        var initiativeLinks = await _initiativeLinks.ListAsync(ct);
-        var projectLinks = await _projectLinks.ListAsync(ct);
-        var ppmIn = await _ppmInitiatives.ListAsync(ct);
-        var ppmPr = await _ppmProjects.ListAsync(ct);
+        var goals = await SafeListAsync(() => _goals.ListAsync(ct));
+        var objectives = await SafeListAsync(() => _objectives.ListAsync(ct));
+        var initiativeLinks = await SafeListAsync(() => _initiativeLinks.ListAsync(ct));
+        var projectLinks = await SafeListAsync(() => _projectLinks.ListAsync(ct));
+        var ppmIn = await SafeListAsync(() => _ppmInitiatives.ListAsync(ct));
+        var ppmPr = await SafeListAsync(() => _ppmProjects.ListAsync(ct));
 
         var initiativeIds = initiativeLinks.Select(x => x.InitiativeId)
             .Concat(ppmIn.Select(x => x.InitiativeId))
@@ -71,5 +71,17 @@ public sealed class EnterpriseStrategyLookupsController : EnterpriseStrategyApiC
         };
 
         return Ok(ApiResponseEnvelope<EnterpriseStrategyRuntimeIdPreviewDto>.Ok(preview, _correlation.CorrelationId));
+    }
+
+    private static async Task<IReadOnlyList<T>> SafeListAsync<T>(Func<Task<IReadOnlyList<T>>> loader)
+    {
+        try
+        {
+            return await loader();
+        }
+        catch
+        {
+            return Array.Empty<T>();
+        }
     }
 }

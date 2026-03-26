@@ -363,17 +363,18 @@
 
   async function load() {
     showLoadingState();
+    await workbook.ensureLookupsLoaded?.();
     await workbook.ensureUsersLoaded?.();
     const search = text(byId("planning-cycle-search")?.value);
     const status = text(byId("planning-cycle-status-filter")?.value);
     const type = text(byId("planning-cycle-type-filter")?.value);
-    const [l, list] = await Promise.all([
+    const [lookupResult, listResult] = await Promise.allSettled([
       window.strategyEnterpriseMetaApi?.lookups?.().catch(() => ({})),
       api.listCycles(search, status).catch(() => [])
     ]);
-    lookups = l || {};
+    lookups = lookupResult.status === "fulfilled" ? (lookupResult.value || {}) : {};
     wireLookups();
-    const all = Array.isArray(list) ? list : [];
+    const all = listResult.status === "fulfilled" && Array.isArray(listResult.value) ? listResult.value : [];
     const byType = type ? all.filter((x) => text(x.planningCycleType).toLowerCase() === type.toLowerCase()) : all;
     rows = applyClientFilters(byType);
     setSummaryCards(all);
@@ -471,7 +472,7 @@
     }
   }
 
-  byId("planning-cycle-create")?.addEventListener("click", () => { resetForm(); modal?.show(); });
+  byId("planning-cycle-create")?.addEventListener("click", async () => { await load(); resetForm(); modal?.show(); });
   byId("planning-cycle-save")?.addEventListener("click", save);
   byId("planning-cycle-refresh")?.addEventListener("click", () => load().catch((e) => showError(e, "Could not refresh planning cycles.")));
   byId("planning-cycle-reset")?.addEventListener("click", () => { resetFilters(); load().catch(() => {}); });

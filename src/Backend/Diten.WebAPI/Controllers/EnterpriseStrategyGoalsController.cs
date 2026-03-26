@@ -114,6 +114,18 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
         var scope = request.CompanyScope ?? new CreateGoalCompanyScopeDto();
         var planning = request.Planning ?? new CreateGoalPlanningDto();
         var governance = request.Governance ?? new CreateGoalGovernanceDto();
+        var planningStart = planning.StartDate.HasValue
+            ? DateTime.SpecifyKind(planning.StartDate.Value.Date, DateTimeKind.Utc)
+            : (planning.StartYear.HasValue
+                ? DateTime.SpecifyKind(new DateTime(planning.StartYear.Value, 1, 1), DateTimeKind.Utc)
+                : (DateTime?)null);
+        var planningEnd = planning.EndDate.HasValue
+            ? DateTime.SpecifyKind(planning.EndDate.Value.Date, DateTimeKind.Utc)
+            : (planning.EndYear.HasValue
+                ? DateTime.SpecifyKind(new DateTime(planning.EndYear.Value, 12, 31), DateTimeKind.Utc)
+                : (DateTime?)null);
+        var startYear = planningStart?.Year ?? planning.StartYear;
+        var endYear = planningEnd?.Year ?? planning.EndYear;
         var scopeMode = NormalizeScopeMode(scope.ScopeModeCode);
         var ownerDisplay = EnterpriseStrategyLookupCatalog.OwnerReferences
             .FirstOrDefault(x => string.Equals(x.OwnerId, request.OwnerId, StringComparison.OrdinalIgnoreCase))
@@ -130,11 +142,11 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
             Status = request.StatusCode?.Trim() ?? string.Empty,
             Priority = request.PriorityCode?.Trim() ?? string.Empty,
             Statement = request.GoalStatement?.Trim() ?? string.Empty,
-            PlanningHorizonStart = planning.StartYear.HasValue ? DateTime.SpecifyKind(new DateTime(planning.StartYear.Value, 1, 1), DateTimeKind.Utc) : null,
-            PlanningHorizonEnd = planning.EndYear.HasValue ? DateTime.SpecifyKind(new DateTime(planning.EndYear.Value, 12, 31), DateTimeKind.Utc) : null,
+            PlanningHorizonStart = planningStart,
+            PlanningHorizonEnd = planningEnd,
             StrategyPeriodId = string.IsNullOrWhiteSpace(planning.StrategyPeriodId) ? null : planning.StrategyPeriodId.Trim(),
-            StartYear = planning.StartYear,
-            EndYear = planning.EndYear,
+            StartYear = startYear,
+            EndYear = endYear,
             EntityScope = planning.RelatedEntityScope?.Trim() ?? string.Empty,
             RelatedEntityScopeSummary = scope.RelatedEntityScopeSummary?.Trim() ?? planning.RelatedEntityScope?.Trim(),
             ChangeLogRef = planning.ChangeLogRef?.Trim(),
@@ -225,6 +237,8 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
             GoalStatement = goal.Statement,
             Planning = new CreateGoalPlanningDto
             {
+                StartDate = goal.PlanningHorizonStart?.Date,
+                EndDate = goal.PlanningHorizonEnd?.Date,
                 StartYear = startYear,
                 EndYear = endYear,
                 StrategyPeriodId = goal.StrategyPeriodId,

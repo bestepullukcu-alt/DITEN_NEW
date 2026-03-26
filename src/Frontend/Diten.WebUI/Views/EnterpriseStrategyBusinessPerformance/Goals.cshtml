@@ -242,6 +242,94 @@
     #goalEditorModal #goal-sec-company .select2-container .select2-selection--single { min-height: 38px; display: flex; align-items: center; }
     #goalEditorModal #goal-sec-company .select2-container .select2-selection__rendered { line-height: 1.4; }
     #goalEditorModal #goal-sec-company .select2-container .select2-selection--multiple { min-height: 38px; }
+    #goalEditorModal #goal-sec-company .es-company-multi-select { position: relative; }
+    #goalEditorModal #goal-sec-company .es-company-multi-select-toggle {
+        min-height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        text-align: left;
+        width: 100%;
+    }
+    #goalEditorModal #goal-sec-company .es-company-multi-select-toggle::after {
+        content: "";
+        border-left: .33rem solid transparent;
+        border-right: .33rem solid transparent;
+        border-top: .42rem solid currentColor;
+        opacity: .8;
+        margin-left: .45rem;
+        flex: 0 0 auto;
+    }
+    #goalEditorModal #goal-sec-company .es-company-multi-select-toggle.is-open::after {
+        border-top: 0;
+        border-bottom: .42rem solid currentColor;
+    }
+    #goalEditorModal #goal-sec-company .es-company-multi-select-display {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: block;
+        width: 100%;
+        padding-right: .25rem;
+    }
+    #goalEditorModal #goal-sec-company .es-company-multi-select-panel {
+        position: absolute;
+        top: calc(100% + .35rem);
+        left: 0;
+        right: 0;
+        z-index: 1065;
+        border: 1px solid #cfd8ef;
+        border-radius: .6rem;
+        background: #fff;
+        box-shadow: 0 10px 24px rgba(20, 35, 79, .22);
+        padding: .5rem;
+    }
+    #goalEditorModal #goal-sec-company .es-company-multi-select-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .4rem;
+        margin-bottom: .45rem;
+    }
+    #goalEditorModal #goal-sec-company .es-company-multi-select-search-wrap { margin-bottom: .45rem; }
+    #goalEditorModal #goal-sec-company .es-company-multi-select-options {
+        max-height: 220px;
+        overflow: auto;
+        border: 1px solid #dbe3f7;
+        border-radius: .45rem;
+        padding: .2rem;
+        background: #fdfefe;
+    }
+    #goalEditorModal #goal-sec-company .es-company-multi-select-option {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        border: 0;
+        background: transparent;
+        border-radius: .4rem;
+        padding: .35rem .45rem;
+        color: inherit;
+        text-align: left;
+    }
+    #goalEditorModal #goal-sec-company .es-company-multi-select-option:hover,
+    #goalEditorModal #goal-sec-company .es-company-multi-select-option.is-active {
+        background: rgba(13, 110, 253, .1);
+    }
+    #goalEditorModal #goal-sec-company .es-company-multi-select-option input[type="checkbox"] {
+        margin: 0;
+        pointer-events: none;
+    }
+    #goalEditorModal #goal-sec-company .es-company-multi-select-empty {
+        color: #6c757d;
+        font-size: .84rem;
+        padding: .45rem .5rem;
+        text-align: center;
+    }
+    #goalEditorModal #goal-applicable-companies.is-invalid ~ .es-company-multi-select .es-company-multi-select-toggle {
+        border-color: #dc3545 !important;
+        box-shadow: 0 0 0 .12rem rgba(220, 53, 69, .2) !important;
+    }
     #goalEditorModal #goal-sec-company .form-text { font-size: .78rem; }
     #goalEditorModal .metric-year-table { table-layout: fixed; min-width: 760px; }
     #goalEditorModal .metric-year-table th, #goalEditorModal .metric-year-table td { font-size: .84rem; vertical-align: middle; }
@@ -262,7 +350,7 @@
     }
     #goalEditorModal .metric-year-rows:empty::before,
     #goalEditorModal #goal-budget-year-rows:empty::before {
-        content: "Rows appear automatically when Start Year and End Year are set.";
+        content: "Rows appear automatically when Start Date and End Date are set.";
         display: block;
         padding: .6rem .7rem;
         color: #6b7280;
@@ -292,6 +380,24 @@
     [data-bs-theme="dark"] #goalEditorModal .form-select.is-invalid ~ .select2-container .select2-selection { border-color: #ff6b7a !important; box-shadow: 0 0 0 .12rem rgba(255, 107, 122, .28) !important; }
     [data-bs-theme="dark"] #goalEditorModal #goal-metrics-editor.is-invalid,
     [data-bs-theme="dark"] #goalEditorModal #goal-budget-year-table.is-invalid { border-color: #ff6b7a !important; box-shadow: 0 0 0 .12rem rgba(255, 107, 122, .28); }
+    [data-bs-theme="dark"] #goalEditorModal #goal-sec-company .es-company-multi-select-panel {
+        background: #252d47;
+        border-color: rgba(176, 189, 230, .35);
+        box-shadow: 0 12px 24px rgba(8, 12, 30, .45);
+    }
+    [data-bs-theme="dark"] #goalEditorModal #goal-sec-company .es-company-multi-select-options {
+        background: #1f2740;
+        border-color: rgba(176, 189, 230, .26);
+    }
+    [data-bs-theme="dark"] #goalEditorModal #goal-sec-company .es-company-multi-select-option:hover,
+    [data-bs-theme="dark"] #goalEditorModal #goal-sec-company .es-company-multi-select-option.is-active {
+        background: rgba(122, 140, 255, .22);
+    }
+    [data-bs-theme="dark"] #goalEditorModal #goal-sec-company .es-company-multi-select-empty { color: #9eabcf; }
+    [data-bs-theme="dark"] #goalEditorModal #goal-applicable-companies.is-invalid ~ .es-company-multi-select .es-company-multi-select-toggle {
+        border-color: #ff6b7a !important;
+        box-shadow: 0 0 0 .12rem rgba(255, 107, 122, .28) !important;
+    }
     [data-bs-theme="dark"] #goalEditorModal .goal-budget-year-table th,
     [data-bs-theme="dark"] #goalEditorModal .goal-budget-year-table td { border-color: rgba(176, 189, 230, 0.22); }
     [data-bs-theme="dark"] #goalEditorModal .invalid-feedback.es-inline-error { color: #ff9aa5; }
@@ -466,18 +572,18 @@
                             <select id="goal-strategy-period" class="form-select" data-placeholder="Select active strategy period" required>
                                 <option value="">Select active strategy period...</option>
                             </select>
-                            <div id="goal-strategy-period-helper" class="form-text">Select a Strategy Period to set Goal planning years.</div>
+                            <div id="goal-strategy-period-helper" class="form-text">Select a Strategy Period to set Goal planning dates.</div>
                         </div>
                         <div class="col-12">
                             <div id="goal-allowed-horizon-summary" class="small text-muted">Allowed horizon: ---. You may narrow, but not extend.</div>
                         </div>
                         <div class="col-12 col-md-6 form-control-validation">
-                            <label for="goal-planning-start-year" class="form-label es-required">Start Year</label>
-                            <input id="goal-planning-start-year" type="number" class="form-control" placeholder="2027" min="1900" max="2100" step="1" inputmode="numeric" required />
+                            <label for="goal-planning-start-year" class="form-label es-required">Start Date</label>
+                            <input id="goal-planning-start-year" type="date" class="form-control" required />
                         </div>
                         <div class="col-12 col-md-6 form-control-validation">
-                            <label for="goal-planning-end-year" class="form-label es-required">End Year</label>
-                            <input id="goal-planning-end-year" type="number" class="form-control" placeholder="2031" min="1900" max="2100" step="1" inputmode="numeric" required />
+                            <label for="goal-planning-end-year" class="form-label es-required">End Date</label>
+                            <input id="goal-planning-end-year" type="date" class="form-control" required />
                         </div>
                         <div class="col-12 col-md-6 form-control-validation">
                             <label for="goal-entity-scope" class="form-label">Related Entity Scope</label>
@@ -509,7 +615,35 @@
                         </div>
                         <div class="col-12 col-md-3 form-control-validation">
                             <label for="goal-applicable-companies" class="form-label">Applicable Companies</label>
-                            <select id="goal-applicable-companies" class="form-select" data-placeholder="Search and select applicable companies..." multiple></select>
+                            <select id="goal-applicable-companies" class="form-select d-none" data-placeholder="Search and select applicable companies..." multiple></select>
+                            <div id="goal-applicable-companies-picker" class="es-company-multi-select" data-placeholder="Search and select applicable companies...">
+                                <button type="button"
+                                        id="goal-applicable-companies-toggle"
+                                        class="form-select es-company-multi-select-toggle"
+                                        aria-haspopup="listbox"
+                                        aria-expanded="false"
+                                        aria-controls="goal-applicable-companies-panel">
+                                    <span id="goal-applicable-companies-display" class="es-company-multi-select-display">Search and select applicable companies...</span>
+                                </button>
+                                <div id="goal-applicable-companies-panel" class="es-company-multi-select-panel d-none" role="dialog" aria-label="Applicable Companies">
+                                    <div class="es-company-multi-select-toolbar">
+                                        <button type="button" id="goal-applicable-companies-select-all" class="btn btn-sm btn-outline-secondary">Select all</button>
+                                        <button type="button" id="goal-applicable-companies-clear-all" class="btn btn-sm btn-outline-secondary">Clear all</button>
+                                    </div>
+                                    <div class="es-company-multi-select-search-wrap">
+                                        <input id="goal-applicable-companies-search"
+                                               class="form-control form-control-sm es-company-multi-select-search"
+                                               type="text"
+                                               placeholder="Search companies..."
+                                               autocomplete="off" />
+                                    </div>
+                                    <div id="goal-applicable-companies-options"
+                                         class="es-company-multi-select-options"
+                                         role="listbox"
+                                         aria-multiselectable="true"
+                                         tabindex="0"></div>
+                                </div>
+                            </div>
                             <div id="goal-applicable-companies-hint" class="form-text">Select one or more companies for scope.</div>
                         </div>
                         <div class="col-12 form-control-validation">
@@ -636,10 +770,19 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <input id="goal-source-picker-search" class="form-control form-control-sm mb-2" placeholder="Search…" />
+                <div class="row g-2 mb-2">
+                    <div class="col-12 col-lg-8">
+                        <input id="goal-source-picker-search" class="form-control form-control-sm" placeholder="Search…" />
+                    </div>
+                    <div class="col-12 col-lg-4">
+                        <select id="goal-source-picker-category" class="form-select form-select-sm">
+                            <option value="">All categories</option>
+                        </select>
+                    </div>
+                </div>
                 <div class="table-responsive" style="max-height: 360px;">
                     <table class="table table-sm">
-                        <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Status</th><th></th></tr></thead>
+                        <thead><tr><th>Name</th><th>Category</th><th>Statement</th><th>Type</th><th></th></tr></thead>
                         <tbody id="goal-source-picker-tbody"></tbody>
                     </table>
                 </div>

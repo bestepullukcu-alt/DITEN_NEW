@@ -67,12 +67,14 @@
 
   function getInlineErrorEl(el) {
     if (!el) return null;
-    let next = el.nextElementSibling;
+    const inputGroup = el.closest(".input-group");
+    const anchor = inputGroup && inputGroup.contains(el) ? inputGroup : el;
+    let next = anchor.nextElementSibling;
     while (next && !next.classList?.contains("invalid-feedback")) next = next.nextElementSibling;
     if (next && next.classList?.contains("invalid-feedback")) return next;
     const node = document.createElement("div");
     node.className = "invalid-feedback es-inline-error";
-    el.insertAdjacentElement("afterend", node);
+    anchor.insertAdjacentElement("afterend", node);
     return node;
   }
 

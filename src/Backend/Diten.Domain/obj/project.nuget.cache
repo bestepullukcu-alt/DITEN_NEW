@@ -1,8 +1,11 @@
 {
   "version": 2,
-  "dgSpecHash": "AuLgU+bTmTw=",
+  "dgSpecHash": "+0mvdtpTlCs=",
   "success": true,
   "projectFilePath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/Diten.Domain.csproj",
-  "expectedPackageFiles": [],
+  "expectedPackageFiles": [
+    "/Users/natig/.nuget/packages/microsoft.netcore.app.ref/8.0.23/microsoft.netcore.app.ref.8.0.23.nupkg.sha512",
+    "/Users/natig/.nuget/packages/microsoft.aspnetcore.app.ref/8.0.23/microsoft.aspnetcore.app.ref.8.0.23.nupkg.sha512"
+  ],
   "logs": []
 }

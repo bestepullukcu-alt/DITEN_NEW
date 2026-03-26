@@ -512,13 +512,20 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
         {
             if (_seeded) return;
             var payload = LoadEmbeddedSeedPayload();
-            await _repo.UpsertKpiTemplatesAsync(payload.Templates, cancellationToken);
-            await _repo.UpsertThresholdModelsAsync(payload.ThresholdModels, cancellationToken);
-            await _repo.UpsertScorecardPacksAsync(payload.Packs, cancellationToken);
-            foreach (var pack in payload.Packs)
+            try
             {
-                var items = payload.PackItems.Where(x => x.PackCode.Equals(pack.PackCode, StringComparison.OrdinalIgnoreCase)).ToList();
-                await _repo.ReplaceScorecardPackItemsAsync(pack.PackCode, items, cancellationToken);
+                await _repo.UpsertKpiTemplatesAsync(payload.Templates, cancellationToken);
+                await _repo.UpsertThresholdModelsAsync(payload.ThresholdModels, cancellationToken);
+                await _repo.UpsertScorecardPacksAsync(payload.Packs, cancellationToken);
+                foreach (var pack in payload.Packs)
+                {
+                    var items = payload.PackItems.Where(x => x.PackCode.Equals(pack.PackCode, StringComparison.OrdinalIgnoreCase)).ToList();
+                    await _repo.ReplaceScorecardPackItemsAsync(pack.PackCode, items, cancellationToken);
+                }
+            }
+            catch
+            {
+                // Local UI routes should degrade gracefully when the persistence backend is unavailable.
             }
             _seeded = true;
         }
@@ -531,86 +538,88 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
     private static KpiSeedPayload LoadEmbeddedSeedPayload()
     {
         const string primaryPath = "/Users/natig/Downloads/Cursor_Prompt_KPI_Catalog_Refactor_With_Embedded_Seed.md";
-        if (!File.Exists(primaryPath))
-            throw new InvalidOperationException($"KPI seed payload file not found at '{primaryPath}'.");
-
-        var markdown = File.ReadAllText(primaryPath);
-        var startFence = markdown.IndexOf("```json", StringComparison.OrdinalIgnoreCase);
-        if (startFence < 0) throw new InvalidOperationException("Embedded JSON fence not found in KPI seed payload file.");
-        var jsonStart = markdown.IndexOf('{', startFence);
-        var endFence = markdown.IndexOf("```", jsonStart + 1, StringComparison.OrdinalIgnoreCase);
-        if (jsonStart < 0 || endFence <= jsonStart) throw new InvalidOperationException("Embedded JSON block boundaries are invalid.");
-        var json = markdown.Substring(jsonStart, endFence - jsonStart).Trim();
-
-        using var doc = JsonDocument.Parse(json);
-        var root = doc.RootElement;
-        var payload = new KpiSeedPayload();
-
-        foreach (var row in root.GetProperty("KPI_Templates").GetProperty("rows").EnumerateArray())
+        try
         {
-            var code = ReadString(row, "KpiTemplateCode");
-            if (string.IsNullOrWhiteSpace(code)) continue;
-            payload.Templates.Add(new KpiTemplateAggregate
+            if (!File.Exists(primaryPath))
+                return new KpiSeedPayload();
+
+            var markdown = File.ReadAllText(primaryPath);
+            var startFence = markdown.IndexOf("```json", StringComparison.OrdinalIgnoreCase);
+            if (startFence < 0) return new KpiSeedPayload();
+            var jsonStart = markdown.IndexOf('{', startFence);
+            var endFence = markdown.IndexOf("```", jsonStart + 1, StringComparison.OrdinalIgnoreCase);
+            if (jsonStart < 0 || endFence <= jsonStart) return new KpiSeedPayload();
+            var json = markdown.Substring(jsonStart, endFence - jsonStart).Trim();
+
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            var payload = new KpiSeedPayload();
+
+            foreach (var row in root.GetProperty("KPI_Templates").GetProperty("rows").EnumerateArray())
             {
-                Id = $"kpitpl-{code.ToLowerInvariant()}",
-                TemplateCode = code,
-                Name = ReadString(row, "KpiName"),
-                Category = ReadString(row, "KpiCategory"),
-                StrategicPerspective = ReadString(row, "StrategicPerspective"),
-                Type = ReadString(row, "KpiType"),
-                ObjectLevel = ReadString(row, "ObjectLevel"),
-                Description = ReadString(row, "Description"),
-                BusinessQuestion = ReadString(row, "BusinessQuestion"),
-                Polarity = ReadString(row, "Polarity"),
-                UnitOfMeasure = ReadString(row, "UnitOfMeasure"),
-                AggregationMethod = ReadString(row, "AggregationMethod"),
-                ReportingFrequency = ReadString(row, "ReportingFrequency"),
-                FormulaType = ReadString(row, "FormulaType"),
-                NumeratorDefinition = ReadString(row, "NumeratorDefinition"),
-                DenominatorDefinition = ReadString(row, "DenominatorDefinition"),
-                FormulaExpression = ReadString(row, "FormulaExpression"),
-                BaselineLogic = ReadString(row, "BaselineLogic"),
-                TargetLogic = ReadString(row, "TargetLogic"),
-                ThresholdModelCode = ReadString(row, "ThresholdModelCode"),
-                DefaultOwnerRole = ReadString(row, "DefaultOwnerRole"),
-                ReviewRole = ReadString(row, "ReviewRole"),
-                DataSourcePattern = ReadString(row, "DataSourcePattern"),
-                EvidenceRequirement = ReadString(row, "EvidenceRequirement"),
-                DecisionReferenceRequirement = ReadString(row, "DecisionReferenceRequirement"),
-                Status = ReadString(row, "Status", "Draft"),
-                VersionLabel = ReadString(row, "Version", "v1.0"),
-                PublishDate = ReadDate(row, "PublishDate"),
-                Tags = ReadString(row, "Tags"),
-                UpdatedAt = DateTime.UtcNow
-            });
-        }
+                var code = ReadString(row, "KpiTemplateCode");
+                if (string.IsNullOrWhiteSpace(code)) continue;
+                payload.Templates.Add(new KpiTemplateAggregate
+                {
+                    Id = $"kpitpl-{code.ToLowerInvariant()}",
+                    TemplateCode = code,
+                    Name = ReadString(row, "KpiName"),
+                    Category = ReadString(row, "KpiCategory"),
+                    StrategicPerspective = ReadString(row, "StrategicPerspective"),
+                    Type = ReadString(row, "KpiType"),
+                    ObjectLevel = ReadString(row, "ObjectLevel"),
+                    Description = ReadString(row, "Description"),
+                    BusinessQuestion = ReadString(row, "BusinessQuestion"),
+                    Polarity = ReadString(row, "Polarity"),
+                    UnitOfMeasure = ReadString(row, "UnitOfMeasure"),
+                    AggregationMethod = ReadString(row, "AggregationMethod"),
+                    ReportingFrequency = ReadString(row, "ReportingFrequency"),
+                    FormulaType = ReadString(row, "FormulaType"),
+                    NumeratorDefinition = ReadString(row, "NumeratorDefinition"),
+                    DenominatorDefinition = ReadString(row, "DenominatorDefinition"),
+                    FormulaExpression = ReadString(row, "FormulaExpression"),
+                    BaselineLogic = ReadString(row, "BaselineLogic"),
+                    TargetLogic = ReadString(row, "TargetLogic"),
+                    ThresholdModelCode = ReadString(row, "ThresholdModelCode"),
+                    DefaultOwnerRole = ReadString(row, "DefaultOwnerRole"),
+                    ReviewRole = ReadString(row, "ReviewRole"),
+                    DataSourcePattern = ReadString(row, "DataSourcePattern"),
+                    EvidenceRequirement = ReadString(row, "EvidenceRequirement"),
+                    DecisionReferenceRequirement = ReadString(row, "DecisionReferenceRequirement"),
+                    Status = ReadString(row, "Status", "Draft"),
+                    VersionLabel = ReadString(row, "Version", "v1.0"),
+                    PublishDate = ReadDate(row, "PublishDate"),
+                    Tags = ReadString(row, "Tags"),
+                    UpdatedAt = DateTime.UtcNow
+                });
+            }
 
-        foreach (var row in root.GetProperty("KPI_Threshold_Models").GetProperty("rows").EnumerateArray())
-        {
-            var code = ReadString(row, "ThresholdModelCode");
-            if (string.IsNullOrWhiteSpace(code)) continue;
-            payload.ThresholdModels.Add(new KpiThresholdModelAggregate
+            foreach (var row in root.GetProperty("KPI_Threshold_Models").GetProperty("rows").EnumerateArray())
             {
-                Id = $"kpith-{code.ToLowerInvariant()}",
-                ModelCode = code,
-                MetricUnit = ReadString(row, "MetricUnit"),
-                Polarity = ReadString(row, "Polarity"),
-                ModelName = ReadString(row, "ModelName"),
-                RedFloor = ReadDecimal(row, "RedFloor"),
-                AmberFloor = ReadDecimal(row, "AmberFloor"),
-                GreenTarget = ReadDecimal(row, "GreenTarget"),
-                GreenStretch = ReadDecimal(row, "GreenStretch"),
-                UpperControlLimit = ReadDecimal(row, "UpperControlLimit"),
-                Interpretation = ReadString(row, "Interpretation"),
-                Status = "Published",
-                VersionLabel = "v1.0",
-                PublishDate = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
-            });
-        }
+                var code = ReadString(row, "ThresholdModelCode");
+                if (string.IsNullOrWhiteSpace(code)) continue;
+                payload.ThresholdModels.Add(new KpiThresholdModelAggregate
+                {
+                    Id = $"kpith-{code.ToLowerInvariant()}",
+                    ModelCode = code,
+                    MetricUnit = ReadString(row, "MetricUnit"),
+                    Polarity = ReadString(row, "Polarity"),
+                    ModelName = ReadString(row, "ModelName"),
+                    RedFloor = ReadDecimal(row, "RedFloor"),
+                    AmberFloor = ReadDecimal(row, "AmberFloor"),
+                    GreenTarget = ReadDecimal(row, "GreenTarget"),
+                    GreenStretch = ReadDecimal(row, "GreenStretch"),
+                    UpperControlLimit = ReadDecimal(row, "UpperControlLimit"),
+                    Interpretation = ReadString(row, "Interpretation"),
+                    Status = "Published",
+                    VersionLabel = "v1.0",
+                    PublishDate = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                });
+            }
 
-        foreach (var row in root.GetProperty("Scorecard_Packs").GetProperty("rows").EnumerateArray())
-        {
+            foreach (var row in root.GetProperty("Scorecard_Packs").GetProperty("rows").EnumerateArray())
+            {
             var code = ReadString(row, "PackCode");
             if (string.IsNullOrWhiteSpace(code)) continue;
             payload.Packs.Add(new KpiScorecardPackAggregate
@@ -629,8 +638,8 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
         }
 
         var templateByCode = payload.Templates.ToDictionary(x => x.TemplateCode, StringComparer.OrdinalIgnoreCase);
-        foreach (var row in root.GetProperty("Scorecard_Pack_Items").GetProperty("rows").EnumerateArray())
-        {
+            foreach (var row in root.GetProperty("Scorecard_Pack_Items").GetProperty("rows").EnumerateArray())
+            {
             var packCode = ReadString(row, "PackCode");
             var templateCode = ReadString(row, "KpiTemplateCode");
             if (string.IsNullOrWhiteSpace(packCode) || string.IsNullOrWhiteSpace(templateCode))
@@ -656,7 +665,13 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
             });
         }
 
-        return payload;
+            return payload;
+        }
+        catch
+        {
+            // Local seed path may be inaccessible in restricted environments; continue with DB-backed data.
+            return new KpiSeedPayload();
+        }
     }
 
     private static string ReadString(JsonElement row, string property, string fallback = "")

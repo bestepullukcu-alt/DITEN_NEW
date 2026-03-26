@@ -247,7 +247,10 @@ public sealed class StrategyLibraryService :
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         var rows = new List<StrategyLibraryCatalogItemDto>();
-        rows.AddRange((await _library.ListGoalTemplatesAsync(cancellationToken)).Select(x => new StrategyLibraryCatalogItemDto
+        var goalTemplates = await SafeListAsync(
+            () => _library.ListGoalTemplatesAsync(cancellationToken),
+            () => EnterpriseStrategyLibraryFallbackStore.ListGoalTemplates());
+        rows.AddRange(goalTemplates.Select(x => new StrategyLibraryCatalogItemDto
         {
             ItemType = "Template",
             TemplateType = "Goal",
@@ -257,11 +260,15 @@ public sealed class StrategyLibraryService :
             Status = x.LifecycleStatus,
             Version = x.Version,
             CategoryOrType = x.Category,
+            Category = x.Category,
+            Statement = x.Statement,
             EntityScope = x.EntityScope,
             Priority = x.Priority,
             UpdatedAt = x.UpdatedAt
         }));
-        rows.AddRange((await _library.ListObjectiveTemplatesAsync(cancellationToken)).Select(x => new StrategyLibraryCatalogItemDto
+        rows.AddRange((await SafeListAsync(
+            () => _library.ListObjectiveTemplatesAsync(cancellationToken),
+            () => Array.Empty<ObjectiveTemplate>())).Select(x => new StrategyLibraryCatalogItemDto
         {
             ItemType = "Template",
             TemplateType = "Objective",
@@ -271,11 +278,15 @@ public sealed class StrategyLibraryService :
             Status = x.LifecycleStatus,
             Version = x.Version,
             CategoryOrType = x.Type,
+            Category = x.Type,
+            Statement = x.Statement,
             EntityScope = x.EntityScope,
             Priority = x.Priority,
             UpdatedAt = x.UpdatedAt
         }));
-        rows.AddRange((await _library.ListInitiativeTemplatesAsync(cancellationToken)).Select(x => new StrategyLibraryCatalogItemDto
+        rows.AddRange((await SafeListAsync(
+            () => _library.ListInitiativeTemplatesAsync(cancellationToken),
+            () => Array.Empty<InitiativeTemplate>())).Select(x => new StrategyLibraryCatalogItemDto
         {
             ItemType = "Template",
             TemplateType = "Initiative",
@@ -285,11 +296,15 @@ public sealed class StrategyLibraryService :
             Status = x.LifecycleStatus,
             Version = x.Version,
             CategoryOrType = x.Type,
+            Category = x.Type,
+            Statement = x.Description,
             EntityScope = x.EntityScope,
             Priority = x.Priority,
             UpdatedAt = x.UpdatedAt
         }));
-        rows.AddRange((await _library.ListProjectTemplatesAsync(cancellationToken)).Select(x => new StrategyLibraryCatalogItemDto
+        rows.AddRange((await SafeListAsync(
+            () => _library.ListProjectTemplatesAsync(cancellationToken),
+            () => Array.Empty<ProjectTemplate>())).Select(x => new StrategyLibraryCatalogItemDto
         {
             ItemType = "Template",
             TemplateType = "Project",
@@ -299,11 +314,15 @@ public sealed class StrategyLibraryService :
             Status = x.LifecycleStatus,
             Version = x.Version,
             CategoryOrType = x.DeliveryType,
+            Category = x.DeliveryType,
+            Statement = x.Description,
             EntityScope = x.EntityScope,
             Priority = x.RiskRating,
             UpdatedAt = x.UpdatedAt
         }));
-        rows.AddRange((await _library.ListBlueprintPacksAsync(cancellationToken)).Select(x => new StrategyLibraryCatalogItemDto
+        rows.AddRange((await SafeListAsync(
+            () => _library.ListBlueprintPacksAsync(cancellationToken),
+            () => Array.Empty<StrategyBlueprintPack>())).Select(x => new StrategyLibraryCatalogItemDto
         {
             ItemType = "BlueprintPack",
             TemplateType = "BlueprintPack",
@@ -313,12 +332,16 @@ public sealed class StrategyLibraryService :
             Status = x.Status,
             Version = x.Version,
             CategoryOrType = "Pack",
+            Category = "Pack",
+            Statement = x.Description,
             EntityScope = x.EntityScope,
             Priority = x.Priority,
             UpdatedAt = x.UpdatedAt
         }));
 
-        var usage = await _library.ListUsageStatsAsync(cancellationToken);
+        var usage = await SafeListAsync(
+            () => _library.ListUsageStatsAsync(cancellationToken),
+            () => Array.Empty<TemplateUsageStat>());
         var usageMap = usage.ToDictionary(x => $"{x.ItemType}:{x.ItemId}", StringComparer.OrdinalIgnoreCase);
         foreach (var row in rows)
         {
@@ -479,10 +502,14 @@ public sealed class StrategyLibraryService :
     public async Task<Result<StrategyTemplateDetailDto>> GetTemplateAsync(string id, CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
-        var goal = await _library.GetGoalTemplateAsync(id, cancellationToken);
+        var goal = await SafeGetAsync(
+            () => _library.GetGoalTemplateAsync(id, cancellationToken),
+            () => EnterpriseStrategyLibraryFallbackStore.GetGoalTemplate(id));
         if (goal is not null)
         {
-            var metrics = await _library.ListGoalTemplateMetricsAsync(id, cancellationToken);
+            var metrics = await SafeListAsync(
+                () => _library.ListGoalTemplateMetricsAsync(id, cancellationToken),
+                () => EnterpriseStrategyLibraryFallbackStore.ListGoalTemplateMetrics(id));
             return Result<StrategyTemplateDetailDto>.Success(new StrategyTemplateDetailDto
             {
                 TemplateType = "Goal",
@@ -564,10 +591,14 @@ public sealed class StrategyLibraryService :
             });
         }
 
-        var objective = await _library.GetObjectiveTemplateAsync(id, cancellationToken);
+        var objective = await SafeGetAsync(
+            () => _library.GetObjectiveTemplateAsync(id, cancellationToken),
+            () => null as ObjectiveTemplate);
         if (objective is not null)
         {
-            var metrics = await _library.ListObjectiveTemplateMetricsAsync(id, cancellationToken);
+            var metrics = await SafeListAsync(
+                () => _library.ListObjectiveTemplateMetricsAsync(id, cancellationToken),
+                () => Array.Empty<ObjectiveTemplateMetric>());
             return Result<StrategyTemplateDetailDto>.Success(new StrategyTemplateDetailDto
             {
                 TemplateType = "Objective",
@@ -597,10 +628,14 @@ public sealed class StrategyLibraryService :
             });
         }
 
-        var initiative = await _library.GetInitiativeTemplateAsync(id, cancellationToken);
+        var initiative = await SafeGetAsync(
+            () => _library.GetInitiativeTemplateAsync(id, cancellationToken),
+            () => null as InitiativeTemplate);
         if (initiative is not null)
         {
-            var metrics = await _library.ListInitiativeTemplateMetricsAsync(id, cancellationToken);
+            var metrics = await SafeListAsync(
+                () => _library.ListInitiativeTemplateMetricsAsync(id, cancellationToken),
+                () => Array.Empty<InitiativeTemplateMetric>());
             return Result<StrategyTemplateDetailDto>.Success(new StrategyTemplateDetailDto
             {
                 TemplateType = "Initiative",
@@ -628,10 +663,14 @@ public sealed class StrategyLibraryService :
             });
         }
 
-        var project = await _library.GetProjectTemplateAsync(id, cancellationToken);
+        var project = await SafeGetAsync(
+            () => _library.GetProjectTemplateAsync(id, cancellationToken),
+            () => null as ProjectTemplate);
         if (project is not null)
         {
-            var metrics = await _library.ListProjectTemplateMetricsAsync(id, cancellationToken);
+            var metrics = await SafeListAsync(
+                () => _library.ListProjectTemplateMetricsAsync(id, cancellationToken),
+                () => Array.Empty<ProjectTemplateMetric>());
             return Result<StrategyTemplateDetailDto>.Success(new StrategyTemplateDetailDto
             {
                 TemplateType = "Project",
@@ -669,9 +708,13 @@ public sealed class StrategyLibraryService :
     public async Task<Result<StrategyBlueprintDetailDto>> GetBlueprintAsync(string id, CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
-        var pack = await _library.GetBlueprintPackAsync(id, cancellationToken);
+        var pack = await SafeGetAsync(
+            () => _library.GetBlueprintPackAsync(id, cancellationToken),
+            () => null as StrategyBlueprintPack);
         if (pack is null) return Result<StrategyBlueprintDetailDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
-        var items = await _library.ListBlueprintPackItemsAsync(id, cancellationToken);
+        var items = await SafeListAsync(
+            () => _library.ListBlueprintPackItemsAsync(id, cancellationToken),
+            () => Array.Empty<StrategyBlueprintPackItem>());
         var detail = new StrategyBlueprintDetailDto
         {
             BlueprintPackId = pack.Id,
@@ -1008,26 +1051,37 @@ public sealed class StrategyLibraryService :
                 return;
             }
 
-            var markdown = await File.ReadAllTextAsync(EmbeddedSeedPath, cancellationToken);
-            var goalRows = ParseEmbeddedJsonRows(markdown, "### Goals_List");
-            var objectiveRows = ParseEmbeddedJsonRows(markdown, "### Objectives_List");
-            var initiativeRows = ParseEmbeddedJsonRows(markdown, "### Initiatives_List");
+            try
+            {
+                var markdown = await File.ReadAllTextAsync(EmbeddedSeedPath, cancellationToken);
+                var goalRows = ParseEmbeddedJsonRows(markdown, "### Goals_List");
+                var objectiveRows = ParseEmbeddedJsonRows(markdown, "### Objectives_List");
+                var initiativeRows = ParseEmbeddedJsonRows(markdown, "### Initiatives_List");
 
-            var goals = NormalizeEmbeddedGoals(goalRows);
-            var objectives = NormalizeEmbeddedObjectives(objectiveRows);
-            var initiatives = NormalizeEmbeddedInitiatives(initiativeRows);
+                var goals = NormalizeEmbeddedGoals(goalRows);
+                var objectives = NormalizeEmbeddedObjectives(objectiveRows);
+                var initiatives = NormalizeEmbeddedInitiatives(initiativeRows);
 
-            await _library.UpsertGoalTemplatesAsync(goals.Parents, cancellationToken);
-            foreach (var metricGroup in goals.Metrics)
-                await _library.ReplaceGoalTemplateMetricsAsync(metricGroup.Key, metricGroup.Value, cancellationToken);
+                EnterpriseStrategyLibraryFallbackStore.UpsertGoalTemplates(goals.Parents);
+                foreach (var metricGroup in goals.Metrics)
+                    EnterpriseStrategyLibraryFallbackStore.ReplaceGoalTemplateMetrics(metricGroup.Key, metricGroup.Value);
 
-            await _library.UpsertObjectiveTemplatesAsync(objectives.Parents, cancellationToken);
-            foreach (var metricGroup in objectives.Metrics)
-                await _library.ReplaceObjectiveTemplateMetricsAsync(metricGroup.Key, metricGroup.Value, cancellationToken);
+                await _library.UpsertGoalTemplatesAsync(goals.Parents, cancellationToken);
+                foreach (var metricGroup in goals.Metrics)
+                    await _library.ReplaceGoalTemplateMetricsAsync(metricGroup.Key, metricGroup.Value, cancellationToken);
 
-            await _library.UpsertInitiativeTemplatesAsync(initiatives.Parents, cancellationToken);
-            foreach (var metricGroup in initiatives.Metrics)
-                await _library.ReplaceInitiativeTemplateMetricsAsync(metricGroup.Key, metricGroup.Value, cancellationToken);
+                await _library.UpsertObjectiveTemplatesAsync(objectives.Parents, cancellationToken);
+                foreach (var metricGroup in objectives.Metrics)
+                    await _library.ReplaceObjectiveTemplateMetricsAsync(metricGroup.Key, metricGroup.Value, cancellationToken);
+
+                await _library.UpsertInitiativeTemplatesAsync(initiatives.Parents, cancellationToken);
+                foreach (var metricGroup in initiatives.Metrics)
+                    await _library.ReplaceInitiativeTemplateMetricsAsync(metricGroup.Key, metricGroup.Value, cancellationToken);
+            }
+            catch
+            {
+                // Embedded seed data is optional and must never block runtime catalog reads.
+            }
 
             _embeddedSeedApplied = true;
         }
@@ -1050,16 +1104,23 @@ public sealed class StrategyLibraryService :
                 return;
             }
 
-            var markdown = await File.ReadAllTextAsync(EmbeddedProjectsSeedPath, cancellationToken);
-            var projectRows = ParseEmbeddedJsonRows(markdown, "### Embedded Projects_List source-of-truth payload");
-            var projects = NormalizeEmbeddedProjects(projectRows);
-
-            await _library.UpsertProjectTemplatesAsync(projects.Parents, cancellationToken);
-            foreach (var parent in projects.Parents)
+            try
             {
-                if (!projects.Metrics.TryGetValue(parent.Id, out var metricList))
-                    metricList = new List<ProjectTemplateMetric>();
-                await _library.ReplaceProjectTemplateMetricsAsync(parent.Id, metricList, cancellationToken);
+                var markdown = await File.ReadAllTextAsync(EmbeddedProjectsSeedPath, cancellationToken);
+                var projectRows = ParseEmbeddedJsonRows(markdown, "### Embedded Projects_List source-of-truth payload");
+                var projects = NormalizeEmbeddedProjects(projectRows);
+
+                await _library.UpsertProjectTemplatesAsync(projects.Parents, cancellationToken);
+                foreach (var parent in projects.Parents)
+                {
+                    if (!projects.Metrics.TryGetValue(parent.Id, out var metricList))
+                        metricList = new List<ProjectTemplateMetric>();
+                    await _library.ReplaceProjectTemplateMetricsAsync(parent.Id, metricList, cancellationToken);
+                }
+            }
+            catch
+            {
+                // Embedded seed data is optional and must never block runtime catalog reads.
             }
 
             _embeddedProjectsSeedApplied = true;
@@ -1129,6 +1190,30 @@ public sealed class StrategyLibraryService :
         }
 
         return new SeedNormalizeResult<GoalTemplate, GoalTemplateMetric>(parents.Values.ToList(), metrics);
+    }
+
+    private static async Task<IReadOnlyList<T>> SafeListAsync<T>(Func<Task<IReadOnlyList<T>>> source, Func<IReadOnlyList<T>> fallback)
+    {
+        try
+        {
+            return await source();
+        }
+        catch
+        {
+            return fallback();
+        }
+    }
+
+    private static async Task<T?> SafeGetAsync<T>(Func<Task<T?>> source, Func<T?> fallback) where T : class
+    {
+        try
+        {
+            return await source();
+        }
+        catch
+        {
+            return fallback();
+        }
     }
 
     private static SeedNormalizeResult<ObjectiveTemplate, ObjectiveTemplateMetric> NormalizeEmbeddedObjectives(IReadOnlyList<Dictionary<string, string>> rows)

@@ -1,6 +1,7 @@
 using Diten.Application.Dtos.EnterpriseStrategy;
 using Diten.Application.EnterpriseStrategy.Repositories;
 using Diten.Application.EnterpriseStrategy.Services;
+using Diten.Application.EnterpriseStrategy.Shared;
 using Diten.Domain.Aggregates.EnterpriseStrategy;
 
 namespace Diten.Persistence.EnterpriseStrategy;
@@ -52,6 +53,8 @@ public sealed class GoalTemplateSnapshotWriter : IGoalTemplateSnapshotWriter
             UpdatedBy = actor
         };
 
+        EnterpriseStrategyLibraryFallbackStore.UpsertGoalTemplates(new[] { template });
+
         await _library.UpsertGoalTemplatesAsync(new[] { template }, cancellationToken);
 
         var metrics = (goal.Metrics ?? new()).Select(m => new GoalTemplateMetric
@@ -79,6 +82,7 @@ public sealed class GoalTemplateSnapshotWriter : IGoalTemplateSnapshotWriter
             }).ToList()
         }).ToList();
 
+        EnterpriseStrategyLibraryFallbackStore.ReplaceGoalTemplateMetrics(id, metrics);
         await _library.ReplaceGoalTemplateMetricsAsync(id, metrics, cancellationToken);
         return id;
     }

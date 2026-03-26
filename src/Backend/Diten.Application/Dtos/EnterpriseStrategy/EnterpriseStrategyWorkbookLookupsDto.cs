@@ -12,6 +12,7 @@ public sealed class EnterpriseStrategyWorkbookLookupsDto
     public IReadOnlyList<string> LifecycleStatus { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> ApprovalStatus { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> GoalObjectiveTypes { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> InitiativeTypes { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> StrategicThemes { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> ContributionTypes { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> DependencyTypes { get; init; } = Array.Empty<string>();
@@ -48,6 +49,11 @@ public sealed class EnterpriseStrategyWorkbookLookupsDto
     public IReadOnlyList<string> ProjectStageValues { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> ProjectDeliveryValues { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> ReadinessValues { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> ScopeModeValues { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> CurrencyCodes { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> BudgetTypeValues { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> BudgetBasisValues { get; init; } = Array.Empty<string>();
+    public string ProjectNumberingScheme { get; init; } = string.Empty;
     public IReadOnlyList<CompanyReferenceDto> Companies { get; init; } = Array.Empty<CompanyReferenceDto>();
 }
 

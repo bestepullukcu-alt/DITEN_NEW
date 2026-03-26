@@ -1,7 +1,7 @@
 (function (window) {
   "use strict";
 
-  const apiBase = window.APP_CONFIG?.API_BASE_URL || "";
+  const apiBase = (window.APP_CONFIG?.API_BASE_URL || "").replace(/\/$/, "");
   const base = `${apiBase}/api/v1/enterprise-strategy`;
   const esbpBase = `${apiBase}/api/esbp`;
   const responseCache = new Map();
@@ -29,12 +29,17 @@
     return body && Object.prototype.hasOwnProperty.call(body, "data") ? body.data : body;
   }
 
-  async function fetchGet(url, ttlMs = 10000) {
+  async function fetchGet(url, ttlMs = 10000, options) {
+    const skipCache = Boolean(options?.skipCache);
     const now = Date.now();
-    const cached = responseCache.get(url);
-    if (cached && cached.expiresAt > now) return cached.value;
+    if (!skipCache) {
+      const cached = responseCache.get(url);
+      if (cached && cached.expiresAt > now) return cached.value;
+    }
     const value = await fetchJson(url);
-    responseCache.set(url, { value, expiresAt: now + ttlMs });
+    if (!skipCache && ttlMs > 0) {
+      responseCache.set(url, { value, expiresAt: now + ttlMs });
+    }
     return value;
   }
 
@@ -56,6 +61,7 @@
         body: JSON.stringify(payload),
       });
       clearCache(`${base}/goals`);
+      if (payload?.saveAsTemplate) clearCache(`${base}/strategy-library`);
       return result;
     },
     get: (goalId) => fetchGet(`${base}/goals/${encodeURIComponent(goalId)}`),
@@ -66,6 +72,7 @@
         body: JSON.stringify(payload),
       });
       clearCache(`${base}/goals`);
+      if (payload?.saveAsTemplate) clearCache(`${base}/strategy-library`);
       return result;
     },
     status: async (goalId, status, expectedVersion) => {
@@ -527,16 +534,24 @@
   };
 
   window.strategyLibraryApi = {
-    importWorkbook: (payload) => fetchJson(`${base}/strategy-library/import`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload || {})
-    }),
+    importWorkbook: async (payload) => {
+      const result = await fetchJson(`${base}/strategy-library/import`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload || {})
+      });
+      clearCache(`${base}/strategy-library`);
+      return result;
+    },
     getImportBatch: (batchId) => fetchGet(`${base}/strategy-library/import/${encodeURIComponent(batchId)}`),
-    approveImport: (batchId) => fetchJson(`${base}/strategy-library/import/${encodeURIComponent(batchId)}/approve`, {
-      method: "POST"
-    }),
-    catalog: (query = "") => fetchGet(`${base}/strategy-library/catalog${toQueryString(query) ? `?${toQueryString(query)}` : ""}`),
+    approveImport: async (batchId) => {
+      const result = await fetchJson(`${base}/strategy-library/import/${encodeURIComponent(batchId)}/approve`, {
+        method: "POST"
+      });
+      clearCache(`${base}/strategy-library`);
+      return result;
+    },
+    catalog: (query = "", options) => fetchGet(`${base}/strategy-library/catalog${toQueryString(query) ? `?${toQueryString(query)}` : ""}`, 10000, options),
     projectsLibrary: (query = "") => fetchGet(`${base}/strategy-library/projects?${ensurePagedListQuery(typeof query === "object" && query !== null ? toQueryString(query) : query)}`),
     projectLibraryMetrics: (id) => fetchGet(`${base}/strategy-library/projects/${encodeURIComponent(id)}/metrics`),
     template: (id) => fetchGet(`${base}/strategy-library/templates/${encodeURIComponent(id)}`),

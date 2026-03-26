@@ -5974,16 +5974,16 @@
     ]
   },
   "packageFolders": {
-    "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/b023f07f1971746ba386f7e2aad6fb0e/nuget": {}
+    "/Users/natig/.nuget/packages/": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.EnterpriseStrategy.EndToEnd.Tests/Diten.EnterpriseStrategy.EndToEnd.Tests.csproj",
+      "projectUniqueName": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.EnterpriseStrategy.EndToEnd.Tests/Diten.EnterpriseStrategy.EndToEnd.Tests.csproj",
       "projectName": "Diten.EnterpriseStrategy.EndToEnd.Tests",
-      "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.EnterpriseStrategy.EndToEnd.Tests/Diten.EnterpriseStrategy.EndToEnd.Tests.csproj",
-      "packagesPath": "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/b023f07f1971746ba386f7e2aad6fb0e/nuget",
-      "outputPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.EnterpriseStrategy.EndToEnd.Tests/obj/",
+      "projectPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.EnterpriseStrategy.EndToEnd.Tests/Diten.EnterpriseStrategy.EndToEnd.Tests.csproj",
+      "packagesPath": "/Users/natig/.nuget/packages/",
+      "outputPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.EnterpriseStrategy.EndToEnd.Tests/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "/Users/natig/.nuget/NuGet/NuGet.Config"
@@ -5998,8 +5998,8 @@
         "net8.0": {
           "targetAlias": "net8.0",
           "projectReferences": {
-            "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application/Diten.Application.csproj": {
-              "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application/Diten.Application.csproj"
+            "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application/Diten.Application.csproj": {
+              "projectPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application/Diten.Application.csproj"
             }
           }
         }

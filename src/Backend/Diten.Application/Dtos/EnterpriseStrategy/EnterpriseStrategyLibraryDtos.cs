@@ -13,6 +13,8 @@ public sealed class StrategyLibraryCatalogItemDto
     public string Status { get; set; } = "Draft";
     public int Version { get; set; }
     public string CategoryOrType { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public string Statement { get; set; } = string.Empty;
     public string EntityScope { get; set; } = string.Empty;
     public string Priority { get; set; } = string.Empty;
     public bool PublishedOnly { get; set; }

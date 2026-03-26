@@ -7,6 +7,16 @@ namespace Diten.Application.EnterpriseStrategy.Shared;
 /// </summary>
 public static class EnterpriseStrategyLookupCatalog
 {
+    private static readonly string[] AggregationTypes =
+    {
+        "Sum", "Average", "Weighted Average", "Minimum", "Maximum", "Latest Value"
+    };
+
+    private static readonly string[] ThresholdModelValues =
+    {
+        "Green / Amber / Red", "Target Range", "Minimum Threshold", "Maximum Threshold", "Tolerance Band"
+    };
+
     public static IReadOnlyList<OwnerReferenceDto> OwnerReferences { get; } = new List<OwnerReferenceDto>
     {
         new() { OwnerId = "emp-001", DisplayName = "Beste Pullukcu — Strategy Director — Alpha Holdings" },
@@ -14,6 +24,11 @@ public static class EnterpriseStrategyLookupCatalog
         new() { OwnerId = "emp-003", DisplayName = "Deniz Yilmaz — Portfolio Governance Manager — Gamma Digital" },
         new() { OwnerId = "emp-004", DisplayName = "Ipek Candan — Regional Strategy Partner — Delta Services" }
     };
+
+    private static readonly string[] OwnerDisplayNames = OwnerReferences
+        .Select(x => x.DisplayName)
+        .Where(x => !string.IsNullOrWhiteSpace(x))
+        .ToArray();
 
     public static IReadOnlyList<CompanyReferenceDto> Companies { get; } = new List<CompanyReferenceDto>
     {
@@ -26,30 +41,35 @@ public static class EnterpriseStrategyLookupCatalog
 
     public static EnterpriseStrategyWorkbookLookupsDto BuildWorkbookLookups() => new()
     {
-        Owners = Array.Empty<string>(),
+        Owners = OwnerDisplayNames,
         OwnerReferences = OwnerReferences,
         Priorities = new[] { "Critical", "High", "Medium", "Low" },
         ComplexityRiskScale = new[] { "Very High", "High", "Medium", "Low", "Critical", "Moderate" },
         LifecycleStatus = new[] { "Proposed", "Planned", "Approved", "In Progress", "Completed", "Cancelled" },
-        ApprovalStatus = new[] { "Draft", "Not Submitted", "Submitted", "Approved", "Rejected" },
+        ApprovalStatus = new[] { "Draft", "Pending Approval", "Approved", "Rejected", "Rework Required" },
         GoalObjectiveTypes = new[]
         {
-            "Growth", "Financial", "Market", "Operations", "Innovation", "Capability",
-            "Risk", "Transformation", "ESG", "People", "Customer", "Portfolio"
+            "Growth", "Efficiency", "Risk Reduction", "Compliance",
+            "Customer Experience", "Capability Building", "Innovation", "Sustainability"
+        },
+        InitiativeTypes = new[]
+        {
+            "Transformation Initiative", "Improvement Initiative", "Compliance Initiative",
+            "Innovation Initiative", "Capability Initiative", "Cost Optimization Initiative"
         },
         StrategicThemes = new[]
         {
-            "Growth", "Financial", "Market", "Operations", "Innovation", "Capability",
-            "Risk", "Transformation", "ESG", "People", "Customer", "Portfolio"
+            "Digital Transformation", "Operational Excellence", "Customer Growth", "Compliance Excellence",
+            "Cost Leadership", "Data-Driven Decision Making", "Talent & Capability", "Sustainability"
         },
         ContributionTypes = new[] { "Direct", "Supports", "Enabling", "Dependent" },
         DependencyTypes = new[] { "None", "Predecessor", "Successor", "Mutual", "External" },
         DirectionOfPerformance = new[] { "Increase", "Decrease", "Maintain", "Within Range" },
-        ReportingFrequencies = new[] { "Weekly", "Monthly", "Quarterly", "Biannual", "Annual" },
-        ThresholdModels = new[] { "None", "RAG", "Tolerance Band", "Percentile" },
+        ReportingFrequencies = new[] { "Real Time", "Daily", "Weekly", "Monthly", "Quarterly", "Annually" },
+        ThresholdModels = ThresholdModelValues,
         ReviewCadences = EnterpriseStrategyPlanningLookupCatalog.ReviewCadenceValues.ToArray(),
-        BusinessUnits = new[] { "Corporate", "Operations", "Technology", "Shared Services", "Commercial" },
-        Regions = new[] { "Global", "EMEA", "APAC", "North America", "South America" },
+        BusinessUnits = new[] { "IT", "Operations", "Finance", "HR", "Legal", "Quality", "PMO" },
+        Regions = new[] { "Global", "EMEA", "APAC", "North America", "South America", "Germany", "UK", "US", "HQ" },
         ApprovalGroups = new[] { "esbp-gov-board", "esbp-investment-committee", "esbp-exec-council" },
         ApprovalRouteTypes = new[] { "IndividualApprover", "ApprovalGroup" },
         PlanningCycles = new[] { "cycle-fy2026", "cycle-fy2027", "cycle-fy2028", "cycle-fy2029", "cycle-fy2030" },
@@ -58,7 +78,7 @@ public static class EnterpriseStrategyLookupCatalog
         StrategyPeriodLifecycleStatuses = EnterpriseStrategyPlanningLookupCatalog.LifecycleStatusValues.ToArray(),
         StrategyPeriodScenarioTypes = EnterpriseStrategyPlanningLookupCatalog.ScenarioTypeValues.ToArray(),
         RiskIds = new[] { "risk-001", "risk-002", "risk-003", "risk-004" },
-        FiscalPeriods = new[] { "FY2026", "FY2027", "FY2028", "FY2029", "FY2030" },
+        FiscalPeriods = new[] { "FY2026", "FY2027", "Q1", "Q2", "Q3", "Q4", "Monthly Cycle" },
         DependencyObjectTypes = new[] { "Objective", "Initiative", "Project", "External", "Milestone", "Other" },
         DependencyCriticalities = new[] { "Critical", "High", "Medium", "Low" },
         EntityScopes = new[]
@@ -77,16 +97,21 @@ public static class EnterpriseStrategyLookupCatalog
         ObjectiveMetricType = new[] { "%", "Sum", "Count", "Ratio", "Days", "Index", "Rank", "Score", "Hours/Days", "Count/Ratio", "Rate", "Hours", "%/Score", "%/Rate" },
         InitiativeMetricType = new[] { "%", "Sum", "Ratio", "Count", "Days" },
         ProjectMetricType = new[] { "%", "Sum", "Score", "Count", "Days", "Ratio" },
-        GoalAggregation = new[] { "Managed", "Sum" },
-        ConnectionAggregation = new[] { "Managed/Recalculated", "Sum" },
-        ObjectiveTargetAggregation = new[] { "%", "Sum", "Count", "Ratio", "Days", "Index", "Rank", "Score", "Hours/Days", "Count/Ratio", "Rate", "Hours", "%/Score", "%/Rate" },
+        GoalAggregation = AggregationTypes,
+        ConnectionAggregation = AggregationTypes,
+        ObjectiveTargetAggregation = AggregationTypes,
         WaveValues = new[] { "Wave 1" },
         MaturityValues = new[] { "Emerging", "Defined", "Ready", "In Flight", "Scaled", "Stabilized" },
-        ProjectOwnerValues = Array.Empty<string>(),
-        ProjectSponsorValues = Array.Empty<string>(),
+        ProjectOwnerValues = OwnerDisplayNames,
+        ProjectSponsorValues = OwnerDisplayNames,
         ProjectStageValues = new[] { "Discovery", "Design", "Build", "Test", "Deploy", "Stabilize", "Close" },
         ProjectDeliveryValues = new[] { "Implementation" },
         ReadinessValues = new[] { "Not Started", "Ready", "In Progress", "Blocked", "At Risk", "Complete", "Planned" },
+        ScopeModeValues = new[] { "Enterprise", "SingleCompany", "MultiCompany", "AppliesToSelectedCompanies" },
+        CurrencyCodes = new[] { "USD", "EUR", "GBP", "AED", "SAR", "JPY", "INR", "CNY" },
+        BudgetTypeValues = new[] { "CapEx", "OpEx", "Mixed" },
+        BudgetBasisValues = new[] { "Top-down", "Bottom-up", "Hybrid" },
+        ProjectNumberingScheme = "PROJ-YYYY-NNNN",
         Companies = Companies
     };
 }

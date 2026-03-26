@@ -255,11 +255,11 @@
                     </div>
                     <div class="col-12 col-md-6">
                         <label for="objective-horizon-start-date" class="form-label es-required">Start Year</label>
-                        <input id="objective-horizon-start-date" type="number" min="2000" max="2200" step="1" inputmode="numeric" class="form-control" placeholder="2027" required />
+                        <input id="objective-horizon-start-date" type="text" inputmode="numeric" class="form-control esbp-horizon-date" data-esbp-horizon="1" placeholder="dd/mm/yyyy" required />
                     </div>
                     <div class="col-12 col-md-6">
                         <label for="objective-horizon-end-date" class="form-label es-required">End Year</label>
-                        <input id="objective-horizon-end-date" type="number" min="2000" max="2200" step="1" inputmode="numeric" class="form-control" placeholder="2031" required />
+                        <input id="objective-horizon-end-date" type="text" inputmode="numeric" class="form-control esbp-horizon-date" data-esbp-horizon="1" placeholder="dd/mm/yyyy" required />
                     </div>
                     <div class="col-12 col-md-6">
                         <label for="objective-dependency-type" class="form-label">Dependency Type</label>
@@ -339,7 +339,7 @@
                         <select id="objective-reporting-frequency" class="form-select select2" required><option value="">Select frequency</option></select>
                     </div>
                     <div class="col-12 col-md-4">
-                        <label for="objective-threshold-model" class="form-label">Threshold Model / RAG</label>
+                        <label for="objective-threshold-model" class="form-label">Threshold Model</label>
                         <select id="objective-threshold-model" class="form-select select2"><option value="">Select threshold model</option></select>
                     </div>
                     <div class="col-12 col-md-6">

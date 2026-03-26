@@ -17,6 +17,8 @@
   var sidebarSubdomains = ManagementGovernanceRegistry.SidebarSubdomains;
   var demandIdeasNestedActive = currentPath.StartsWith(ManagementGovernanceRegistry.DemandIdeasNestedRoute.ToLowerInvariant());
   var decompositionNestedActive = currentPath.StartsWith(ManagementGovernanceRegistry.DecompositionNestedRoute.ToLowerInvariant());
+  // Browser-side API base: keep empty for same-origin API (WebUI hosts /api/v1/...).
+  var browserApiBaseUrl = Configuration["ApiSettings:PublicApiUrl"]?.TrimEnd('/') ?? "";
 }
 <!DOCTYPE html>
 <html lang="en" class="layout-navbar-fixed layout-menu-fixed layout-compact" dir="ltr" data-skin="default"
@@ -158,7 +160,7 @@
   <!-- Global Config -->
   <script>
     window.APP_CONFIG = {
-      API_BASE_URL: '@Configuration["ApiSettings:BaseUrl"]',
+      API_BASE_URL: '@browserApiBaseUrl',
       UI_VERSION: '@UiReleaseVersion'
     };
   </script>

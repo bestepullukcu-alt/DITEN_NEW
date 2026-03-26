@@ -7,20 +7,27 @@
   const priorities = ["Critical", "High", "Medium", "Low"];
   const complexityRiskScale = ["Very High", "High", "Medium", "Low", "Critical", "Moderate"];
   const lifecycleStatus = ["Proposed", "Planned", "Approved", "In Progress", "Completed", "Cancelled"];
-  const approvalStatus = ["Draft", "Not Submitted", "Submitted", "Approved", "Rejected"];
+  const approvalStatus = ["Draft", "Pending Approval", "Approved", "Rejected", "Rework Required"];
   const goalObjectiveTypes = [
-    "Growth", "Financial", "Market", "Operations", "Innovation", "Capability",
-    "Risk", "Transformation", "ESG", "People", "Customer", "Portfolio"
+    "Growth", "Efficiency", "Risk Reduction", "Compliance",
+    "Customer Experience", "Capability Building", "Innovation", "Sustainability"
   ];
-  const strategicThemes = goalObjectiveTypes.slice();
+  const initiativeTypes = [
+    "Transformation Initiative", "Improvement Initiative", "Compliance Initiative",
+    "Innovation Initiative", "Capability Initiative", "Cost Optimization Initiative"
+  ];
+  const strategicThemes = [
+    "Digital Transformation", "Operational Excellence", "Customer Growth", "Compliance Excellence",
+    "Cost Leadership", "Data-Driven Decision Making", "Talent & Capability", "Sustainability"
+  ];
   const contributionTypes = ["Direct", "Supports", "Enabling", "Dependent"];
   const dependencyTypes = ["None", "Predecessor", "Successor", "Mutual", "External"];
   const directionOfPerformance = ["Increase", "Decrease", "Maintain", "Within Range"];
-  const reportingFrequencies = ["Weekly", "Monthly", "Quarterly", "Biannual", "Annual"];
-  const thresholdModels = ["None", "RAG", "Tolerance Band", "Percentile"];
+  const reportingFrequencies = ["Real Time", "Daily", "Weekly", "Monthly", "Quarterly", "Annually"];
+  const thresholdModels = ["Green / Amber / Red", "Target Range", "Minimum Threshold", "Maximum Threshold", "Tolerance Band"];
   const reviewCadences = ["Monthly", "Quarterly", "Semiannual", "Annual"];
-  const businessUnits = ["Corporate", "Operations", "Technology", "Shared Services", "Commercial"];
-  const regions = ["Global", "EMEA", "APAC", "North America", "South America"];
+  const businessUnits = ["IT", "Operations", "Finance", "HR", "Legal", "Quality", "PMO"];
+  const regions = ["Global", "EMEA", "APAC", "North America", "South America", "Germany", "UK", "US", "HQ"];
   const approvalGroups = ["esbp-gov-board", "esbp-investment-committee", "esbp-exec-council"];
   const approvalRouteTypes = ["IndividualApprover", "ApprovalGroup"];
   const planningCycles = ["cycle-fy2026", "cycle-fy2027", "cycle-fy2028", "cycle-fy2029", "cycle-fy2030"];
@@ -35,7 +42,7 @@
   const strategyPeriodLifecycleStatuses = ["Draft", "Active", "Archived"];
   const strategyPeriodScenarioTypes = ["Base", "Optimistic", "Conservative", "Stress"];
   const riskIds = ["risk-001", "risk-002", "risk-003", "risk-004"];
-  const fiscalPeriods = ["FY2026", "FY2027", "FY2028", "FY2029", "FY2030"];
+  const fiscalPeriods = ["FY2026", "FY2027", "Q1", "Q2", "Q3", "Q4", "Monthly Cycle"];
   const dependencyObjectTypes = ["Objective", "Initiative", "Project", "External", "Milestone", "Other"];
   const dependencyCriticalities = ["Critical", "High", "Medium", "Low"];
   const entityScopes = [
@@ -62,23 +69,31 @@
   const initiativeMetricType = ["%", "Sum", "Ratio", "Count", "Days"];
   const projectMetricType = ["%", "Sum", "Score", "Count", "Days", "Ratio"];
 
-  const goalAggregation = ["Managed", "Sum"];
-  const connectionAggregation = ["Managed/Recalculated", "Sum"];
-  const objectiveTargetAggregation = objectiveMetricType.slice();
+  const aggregationTypes = ["Sum", "Average", "Weighted Average", "Minimum", "Maximum", "Latest Value"];
+  const goalAggregation = aggregationTypes.slice();
+  const connectionAggregation = aggregationTypes.slice();
+  const objectiveTargetAggregation = aggregationTypes.slice();
 
   const waveValues = ["Wave 1"];
-  const maturityValues = ["Emerging"];
+  const maturityValues = ["Emerging", "Defined", "Ready", "In Flight", "Scaled", "Stabilized"];
   const projectOwnerValues = [];
   const projectSponsorValues = [];
-  const projectStageValues = ["Build"];
+  const projectStageValues = ["Discovery", "Design", "Build", "Test", "Deploy", "Stabilize", "Close"];
   const projectDeliveryValues = ["Implementation"];
-  const readinessValues = ["Planned"];
+  const readinessValues = ["Not Started", "Ready", "In Progress", "Blocked", "At Risk", "Complete", "Planned"];
+  const scopeModeValues = ["Enterprise", "SingleCompany", "MultiCompany"];
+  const currencyCodes = ["USD", "EUR", "GBP", "AED", "SAR", "JPY", "INR", "CNY"];
+  const budgetTypeValues = ["CapEx", "OpEx", "Mixed"];
+  const budgetBasisValues = ["Top-down", "Bottom-up", "Hybrid"];
+  const projectNumberingScheme = "PROJ-YYYY-NNNN";
   const companies = [];
   const organizationApiUrl = "https://ditenteknoloji.com:5003/services/PvOrganization/OrganizationControlller/GetOrganizationsByTenantId";
   const userApiUrl = "https://ditenteknoloji.com:5055/api/PvUser/User/GetUsersByTenantId";
   let usersCache = [];
   let usersPromise = null;
   let organizationsPromise = null;
+  let lookupsPromise = null;
+  let hydrationPromise = null;
 
   function uniq(values) {
     return [...new Set((values || []).filter(Boolean).map((x) => String(x).trim()))];
@@ -171,6 +186,103 @@
       });
   }
 
+  function mergeUsers(primaryRows, secondaryRows) {
+    const merged = new Map();
+    [...(Array.isArray(secondaryRows) ? secondaryRows : []), ...(Array.isArray(primaryRows) ? primaryRows : [])]
+      .forEach((user) => {
+        const id = String(user?.id || "").trim();
+        if (!id) return;
+        const current = merged.get(id) || {};
+        merged.set(id, { ...current, ...user, id, value: id, label: String(user?.fullName || current.fullName || "").trim() });
+      });
+    return normalizeUserRows([...merged.values()]);
+  }
+
+  function normalizeOwnerReferenceRows(rows) {
+    return normalizeUserRows((Array.isArray(rows) ? rows : []).map((row) => ({
+      id: row?.ownerId,
+      fullName: row?.displayName,
+      userName: row?.userName,
+      email: row?.email,
+      phone: row?.phone,
+      image: row?.image,
+      isActive: row?.isActive,
+      activeStr: row?.activeStr,
+      userRoles: row?.userRoles,
+      companyName: row?.companyName
+    })));
+  }
+
+  function syncWorkbookUsers(users) {
+    const normalizedUsers = Array.isArray(users) ? users.slice() : [];
+    const ownerNames = normalizedUsers.map((user) => user.fullName).filter(Boolean);
+    if (window.enterpriseWorkbookOptions) {
+      window.enterpriseWorkbookOptions.users = normalizedUsers;
+      window.enterpriseWorkbookOptions.owners = ownerNames;
+      window.enterpriseWorkbookOptions.ownerReferences = normalizedUsers.map((user) => ({
+        ownerId: user.id,
+        displayName: user.fullName,
+        userName: user.userName,
+        email: user.email,
+        phone: user.phone,
+        image: user.image,
+        isActive: user.isActive,
+        activeStr: user.activeStr,
+        userRoles: user.userRoles,
+        companyName: user.companyName
+      }));
+      window.enterpriseWorkbookOptions.projectOwnerValues = ownerNames;
+      window.enterpriseWorkbookOptions.projectSponsorValues = ownerNames;
+    }
+  }
+
+  function normalizeLookupCompanyRows(rows) {
+    return (Array.isArray(rows) ? rows : [])
+      .map((row) => {
+        const id = String(row?.companyId || row?.id || "").trim();
+        const companyName = String(row?.companyName || "").trim();
+        if (!id || !companyName) return null;
+        return {
+          id,
+          companyId: id,
+          companyName,
+          companyCode: String(row?.companyCode || row?.abbrevation || "").trim(),
+          status: String(row?.status || "").trim(),
+          region: String(row?.region || row?.countryName || "").trim(),
+          businessUnit: String(row?.businessUnit || "").trim(),
+          parentCompanyName: String(row?.parentCompanyName || "").trim(),
+          isGroup: Boolean(row?.isGroup)
+        };
+      })
+      .filter(Boolean);
+  }
+
+  function syncWorkbookCompanies(rows) {
+    const normalized = Array.isArray(rows) ? rows.slice() : [];
+    if (window.enterpriseWorkbookOptions) {
+      window.enterpriseWorkbookOptions.companies = normalized;
+    }
+  }
+
+  async function fetchLookupCatalog(forceRefresh = false) {
+    if (forceRefresh) lookupsPromise = null;
+    if (!lookupsPromise) {
+      lookupsPromise = (async () => {
+        const apiBase = (window.APP_CONFIG?.API_BASE_URL || "").replace(/\/$/, "");
+        const url = `${apiBase}/api/v1/enterprise-strategy/lookups`;
+        try {
+          const response = await fetch(url);
+          const body = await response.json().catch(() => null);
+          const data = body && Object.prototype.hasOwnProperty.call(body, "data") ? body.data : body;
+          return data && typeof data === "object" ? data : {};
+        } catch {
+          return {};
+        }
+      })();
+    }
+    return await lookupsPromise;
+  }
+
   async function fetchUsers(forceRefresh) {
     if (forceRefresh) usersPromise = null;
     if (!usersPromise) {
@@ -183,13 +295,11 @@
         } catch {
           usersCache = [];
         }
-        if (window.enterpriseWorkbookOptions) {
-          window.enterpriseWorkbookOptions.users = usersCache.slice();
-          window.enterpriseWorkbookOptions.owners = usersCache.map((user) => user.fullName);
-          window.enterpriseWorkbookOptions.ownerReferences = userReferenceList();
-          window.enterpriseWorkbookOptions.projectOwnerValues = usersCache.map((user) => user.fullName);
-          window.enterpriseWorkbookOptions.projectSponsorValues = usersCache.map((user) => user.fullName);
+        if (!usersCache.length) {
+          const lookupData = await fetchLookupCatalog(false);
+          usersCache = normalizeOwnerReferenceRows(lookupData?.ownerReferences);
         }
+        syncWorkbookUsers(usersCache);
         return usersCache.slice();
       })();
     }
@@ -198,7 +308,10 @@
   }
 
   function userOptions() {
-    return usersCache.map((user) => ({
+    const source = usersCache.length
+      ? usersCache
+      : normalizeOwnerReferenceRows(window.enterpriseWorkbookOptions?.ownerReferences);
+    return source.map((user) => ({
       value: user.id,
       label: user.fullName,
       userName: user.userName,
@@ -216,7 +329,7 @@
     const raw = String(value || "").trim();
     if (!raw) return null;
     const lowered = raw.toLowerCase();
-    return usersCache.find((user) =>
+    return (usersCache.length ? usersCache : normalizeOwnerReferenceRows(window.enterpriseWorkbookOptions?.ownerReferences)).find((user) =>
       user.id.toLowerCase() === lowered ||
       user.fullName.toLowerCase() === lowered ||
       (user.userName && user.userName.toLowerCase() === lowered) ||
@@ -345,10 +458,17 @@
           const response = await fetch(organizationApiUrl);
           const body = await response.json().catch(() => null);
           const data = body && Object.prototype.hasOwnProperty.call(body, "data") ? body.data : [];
-          return normalizeCompanyRows(data);
+          const externalRows = normalizeCompanyRows(data);
+          if (externalRows.length) {
+            syncWorkbookCompanies(externalRows);
+            return externalRows;
+          }
         } catch {
-          return [];
         }
+        const lookupData = await fetchLookupCatalog(false);
+        const lookupRows = normalizeLookupCompanyRows(lookupData?.companies);
+        syncWorkbookCompanies(lookupRows);
+        return lookupRows;
       })();
     }
     const rows = await organizationsPromise;
@@ -357,6 +477,42 @@
       window.enterpriseWorkbookOptions.companies = normalized;
     }
     return normalized;
+  }
+
+  function ownerNamesFromLookups(data) {
+    const apiOwners = Array.isArray(data?.owners) ? data.owners.filter(Boolean).map((value) => String(value).trim()).filter(Boolean) : [];
+    if (apiOwners.length) return apiOwners;
+    const lookupOwners = normalizeOwnerReferenceRows(data?.ownerReferences).map((user) => user.fullName).filter(Boolean);
+    if (lookupOwners.length) return lookupOwners;
+    return usersCache.map((user) => user.fullName).filter(Boolean);
+  }
+
+  async function hydrateUsersFromLookupData(data) {
+    const lookupUsers = normalizeOwnerReferenceRows(data?.ownerReferences);
+    if (lookupUsers.length) {
+      usersCache = mergeUsers(usersCache, lookupUsers);
+      syncWorkbookUsers(usersCache);
+      return;
+    }
+    if (Array.isArray(data?.owners) && data.owners.length && window.enterpriseWorkbookOptions) {
+      window.enterpriseWorkbookOptions.owners = ownerNamesFromLookups(data);
+      window.enterpriseWorkbookOptions.projectOwnerValues = window.enterpriseWorkbookOptions.owners.slice();
+      window.enterpriseWorkbookOptions.projectSponsorValues = window.enterpriseWorkbookOptions.owners.slice();
+    }
+  }
+
+  async function hydrateCompaniesFromLookupData(data) {
+    const lookupCompanies = normalizeLookupCompanyRows(data?.companies);
+    if (lookupCompanies.length) {
+      syncWorkbookCompanies(lookupCompanies);
+      return;
+    }
+    try {
+      const fallbackCompanies = await fetchOrganizations(false);
+      syncWorkbookCompanies(fallbackCompanies);
+    } catch {
+      syncWorkbookCompanies([]);
+    }
   }
 
   window.enterpriseUsersApi = {
@@ -376,6 +532,7 @@
     lifecycleStatus,
     approvalStatus,
     goalObjectiveTypes,
+    initiativeTypes,
     strategicThemes,
     contributionTypes,
     dependencyTypes,
@@ -412,6 +569,11 @@
     projectStageValues,
     projectDeliveryValues,
     readinessValues,
+    scopeModeValues,
+    currencyCodes,
+    budgetTypeValues,
+    budgetBasisValues,
+    projectNumberingScheme,
     companies,
     companyLabel,
     companyDisplayName,
@@ -421,6 +583,13 @@
     fillDatalist,
     fillUserSelect,
     buildEntitySelectors,
+    ensureLookupsLoaded: (forceRefresh = false) => {
+      if (forceRefresh) hydrationPromise = null;
+      if (!hydrationPromise) {
+        hydrationPromise = window.enterpriseWorkbookOptions.hydrateLookupsFromServer();
+      }
+      return hydrationPromise;
+    },
     ensureUsersLoaded: () => fetchUsers(false),
     refreshUsers: () => fetchUsers(true),
     ensureCompaniesLoaded: () => fetchOrganizations(false),
@@ -430,35 +599,23 @@
     userDisplayName,
     findUser,
     async hydrateLookupsFromServer() {
-      const apiBase = window.APP_CONFIG?.API_BASE_URL || "";
-      const url = `${apiBase}/api/v1/enterprise-strategy/lookups`;
-      const users = await fetchUsers(false);
-      const normalizedOwnerReferences = userReferenceList();
-      const normalizedOwners = users.map((user) => user.fullName);
+      const data = await fetchLookupCatalog(true);
       try {
-        const response = await fetch(url);
-        const body = await response.json().catch(() => null);
-        const data = body && Object.prototype.hasOwnProperty.call(body, "data") ? body.data : body;
         if (!data || typeof data !== "object") {
-          Object.assign(window.enterpriseWorkbookOptions, {
-            users,
-            owners: normalizedOwners,
-            ownerReferences: normalizedOwnerReferences,
-            projectOwnerValues: normalizedOwners,
-            projectSponsorValues: normalizedOwners
-          });
           return false;
         }
         const pick = (k, fallback) => (Array.isArray(data[k]) ? data[k] : fallback);
+        await hydrateUsersFromLookupData(data);
         Object.assign(window.enterpriseWorkbookOptions, {
-          users,
-          owners: normalizedOwners,
-          ownerReferences: normalizedOwnerReferences,
+          users: usersCache.slice(),
+          owners: ownerNamesFromLookups(data),
+          ownerReferences: userReferenceList(),
           priorities: pick("priorities", priorities),
           complexityRiskScale: pick("complexityRiskScale", complexityRiskScale),
           lifecycleStatus: pick("lifecycleStatus", lifecycleStatus),
           approvalStatus: pick("approvalStatus", approvalStatus),
           goalObjectiveTypes: pick("goalObjectiveTypes", goalObjectiveTypes),
+          initiativeTypes: pick("initiativeTypes", initiativeTypes),
           strategicThemes: pick("strategicThemes", strategicThemes),
           contributionTypes: pick("contributionTypes", contributionTypes),
           dependencyTypes: pick("dependencyTypes", dependencyTypes),
@@ -490,29 +647,25 @@
           objectiveTargetAggregation: pick("objectiveTargetAggregation", objectiveTargetAggregation),
           waveValues: pick("waveValues", waveValues),
           maturityValues: pick("maturityValues", maturityValues),
-          projectOwnerValues: normalizedOwners,
-          projectSponsorValues: normalizedOwners,
+          projectOwnerValues: ownerNamesFromLookups(data),
+          projectSponsorValues: ownerNamesFromLookups(data),
           projectStageValues: pick("projectStageValues", projectStageValues),
           projectDeliveryValues: pick("projectDeliveryValues", projectDeliveryValues),
           readinessValues: pick("readinessValues", readinessValues),
+          scopeModeValues: pick("scopeModeValues", scopeModeValues),
+          currencyCodes: pick("currencyCodes", currencyCodes),
+          budgetTypeValues: pick("budgetTypeValues", budgetTypeValues),
+          budgetBasisValues: pick("budgetBasisValues", budgetBasisValues),
+          projectNumberingScheme: String(data.projectNumberingScheme || projectNumberingScheme || "").trim(),
           companies: []
         });
-        const orgCompanies = await fetchOrganizations(true);
-        window.enterpriseWorkbookOptions.companies = orgCompanies;
+        await hydrateCompaniesFromLookupData(data);
         return true;
       } catch {
-        Object.assign(window.enterpriseWorkbookOptions, {
-          users,
-          owners: normalizedOwners,
-          ownerReferences: normalizedOwnerReferences,
-          projectOwnerValues: normalizedOwners,
-          projectSponsorValues: normalizedOwners
-        });
-        window.enterpriseWorkbookOptions.companies = await fetchOrganizations(true);
         return false;
       }
     }
   };
 
-  window.enterpriseWorkbookOptions.hydrateLookupsFromServer().catch(() => {});
+  window.enterpriseWorkbookOptions.ensureLookupsLoaded?.().catch(() => {});
 })(window);

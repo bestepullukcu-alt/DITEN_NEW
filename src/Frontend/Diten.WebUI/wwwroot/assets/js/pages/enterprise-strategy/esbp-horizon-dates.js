@@ -47,13 +47,13 @@
     return isoFromDate(parseManualDmy(input.value));
   }
 
-  function setInputIso(input, iso) {
+  function setInputIso(input, iso, triggerChange = true) {
     if (!input) return;
     const d = parseIsoToLocalDate(iso);
     const fp = input._flatpickr;
     if (fp) {
-      if (d) fp.setDate(d, true);
-      else fp.clear();
+      if (d) fp.setDate(d, Boolean(triggerChange));
+      else fp.clear(Boolean(triggerChange));
       return;
     }
     if (!iso) {
@@ -73,6 +73,7 @@
       fp.open();
     };
     btn.addEventListener("click", open);
+    btn.addEventListener("mousedown", open);
     btn.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") open(e);
     });
@@ -101,6 +102,7 @@
         disableMobile: true,
         onChange: () => input.dispatchEvent(new Event("change", { bubbles: true }))
       });
+      if (fp?.calendarContainer?.classList) fp.calendarContainer.classList.add("esbp-horizon-themed");
       bindCalendarButton(input, fp);
     });
   }

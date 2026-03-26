@@ -283,10 +283,7 @@ public static class EnterpriseStrategyValidators
             AddIf(errors, metricRows.Any(x => !string.Equals(x.UnitOfMeasureId, objective.UnitOfMeasureId, StringComparison.OrdinalIgnoreCase)), "metrics.unitOfMeasureId", "UnitOfMeasureId must match objective UnitOfMeasureId when multi-metric tracking is disabled.");
         }
         AddIf(errors, metricRows.Count == 0, "metrics", "At least one objective metric assignment is required.");
-        var thresholdModelRequiresValue = !string.IsNullOrWhiteSpace(objective.ThresholdModelId) &&
-                                          (objective.ThresholdModelId.Contains("RAG", StringComparison.OrdinalIgnoreCase) ||
-                                           objective.ThresholdModelId.Contains("Tolerance", StringComparison.OrdinalIgnoreCase) ||
-                                           objective.ThresholdModelId.Contains("Band", StringComparison.OrdinalIgnoreCase));
+        var thresholdModelRequiresValue = ThresholdModelRequiresValue(objective.ThresholdModelId);
         for (var i = 0; i < metricRows.Count; i++)
         {
             var row = metricRows[i];
@@ -426,5 +423,20 @@ public static class EnterpriseStrategyValidators
         }
 
         values.Add(message);
+    }
+
+    private static bool ThresholdModelRequiresValue(string? thresholdModelId)
+    {
+        var value = (thresholdModelId ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+
+        return value.Contains("RAG", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("Green / Amber / Red", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("Target Range", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("Minimum Threshold", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("Maximum Threshold", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("Tolerance", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("Band", StringComparison.OrdinalIgnoreCase);
     }
 }

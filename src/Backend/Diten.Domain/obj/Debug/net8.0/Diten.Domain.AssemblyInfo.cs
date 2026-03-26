@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Diten.Domain")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8eb00b275704ad862423c18e2fa9ff49b47c9b77")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b990a8861dc00fbaaf085a3a473a1d66836415bc")]
 [assembly: System.Reflection.AssemblyProductAttribute("Diten.Domain")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Diten.Domain")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

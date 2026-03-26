@@ -487,7 +487,9 @@
 
   async function load() {
     showLoadingState();
+    await workbook.ensureLookupsLoaded?.();
     await workbook.ensureUsersLoaded?.();
+    await workbook.ensureCompaniesLoaded?.();
     const search = text(byId("strategy-period-search")?.value);
     const status = text(byId("strategy-period-status-filter")?.value);
     const planningCycleId = text(byId("strategy-period-cycle-filter")?.value);
@@ -621,7 +623,7 @@
     }
   }
 
-  byId("strategy-period-create")?.addEventListener("click", () => { resetForm(); modal.show(); });
+  byId("strategy-period-create")?.addEventListener("click", async () => { await load(); resetForm(); modal.show(); });
   byId("strategy-period-save")?.addEventListener("click", save);
   byId("strategy-period-refresh")?.addEventListener("click", () => load().catch(() => {}));
   byId("strategy-period-reset")?.addEventListener("click", () => { resetFilters(); load().catch(() => {}); });

@@ -64,6 +64,7 @@
   const resolveUserId = (value) => workbook.userId?.(value) || String(value || "").trim();
   const resolveUserName = (value) => workbook.userDisplayName?.(value) || String(value || "").trim();
   const uniq = (values) => [...new Set((values || []).filter(Boolean).map((v) => String(v).trim()))];
+  const nonEmpty = (values, fallback) => (Array.isArray(values) && values.length ? values : fallback);
   const notify = (m, k = "success") => window.enterpriseStrategyUi?.notify?.(m, k);
   const fallbackColumns = [
     { key: "id", label: "Objective ID" }, { key: "name", label: "Objective" }, { key: "parentGoalId", label: "Parent Goal" },
@@ -117,8 +118,29 @@
     return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
   };
   const parseYear = (value) => {
-    const y = Number(String(value || "").trim());
-    return Number.isInteger(y) && y >= 1900 && y <= 2200 ? y : null;
+    const s = String(value || "").trim();
+    if (!s) return null;
+    const normalize = (year) => (Number.isInteger(year) && year >= 1900 && year <= 2200 ? year : null);
+    if (/^\d{4}$/.test(s)) return normalize(Number(s));
+    const dmy = s.match(/^(\d{2})[./-](\d{2})[./-](\d{4})$/);
+    if (dmy) {
+      const day = Number(dmy[1]);
+      const month = Number(dmy[2]);
+      const year = Number(dmy[3]);
+      const dt = new Date(year, month - 1, day);
+      if (dt.getFullYear() === year && dt.getMonth() === month - 1 && dt.getDate() === day) return normalize(year);
+      return null;
+    }
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) {
+      const year = Number(iso[1]);
+      const month = Number(iso[2]);
+      const day = Number(iso[3]);
+      const dt = new Date(year, month - 1, day);
+      if (dt.getFullYear() === year && dt.getMonth() === month - 1 && dt.getDate() === day) return normalize(year);
+      return null;
+    }
+    return null;
   };
   const yearToStartDateIso = (year) => year ? `${year}-01-01` : null;
   const yearToEndDateIso = (year) => year ? `${year}-12-31` : null;
@@ -130,6 +152,92 @@
     if (!value) return "";
     const year = String(value).slice(0, 4);
     return yearRegex.test(year) ? year : "";
+  };
+  const parseDmyToIso = (value) => {
+    const s = String(value || "").trim();
+    const m = s.match(/^(\d{2})[./-](\d{2})[./-](\d{4})$/);
+    if (!m) return "";
+    const day = Number(m[1]);
+    const month = Number(m[2]);
+    const year = Number(m[3]);
+    const dt = new Date(year, month - 1, day);
+    if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) return "";
+    return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  };
+  const objectiveHorizonIsoFromInput = (id) => {
+    const el = document.getElementById(id);
+    if (!el) return "";
+    if (window.esbpHorizonDates?.getIsoFromInput) {
+      const iso = String(window.esbpHorizonDates.getIsoFromInput(el) || "").trim();
+      if (iso) return iso;
+    }
+    const raw = String(el.value || "").trim();
+    return parseDmyToIso(raw) || raw;
+  };
+  const objectiveHorizonYearFromInput = (id) => parseYear(objectiveHorizonIsoFromInput(id) || document.getElementById(id)?.value);
+  const setObjectiveHorizonInputFromYear = (id, year, isEnd, triggerChange = false) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const y = parseYear(year);
+    if (!y) {
+      if (window.esbpHorizonDates?.setInputIso) window.esbpHorizonDates.setInputIso(el, "", triggerChange);
+      else {
+        el.value = "";
+        if (triggerChange) el.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      return;
+    }
+    const iso = isEnd ? `${y}-12-31` : `${y}-01-01`;
+    if (window.esbpHorizonDates?.setInputIso) {
+      window.esbpHorizonDates.setInputIso(el, iso, triggerChange);
+    } else {
+      el.value = iso;
+      if (triggerChange) el.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  };
+  const setObjectiveHorizonInputFromRaw = (id, raw, isEnd, triggerChange = false) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const text = String(raw || "").trim();
+    if (!text) {
+      if (window.esbpHorizonDates?.setInputIso) window.esbpHorizonDates.setInputIso(el, "", triggerChange);
+      else {
+        el.value = "";
+        if (triggerChange) el.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      return;
+    }
+    const isoMatch = text.match(/^(\d{4}-\d{2}-\d{2})/);
+    const iso = parseDmyToIso(text) || (isoMatch ? isoMatch[1] : "");
+    if (iso && window.esbpHorizonDates?.setInputIso) {
+      window.esbpHorizonDates.setInputIso(el, iso, triggerChange);
+      return;
+    }
+    const year = parseYear(text);
+    if (year) {
+      setObjectiveHorizonInputFromYear(id, year, isEnd, triggerChange);
+      return;
+    }
+    el.value = text;
+    if (triggerChange) el.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  const setObjectiveHorizonBounds = (id, hasBounds, minYear, maxYear, isEnd) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const min = hasBounds ? minYear : 2000;
+    const max = hasBounds ? maxYear : 2200;
+    const minIso = `${String(min).padStart(4, "0")}-01-01`;
+    const maxIso = `${String(max).padStart(4, "0")}-12-31`;
+    if (el._flatpickr) {
+      el._flatpickr.set("minDate", minIso);
+      el._flatpickr.set("maxDate", maxIso);
+      return;
+    }
+    el.min = minIso;
+    el.max = maxIso;
+    if (isEnd && el.placeholder === "dd/mm/yyyy") {
+      // no-op; keeps end date intent explicit
+    }
   };
   const maxIsoDate = (left, right) => {
     if (!left) return right || null;
@@ -212,7 +320,13 @@
   };
   const thresholdModelRequiresValue = (thresholdModelId) => {
     const model = String(thresholdModelId || "").toLowerCase();
-    return model.includes("rag") || model.includes("tolerance") || model.includes("band");
+    return model.includes("rag")
+      || model.includes("green / amber / red")
+      || model.includes("target range")
+      || model.includes("minimum threshold")
+      || model.includes("maximum threshold")
+      || model.includes("tolerance")
+      || model.includes("band");
   };
   const contributionTypeRequiresWeight = (contributionTypeId) => {
     const value = String(contributionTypeId || "").toLowerCase();
@@ -319,15 +433,13 @@
       planningHost?.classList.toggle("es-inherited-scope", hasParent);
     }
     if (startEl) {
-      startEl.min = hasBounds ? String(startBound) : "2000";
-      startEl.max = hasBounds ? String(endBound) : "2200";
+      setObjectiveHorizonBounds("objective-horizon-start-date", hasBounds, startBound, endBound, false);
       startEl.disabled = !hasParent;
       const host = startEl.closest(".col-12, .col-md-3, .col-md-4, .col-md-6, .col-md-8");
       host?.classList.toggle("es-inherited-scope", hasParent);
     }
     if (endEl) {
-      endEl.min = hasBounds ? String(startBound) : "2000";
-      endEl.max = hasBounds ? String(endBound) : "2200";
+      setObjectiveHorizonBounds("objective-horizon-end-date", hasBounds, startBound, endBound, true);
       endEl.disabled = !hasParent;
       const host = endEl.closest(".col-12, .col-md-3, .col-md-4, .col-md-6, .col-md-8");
       host?.classList.toggle("es-inherited-scope", hasParent);
@@ -504,8 +616,8 @@
   }
 
   function horizonYearsFromForm() {
-    const startYear = parseYear(document.getElementById("objective-horizon-start-date")?.value);
-    const endYear = parseYear(document.getElementById("objective-horizon-end-date")?.value);
+    const startYear = objectiveHorizonYearFromInput("objective-horizon-start-date");
+    const endYear = objectiveHorizonYearFromInput("objective-horizon-end-date");
     if (!startYear || !endYear || endYear < startYear) return [];
     const years = [];
     for (let year = startYear; year <= endYear; year += 1) years.push(year);
@@ -576,10 +688,12 @@
   }
 
   function restoreLastSyncedHorizonYears() {
-    const startEl = document.getElementById("objective-horizon-start-date");
-    const endEl = document.getElementById("objective-horizon-end-date");
-    if (startEl && lastSyncedHorizonYears.start) startEl.value = String(lastSyncedHorizonYears.start);
-    if (endEl && lastSyncedHorizonYears.end) endEl.value = String(lastSyncedHorizonYears.end);
+    if (lastSyncedHorizonYears.start) {
+      setObjectiveHorizonInputFromYear("objective-horizon-start-date", lastSyncedHorizonYears.start, false);
+    }
+    if (lastSyncedHorizonYears.end) {
+      setObjectiveHorizonInputFromYear("objective-horizon-end-date", lastSyncedHorizonYears.end, true);
+    }
   }
 
   function resyncYearlyGrids(options = {}) {
@@ -638,8 +752,8 @@
       selectedParentGoalContext?.yearlyBudgetSubmission ||
       [];
     const parentRows = Array.isArray(parentRowsRaw) ? parentRowsRaw : [];
-    const startYear = parseYear(document.getElementById("objective-horizon-start-date")?.value);
-    const endYear = parseYear(document.getElementById("objective-horizon-end-date")?.value);
+    const startYear = objectiveHorizonYearFromInput("objective-horizon-start-date");
+    const endYear = objectiveHorizonYearFromInput("objective-horizon-end-date");
     const inRange = parentRows
       .map((x) => Number(x?.year || 0))
       .filter((year) => Number.isInteger(year) && year > 0)
@@ -740,7 +854,9 @@
     }
   }
 
-  function openEditor(item) {
+  async function openEditor(item) {
+    await hydrateObjectiveFormLookups();
+    initObjectiveSelect2();
     isEditMode = Boolean(item?.id);
     userOverrides = new Set();
     selectedParentGoalContext = null;
@@ -782,8 +898,8 @@
     document.getElementById("objective-contribution-type").value = item?.contributionType || "Supports";
     document.getElementById("objective-contribution-weight").value = item?.contributionWeight ?? "";
     currentContributionWeight = item?.contributionWeight ?? 0;
-    document.getElementById("objective-horizon-start-date").value = yearValueFromDate(item?.timeHorizonStart);
-    document.getElementById("objective-horizon-end-date").value = yearValueFromDate(item?.timeHorizonEnd);
+    setObjectiveHorizonInputFromRaw("objective-horizon-start-date", item?.timeHorizonStart || yearValueFromDate(item?.timeHorizonStart), false);
+    setObjectiveHorizonInputFromRaw("objective-horizon-end-date", item?.timeHorizonEnd || yearValueFromDate(item?.timeHorizonEnd), true);
     document.getElementById("objective-planning-cycle").value = item?.planningCycleId || item?.planningCycle || "";
     document.getElementById("objective-dependency-type").value = item?.dependencyType || "";
     document.getElementById("objective-dependency-notes").value = item?.dependencyNotes || "";
@@ -958,8 +1074,8 @@
     withSuppressedOverrideTracking(() => {
       document.getElementById("objective-strategic-theme").value = "";
       document.getElementById("objective-planning-cycle").value = "";
-      document.getElementById("objective-horizon-start-date").value = "";
-      document.getElementById("objective-horizon-end-date").value = "";
+      setObjectiveHorizonInputFromRaw("objective-horizon-start-date", "", false);
+      setObjectiveHorizonInputFromRaw("objective-horizon-end-date", "", true);
       document.getElementById("objective-primary-company").value = "";
       setSelectedValues("objective-applicable-companies", []);
       document.getElementById("objective-business-unit").value = "";
@@ -1141,8 +1257,8 @@
       const startEl = document.getElementById("objective-horizon-start-date");
       const endEl = document.getElementById("objective-horizon-end-date");
       // Parent Goal is the primary horizon authority; selecting parent auto-fills objective years.
-      if (startEl && (!isEditMode || forceRefreshPrefill)) startEl.value = inheritedStartYear;
-      if (endEl && (!isEditMode || forceRefreshPrefill)) endEl.value = inheritedEndYear;
+      if (startEl && (!isEditMode || forceRefreshPrefill)) setObjectiveHorizonInputFromYear("objective-horizon-start-date", inheritedStartYear, false);
+      if (endEl && (!isEditMode || forceRefreshPrefill)) setObjectiveHorizonInputFromYear("objective-horizon-end-date", inheritedEndYear, true);
       applyPrefill("objective-review-cadence", parent.reviewCadenceId);
       applyPrefill("objective-approval-route-type", parent.approvalRouteType || "IndividualApprover");
       if ((parent.approvalRouteType || "").toLowerCase() === "approvalgroup") {
@@ -1176,8 +1292,8 @@
     const startYearRaw = document.getElementById("objective-horizon-start-date").value.trim();
     const endYearRaw = document.getElementById("objective-horizon-end-date").value.trim();
     const weightRaw = document.getElementById("objective-contribution-weight").value.trim();
-    const startYear = parseYear(startYearRaw);
-    const endYear = parseYear(endYearRaw);
+    const startYear = objectiveHorizonYearFromInput("objective-horizon-start-date");
+    const endYear = objectiveHorizonYearFromInput("objective-horizon-end-date");
 
     const yearlyValues = Array.from(targetHost?.querySelectorAll(".target-row") || []).map((row) => {
       const numericOrNull = (selector) => {
@@ -1411,8 +1527,8 @@
 
     const startYear = parseYear(payload._startDateRaw || "");
     const endYear = parseYear(payload._endDateRaw || "");
-    if (!startYear) errors.push("Start Year is required.");
-    if (!endYear) errors.push("End Year is required.");
+    if (!startYear) errors.push("Start Year must be a valid date (dd/mm/yyyy).");
+    if (!endYear) errors.push("End Year must be a valid date (dd/mm/yyyy).");
     if (startYear && endYear && endYear < startYear) errors.push("End Year must be after or equal to Start Year.");
     const parent = selectedParentGoalContext && selectedParentGoalContext.goalId === payload.parentGoalId
       ? selectedParentGoalContext
@@ -1555,8 +1671,8 @@
     if (!payload.primaryCompanyId && !(payload.applicableCompanyIds || []).length) out.set("objective-primary-company", "Primary Company or Applicable Companies is required.");
     const startYear = parseYear(payload._startDateRaw || "");
     const endYear = parseYear(payload._endDateRaw || "");
-    if (!startYear) out.set("objective-horizon-start-date", "Start Year is required.");
-    if (!endYear) out.set("objective-horizon-end-date", "End Year is required.");
+    if (!startYear) out.set("objective-horizon-start-date", "Start Year must be a valid date (dd/mm/yyyy).");
+    if (!endYear) out.set("objective-horizon-end-date", "End Year must be a valid date (dd/mm/yyyy).");
     if (startYear && endYear && endYear < startYear) out.set("objective-horizon-end-date", "End Year must be after or equal to Start Year.");
     const parent = selectedParentGoalContext && selectedParentGoalContext.goalId === payload.parentGoalId
       ? selectedParentGoalContext
@@ -1738,28 +1854,22 @@
     });
   }
 
-  async function load() {
-    await workbook.ensureUsersLoaded?.();
-    const [data, goals] = await Promise.all([window.strategyObjectivesApi.list(), window.strategyGoalsApi.list()]);
-    objectivesCache = data?.items || [];
-    goalsCache = goals?.items || [];
-    const statusOptions = uniq(objectivesCache.map((x) => x.status)).length
-      ? uniq(objectivesCache.map((x) => x.status))
-      : ["Draft", "Active", "On Hold", "Archived"];
-    const ownerOptions = workbook.userOptions?.() || [];
-    const typeOptions = workbook.goalObjectiveTypes || uniq(objectivesCache.map((x) => x.type));
-    const strategicThemes = workbook.strategicThemes || workbook.goalObjectiveTypes || [];
-    const priorityOptions = workbook.priorities || uniq(objectivesCache.map((x) => x.priority));
-    const contributionTypeOptions = workbook.contributionTypes || uniq([...(objectivesCache.map((x) => x.contributionType).filter(Boolean)), "Supports"]);
-    const approvalStatus = workbook.approvalStatus || ["Draft", "Not Submitted", "Submitted", "Approved", "Rejected"];
-    const dependencyTypes = workbook.dependencyTypes || ["None", "Predecessor", "Successor", "Mutual", "External"];
-    const directionOfPerformance = workbook.directionOfPerformance || ["Increase", "Decrease", "Maintain", "Within Range"];
-    const reportingFrequencies = workbook.reportingFrequencies || ["Monthly", "Quarterly", "Annual"];
-    const thresholdModels = workbook.thresholdModels || ["None", "RAG"];
-    const reviewCadences = workbook.reviewCadences || ["Monthly", "Quarterly", "Annual"];
-    const approvalGroups = workbook.approvalGroups || ["esbp-gov-board", "esbp-investment-committee", "esbp-exec-council"];
-    const approvalRouteTypes = workbook.approvalRouteTypes || ["IndividualApprover", "ApprovalGroup"];
-    let planningCycles = workbook.planningCycles || (workbook.fiscalPeriods || []);
+  async function hydrateObjectiveFormLookups() {
+    const statusOptions = nonEmpty(uniq(objectivesCache.map((x) => x.status)), nonEmpty(workbook.lifecycleStatus, ["Draft", "Active", "On Hold", "Archived"]));
+    const ownerOptions = nonEmpty(workbook.userOptions?.() || [], []);
+    const typeOptions = nonEmpty(workbook.goalObjectiveTypes, uniq(objectivesCache.map((x) => x.type)));
+    const strategicThemes = nonEmpty(workbook.strategicThemes, nonEmpty(workbook.goalObjectiveTypes, []));
+    const priorityOptions = nonEmpty(workbook.priorities, uniq(objectivesCache.map((x) => x.priority)));
+    const contributionTypeOptions = nonEmpty(workbook.contributionTypes, uniq([...(objectivesCache.map((x) => x.contributionType).filter(Boolean)), "Supports"]));
+    const approvalStatus = nonEmpty(workbook.approvalStatus, ["Draft", "Not Submitted", "Submitted", "Approved", "Rejected"]);
+    const dependencyTypes = nonEmpty(workbook.dependencyTypes, ["None", "Predecessor", "Successor", "Mutual", "External"]);
+    const directionOfPerformance = nonEmpty(workbook.directionOfPerformance, ["Increase", "Decrease", "Maintain", "Within Range"]);
+    const reportingFrequencies = nonEmpty(workbook.reportingFrequencies, ["Monthly", "Quarterly", "Annual"]);
+    const thresholdModels = nonEmpty(workbook.thresholdModels, ["None", "RAG"]);
+    const reviewCadences = nonEmpty(workbook.reviewCadences, ["Monthly", "Quarterly", "Annual"]);
+    const approvalGroups = nonEmpty(workbook.approvalGroups, ["esbp-gov-board", "esbp-investment-committee", "esbp-exec-council"]);
+    const approvalRouteTypes = nonEmpty(workbook.approvalRouteTypes, ["IndividualApprover", "ApprovalGroup"]);
+    let planningCycles = nonEmpty(workbook.planningCycles, nonEmpty(workbook.fiscalPeriods, []));
     try {
       const activePeriodsResponse = await window.strategyPlanningApi?.listActiveByScope?.();
       const activePeriods = Array.isArray(activePeriodsResponse) ? activePeriodsResponse : (activePeriodsResponse?.items || []);
@@ -1773,6 +1883,8 @@
       // Keep workbook fallback options.
     }
     const parentGoalOptions = goalsCache.map((g) => ({ value: g.id, label: `${g.id} - ${g.name || g.id}` }));
+    const companyOptions = (workbook.companies || []).map((c) => ({ value: c.companyId, label: workbook.companyLabel?.(c) || c.companyName || c.companyId }));
+
     workbook.fillSelect?.(document.getElementById("objective-parent-goal"), parentGoalOptions, { placeholder: "Search goal by ID or name" });
     workbook.fillSelect?.(document.getElementById("objective-owner"), ownerOptions, { placeholder: "Select owner" });
     workbook.fillSelect?.(document.getElementById("objective-executive-sponsor"), ownerOptions, { placeholder: "Select executive sponsor" });
@@ -1780,6 +1892,46 @@
     workbook.fillSelect?.(document.getElementById("objective-approver"), ownerOptions, { placeholder: "Select approver" });
     workbook.fillSelect?.(document.getElementById("objective-review-owner"), ownerOptions, { placeholder: "Select review owner" });
     workbook.fillSelect?.(document.getElementById("objective-co-owners"), ownerOptions, { placeholder: "Select co-owners" });
+    workbook.fillSelect?.(document.getElementById("objective-status"), statusOptions, { placeholder: "Select status", defaultValue: "Draft" });
+    workbook.fillSelect?.(document.getElementById("objective-approval-status"), approvalStatus, { placeholder: "Select approval status", defaultValue: "Draft" });
+    workbook.fillSelect?.(document.getElementById("objective-approval-group"), approvalGroups, { placeholder: "Select approval group" });
+    workbook.fillSelect?.(document.getElementById("objective-type"), typeOptions, { placeholder: "Select type" });
+    workbook.fillSelect?.(document.getElementById("objective-strategic-theme"), strategicThemes, { placeholder: "Select strategic theme" });
+    workbook.fillSelect?.(document.getElementById("objective-priority"), priorityOptions, { placeholder: "Select priority", defaultValue: "Medium" });
+    workbook.fillSelect?.(document.getElementById("objective-contribution-type"), contributionTypeOptions, { placeholder: "Select contribution type", defaultValue: "Supports" });
+    workbook.fillSelect?.(document.getElementById("objective-planning-cycle"), planningCycles, { placeholder: "Inherited from Parent Goal" });
+    workbook.fillSelect?.(document.getElementById("objective-dependency-type"), dependencyTypes, { placeholder: "Select dependency type", defaultValue: "None" });
+    workbook.fillSelect?.(document.getElementById("objective-kpi-uom"), nonEmpty(workbook.unitOfMeasure, []), { placeholder: "Select unit" });
+    workbook.fillSelect?.(document.getElementById("objective-direction"), directionOfPerformance, { placeholder: "Select direction" });
+    workbook.fillSelect?.(document.getElementById("objective-reporting-frequency"), reportingFrequencies, { placeholder: "Select frequency" });
+    workbook.fillSelect?.(document.getElementById("objective-threshold-model"), thresholdModels, { placeholder: "Select threshold model" });
+    workbook.fillSelect?.(document.getElementById("objective-review-cadence"), reviewCadences, { placeholder: "Select cadence" });
+    workbook.fillSelect?.(document.getElementById("objective-primary-company"), companyOptions, { placeholder: "Select primary company" });
+    workbook.fillSelect?.(document.getElementById("objective-applicable-companies"), companyOptions, { placeholder: "Select applicable companies" });
+    workbook.fillSelect?.(document.getElementById("objective-business-unit"), nonEmpty(workbook.businessUnits, []), { placeholder: "Select business unit" });
+    workbook.fillSelect?.(document.getElementById("objective-region"), nonEmpty(workbook.regions, []), { placeholder: "Select region" });
+  }
+
+  async function load() {
+    await workbook.ensureLookupsLoaded?.();
+    await workbook.ensureUsersLoaded?.();
+    await workbook.ensureCompaniesLoaded?.();
+    const [dataResult, goalsResult] = await Promise.allSettled([window.strategyObjectivesApi.list(), window.strategyGoalsApi.list()]);
+    objectivesCache = dataResult.status === "fulfilled" ? (dataResult.value?.items || []) : [];
+    goalsCache = goalsResult.status === "fulfilled" ? (goalsResult.value?.items || []) : [];
+    const statusOptions = nonEmpty(uniq(objectivesCache.map((x) => x.status)), nonEmpty(workbook.lifecycleStatus, ["Draft", "Active", "On Hold", "Archived"]));
+    const ownerOptions = nonEmpty(workbook.userOptions?.() || [], []);
+    const typeOptions = nonEmpty(workbook.goalObjectiveTypes, uniq(objectivesCache.map((x) => x.type)));
+    const strategicThemes = nonEmpty(workbook.strategicThemes, nonEmpty(workbook.goalObjectiveTypes, []));
+    const priorityOptions = nonEmpty(workbook.priorities, uniq(objectivesCache.map((x) => x.priority)));
+    const contributionTypeOptions = nonEmpty(workbook.contributionTypes, uniq([...(objectivesCache.map((x) => x.contributionType).filter(Boolean)), "Supports"]));
+    const approvalStatus = nonEmpty(workbook.approvalStatus, ["Draft", "Not Submitted", "Submitted", "Approved", "Rejected"]);
+    const dependencyTypes = nonEmpty(workbook.dependencyTypes, ["None", "Predecessor", "Successor", "Mutual", "External"]);
+    const directionOfPerformance = nonEmpty(workbook.directionOfPerformance, ["Increase", "Decrease", "Maintain", "Within Range"]);
+    const reportingFrequencies = nonEmpty(workbook.reportingFrequencies, ["Monthly", "Quarterly", "Annual"]);
+    const thresholdModels = nonEmpty(workbook.thresholdModels, ["None", "RAG"]);
+    const reviewCadences = nonEmpty(workbook.reviewCadences, ["Monthly", "Quarterly", "Annual"]);
+    const approvalGroups = nonEmpty(workbook.approvalGroups, ["esbp-gov-board", "esbp-investment-committee", "esbp-exec-council"]);
     const goalIds = goalsCache.map((g) => g.id);
     workbook.fillSelect?.(filters.parent, goalIds, { placeholder: "Parent Goal" });
     workbook.fillSelect?.(filters.owner, ownerOptions, { placeholder: "Owner" });
@@ -1791,24 +1943,7 @@
     const companyOptions = (workbook.companies || []).map((c) => ({ value: c.companyId, label: workbook.companyLabel?.(c) || c.companyName || c.companyId }));
     workbook.fillDatalist?.(document.getElementById("objective-company-list"), companyOptions);
     workbook.fillDatalist?.(document.getElementById("objective-filter-company-list"), companyOptions);
-    workbook.fillSelect?.(document.getElementById("objective-status"), statusOptions, { placeholder: "Select status", defaultValue: "Draft" });
-    workbook.fillSelect?.(document.getElementById("objective-approval-status"), approvalStatus, { placeholder: "Select approval status", defaultValue: "Draft" });
-    workbook.fillSelect?.(document.getElementById("objective-approval-group"), approvalGroups, { placeholder: "Select approval group" });
-    workbook.fillSelect?.(document.getElementById("objective-type"), typeOptions, { placeholder: "Select type" });
-    workbook.fillSelect?.(document.getElementById("objective-strategic-theme"), strategicThemes, { placeholder: "Select strategic theme" });
-    workbook.fillSelect?.(document.getElementById("objective-priority"), priorityOptions, { placeholder: "Select priority", defaultValue: "Medium" });
-    workbook.fillSelect?.(document.getElementById("objective-contribution-type"), contributionTypeOptions, { placeholder: "Select contribution type", defaultValue: "Supports" });
-    workbook.fillSelect?.(document.getElementById("objective-planning-cycle"), planningCycles, { placeholder: "Inherited from Parent Goal" });
-    workbook.fillSelect?.(document.getElementById("objective-dependency-type"), dependencyTypes, { placeholder: "Select dependency type", defaultValue: "None" });
-    workbook.fillSelect?.(document.getElementById("objective-kpi-uom"), workbook.unitOfMeasure || [], { placeholder: "Select unit" });
-    workbook.fillSelect?.(document.getElementById("objective-direction"), directionOfPerformance, { placeholder: "Select direction" });
-    workbook.fillSelect?.(document.getElementById("objective-reporting-frequency"), reportingFrequencies, { placeholder: "Select frequency" });
-    workbook.fillSelect?.(document.getElementById("objective-threshold-model"), thresholdModels, { placeholder: "Select threshold model" });
-    workbook.fillSelect?.(document.getElementById("objective-review-cadence"), reviewCadences, { placeholder: "Select cadence" });
-    workbook.fillSelect?.(document.getElementById("objective-primary-company"), companyOptions, { placeholder: "Select primary company" });
-    workbook.fillSelect?.(document.getElementById("objective-applicable-companies"), companyOptions, { placeholder: "Select applicable companies" });
-    workbook.fillSelect?.(document.getElementById("objective-business-unit"), workbook.businessUnits || [], { placeholder: "Select business unit" });
-    workbook.fillSelect?.(document.getElementById("objective-region"), workbook.regions || [], { placeholder: "Select region" });
+    await hydrateObjectiveFormLookups();
     let kpiRows = [];
     try {
       const kpiData = await window.strategyKpisApi?.list?.();
@@ -2035,9 +2170,10 @@
     });
   }
 
-  createBtn?.addEventListener("click", () => {
+  createBtn?.addEventListener("click", async () => {
     try {
-      openEditor(null);
+      await load();
+      await openEditor(null);
     } catch (err) {
       const msg = window.enterpriseStrategyUi?.getErrorMessage?.(err, "Unable to open Create Objective modal.") || "Unable to open Create Objective modal.";
       showErrors([msg]);
@@ -2360,6 +2496,10 @@
     renderFiltered(true);
   });
   filters.apply?.addEventListener("click", () => renderFiltered(true));
+  if (window.esbpHorizonDates?.initIn) {
+    window.esbpHorizonDates.initIn(modalEl || document);
+    modalEl?.addEventListener("shown.bs.modal", () => window.esbpHorizonDates.initIn(modalEl));
+  }
 
   load().catch(() => { });
 })(window, document);
