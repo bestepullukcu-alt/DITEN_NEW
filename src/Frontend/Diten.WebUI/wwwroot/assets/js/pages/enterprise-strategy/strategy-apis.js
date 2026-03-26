@@ -3,6 +3,7 @@
 
   const apiBase = window.APP_CONFIG?.API_BASE_URL || "";
   const base = `${apiBase}/api/v1/enterprise-strategy`;
+  const esbpBase = `${apiBase}/api/esbp`;
   const responseCache = new Map();
 
   function clearCache(prefix) {
@@ -96,6 +97,33 @@
     },
     objectives: (goalId) => fetchGet(`${base}/goals/${encodeURIComponent(goalId)}/objectives`),
     summary: (goalId) => fetchGet(`${base}/goals/${encodeURIComponent(goalId)}/summary`),
+    getPlanningContext: async (goalId) => {
+      const goal = await window.strategyGoalsApi.get(goalId);
+      const strategyPeriodId = String(goal?.strategyPeriodId || "").trim();
+      if (!strategyPeriodId) return null;
+      let period = null;
+      try {
+        period = await window.strategyPlanningApi.getStrategyPeriod(strategyPeriodId);
+      } catch {
+        period = null;
+      }
+      return {
+        goalId: String(goal?.id || goalId || "").trim(),
+        strategyPeriodId,
+        planningCycleId: String(period?.planningCycleId || "").trim(),
+        planningCycleCode: String(period?.planningCycleCode || "").trim(),
+        planningCycleName: String(period?.planningCycleName || "").trim(),
+        startDate: period?.startDate || null,
+        endDate: period?.endDate || null,
+        companyId: String(period?.companyId || "").trim(),
+        businessUnitId: String(period?.businessUnitId || "").trim() || null,
+        regionId: String(period?.regionId || "").trim() || null,
+        reviewCadence: String(period?.reviewCadence || "").trim() || null,
+        strategyPeriodName: String(period?.name || "").trim(),
+        strategyPeriodCode: String(period?.code || "").trim(),
+        strategyPeriodStatus: String(period?.status || "").trim()
+      };
+    }
   };
 
   window.strategyObjectivesApi = {
@@ -273,11 +301,124 @@
     },
     traceability: (id) => fetchGet(`${base}/projects/${encodeURIComponent(id)}/traceability`),
     upstreamLineage: (id) => fetchGet(`${base}/projects/${encodeURIComponent(id)}/upstream-lineage`),
+    createStrategyLinked: async (payload) => {
+      const result = await fetchJson(`${base}/projects/strategy-linked`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      clearCache(`${base}/projects`);
+      return result;
+    },
+  };
+  window.strategyPlanningApi = {
+    listCycles: (search, status) => {
+      const query = toQueryString({ search, status });
+      return fetchGet(`${base}/planning/cycles${query ? `?${query}` : ""}`);
+    },
+    createCycle: async (payload) => {
+      const result = await fetchJson(`${base}/planning/cycles`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload || {})
+      });
+      clearCache(`${base}/planning/cycles`);
+      clearCache(`${base}/planning/strategy-periods`);
+      return result;
+    },
+    getCycle: (cycleId) => fetchGet(`${base}/planning/cycles/${encodeURIComponent(cycleId)}`),
+    updateCycle: async (cycleId, payload) => {
+      const result = await fetchJson(`${base}/planning/cycles/${encodeURIComponent(cycleId)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload || {})
+      });
+      clearCache(`${base}/planning/cycles`);
+      clearCache(`${base}/planning/strategy-periods`);
+      return result;
+    },
+    changeCycleStatus: async (cycleId, status) => {
+      const result = await fetchJson(`${base}/planning/cycles/${encodeURIComponent(cycleId)}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+      });
+      clearCache(`${base}/planning/cycles`);
+      clearCache(`${base}/planning/strategy-periods`);
+      return result;
+    },
+    archiveCycle: (cycleId) => window.strategyPlanningApi.changeCycleStatus(cycleId, "Archived"),
+    activateCycle: (cycleId) => window.strategyPlanningApi.changeCycleStatus(cycleId, "Active"),
+    listStrategyPeriods: (planningCycleId, search, status) => {
+      const query = toQueryString({ planningCycleId, search, status });
+      return fetchGet(`${base}/planning/strategy-periods${query ? `?${query}` : ""}`);
+    },
+    listActiveByScope: (companyId, businessUnitId, regionId, search) => {
+      const query = toQueryString({ companyId, businessUnitId, regionId, search });
+      return fetchGet(`${esbpBase}/strategy-periods/active-by-scope${query ? `?${query}` : ""}`);
+    },
+    createStrategyPeriod: async (payload) => {
+      const result = await fetchJson(`${base}/planning/strategy-periods`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload || {})
+      });
+      clearCache(`${base}/planning/strategy-periods`);
+      return result;
+    },
+    getStrategyPeriod: (periodId) => fetchGet(`${base}/planning/strategy-periods/${encodeURIComponent(periodId)}`),
+    updateStrategyPeriod: async (periodId, payload) => {
+      const result = await fetchJson(`${base}/planning/strategy-periods/${encodeURIComponent(periodId)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload || {})
+      });
+      clearCache(`${base}/planning/strategy-periods`);
+      return result;
+    },
+    changePeriodStatus: async (periodId, status) => {
+      const result = await fetchJson(`${base}/planning/strategy-periods/${encodeURIComponent(periodId)}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+      });
+      clearCache(`${base}/planning/strategy-periods`);
+      return result;
+    },
+    activatePeriod: (periodId) => window.strategyPlanningApi.changePeriodStatus(periodId, "Active"),
+    archivePeriod: (periodId) => window.strategyPlanningApi.changePeriodStatus(periodId, "Archived"),
+    resolveDefault: (companyId, businessUnitId, regionId) => {
+      const p = new URLSearchParams();
+      p.set("companyId", companyId || "");
+      if (businessUnitId) p.set("businessUnitId", businessUnitId);
+      if (regionId) p.set("regionId", regionId);
+      return fetchGet(`${base}/planning/strategy-periods/default?${p.toString()}`);
+    }
   };
   window.strategyCompaniesApi = {
     list: async () => {
+      const organizationApiUrl = "https://ditenteknoloji.com:5003/services/PvOrganization/OrganizationControlller/GetOrganizationsByTenantId";
       try {
-        return await fetchGet(`${base}/companies`);
+        const raw = await fetchJson(organizationApiUrl);
+        const rows = Array.isArray(raw) ? raw : [];
+        return {
+          items: rows
+            .map((row) => {
+              const id = String(row?.id || "").trim();
+              const companyName = String(row?.companyName || "").trim();
+              if (!id || !companyName) return null;
+              return {
+                id,
+                companyId: id,
+                companyName,
+                companyCode: String(row?.abbrevation || "").trim(),
+                countryName: String(row?.countryName || "").trim(),
+                parentCompanyName: String(row?.parentCompanyName || "").trim(),
+                isGroup: Boolean(row?.isGroup)
+              };
+            })
+            .filter(Boolean)
+        };
       } catch {
         const opts = window.enterpriseWorkbookOptions;
         return { items: (opts?.companies || []).map((c) => ({ ...c })) };

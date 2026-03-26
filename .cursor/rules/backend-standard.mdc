@@ -1,0 +1,51 @@
+---
+description: DITEN backend engineering standard — all backend projects & tests
+globs: src/Backend/**/*.cs
+alwaysApply: false
+---
+
+# Backend standard — DITEN
+
+Full text: `docs/AI_BACKEND_ENGINEERING_STANDARD.md` (repository root).
+
+## Scope (single shared standard)
+
+This rule uses **`src/Backend/**/*.cs`** — the **entire** backend tree: `Diten.WebAPI`, `Diten.Application`, `Diten.Domain`, `Diten.Persistence`, `Diten.Infrastructure`, and **all** related test projects (e.g. `*.Tests`, E2E) under `src/Backend`. Controllers, handlers, application/domain services, repository abstractions and implementations, and backend tests should all follow the **same** layer and naming rules; nothing here is limited to WebAPI only. A stricter API-only rule can be added later if needed; the base standard stays project-wide.
+
+## Before coding
+
+Answer: **which layer owns this?** If unclear, do not implement yet.
+
+## Layer ownership (dependency direction)
+
+- **API / WebAPI**: transport only — thin controllers, no business logic, no direct repos/DbContext/external HTTP clients.
+- **Application**: commands/queries, handlers, validators, mappings, `Response<T>`, repository **abstractions**, MediatR orchestration.
+- **Domain**: entities, aggregates, domain rules — pure; no HTTP/DB/integration.
+- **Infrastructure**: external APIs, providers, integration DTOs — no business decisions.
+- **Persistence**: repository implementations, Mongo/EF details — no transport or use-case orchestration.
+
+## Non-negotiables for this repo
+
+- Prefer **`Response<T>`** from handlers; API maps to HTTP via shared base controller patterns (e.g. `CustomBaseController` / `CreateActionResultInstance` where used).
+- **Controllers**: receive request → `Mediator.Send` → return standardized result — not repositories, not complex mapping orchestration in the controller when it belongs in Application.
+- **CQRS**: writes = commands, reads = queries; one handler per use case; validation in validator classes / pipeline, not scattered in handlers.
+- **Repositories**: use `IRepository<T>` (or feature repos) from **Application** abstractions; handlers do not depend on concrete Mongo/EF types.
+- **Cross-cutting**: validation, logging, performance, unhandled exceptions → MediatR **pipeline behaviors**, not duplicated per handler.
+
+## Naming & structure
+
+- Commands/queries/handlers aligned by feature folders (`Commands/...`, `Handlers/...`).
+- Validators named after commands (e.g. `CreateXCommandValidator`).
+
+## Forbidden
+
+- Business logic in controllers
+- Repositories or `DbContext` in controllers
+- Bypassing `Response<T>` without a documented exception
+- Dumping feature logic into `Shared` / `Helpers` / `Core`
+
+## Tests
+
+Integration/unit tests under `src/Backend` should **respect the same boundaries** (e.g. exercise handlers and domain through public contracts; avoid turning tests into a second place for business rules that belong in Application/Domain).
+
+When extending DITEN, match existing project names (`Diten.Application`, `Diten.Domain`, `Diten.Persistence`, `Diten.Infrastructure`, `Diten.WebAPI`, test assemblies) and existing registration patterns (`AddApplication`, `AddRepositoryServices`).

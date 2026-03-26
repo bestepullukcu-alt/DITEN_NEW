@@ -4,6 +4,7 @@ using Diten.Application.EnterpriseStrategy.Repositories;
 using Diten.Application.EnterpriseStrategy.Services;
 using Diten.Application.EnterpriseStrategy.Shared;
 using Diten.Domain.Aggregates.EnterpriseStrategy;
+using System.Linq;
 using System.Security.Claims;
 
 namespace Diten.EnterpriseStrategy.EndToEnd.Tests;
@@ -21,12 +22,48 @@ public sealed class EnterpriseStrategyLineageE2ETests
             Id = "goal-e2e-1",
             Name = "Operational Growth",
             Category = "Growth",
-            Owner = "CPO",
+            OwnerId = "usr-coo",
+            Owner = "Chief Operating Officer",
             Status = "Draft",
+            Priority = "Medium",
+            Statement = "Improve enterprise performance over planning horizon.",
+            PlanningHorizonStart = new DateTime(2027, 1, 1),
+            PlanningHorizonEnd = new DateTime(2031, 12, 31),
+            ScopeMode = "Enterprise",
             Metrics = new()
             {
-                new GoalMetricDto { Id = "gm-1", MetricName = "Revenue", MetricType = "KPI", BaselineValue = 10, TargetValue = 20, UnitOfMeasure = "%", AggregationMethod = "Latest", MetricBindingStatus = "Bound" },
-                new GoalMetricDto { Id = "gm-2", MetricName = "Retention", MetricType = "KPI", BaselineValue = 70, TargetValue = 80, UnitOfMeasure = "%", AggregationMethod = "Latest", MetricBindingStatus = "Bound" }
+                new GoalMetricDto
+                {
+                    Id = "gm-1",
+                    MetricName = "Revenue",
+                    MetricType = "%",
+                    BaselineValue = 10,
+                    TargetValue = 20,
+                    UnitOfMeasure = "Percentage",
+                    AggregationMethod = "Managed",
+                    MetricOrigin = "Local",
+                    MetricRole = "Strategic",
+                    RestrictionMode = "GoalGovernedStructure",
+                    SortOrder = 1,
+                    MetricBindingStatus = "Bound",
+                    YearlyValues = Enumerable.Range(2027, 5).Select(y => new GoalMetricYearValueDto { Year = y, TargetValue = 10 + (y - 2027) }).ToList()
+                },
+                new GoalMetricDto
+                {
+                    Id = "gm-2",
+                    MetricName = "Retention",
+                    MetricType = "%",
+                    BaselineValue = 70,
+                    TargetValue = 80,
+                    UnitOfMeasure = "Percentage",
+                    AggregationMethod = "Managed",
+                    MetricOrigin = "Local",
+                    MetricRole = "Strategic",
+                    RestrictionMode = "GoalGovernedStructure",
+                    SortOrder = 2,
+                    MetricBindingStatus = "Bound",
+                    YearlyValues = Enumerable.Range(2027, 5).Select(y => new GoalMetricYearValueDto { Year = y, TargetValue = 70 + (y - 2027) }).ToList()
+                }
             }
         }, "tester", "corr");
         Assert.True(goal.IsSuccess);
@@ -63,7 +100,8 @@ public sealed class EnterpriseStrategyLineageE2ETests
             ParentObjectiveId = "obj-e2e-1",
             StrategyLinkStatus = "Linked",
             ContributionType = "Direct",
-            ContributionWeight = 50
+            ContributionWeight = 50,
+            SponsoringCompanyId = "cmp-001"
         }, 0, "tester", "corr");
         Assert.True(initiative.IsSuccess);
 
@@ -72,7 +110,8 @@ public sealed class EnterpriseStrategyLineageE2ETests
             ProjectId = "prj-001",
             ParentInitiativeId = "init-001",
             StrategyLinkStatus = "Linked",
-            ContributionNote = "Delivery linkage"
+            ContributionNote = "Delivery linkage",
+            DeliveryCompanyId = "cmp-001"
         }, 0, "tester", "corr");
         Assert.True(project.IsSuccess);
 
@@ -89,7 +128,20 @@ public sealed class EnterpriseStrategyLineageE2ETests
         var ctx = new InMemoryContext();
         var services = ctx.Build();
 
-        await services.Goals.CreateAsync(new GoalDto { Id = "g1", Name = "G1", Category = "Growth", Owner = "A", Status = "Draft" }, "tester", "corr");
+        await services.Goals.CreateAsync(new GoalDto
+        {
+            Id = "g1",
+            Name = "G1",
+            Category = "Growth",
+            OwnerId = "usr-ceo",
+            Owner = "Chief Executive Officer",
+            Status = "Draft",
+            Priority = "Medium",
+            Statement = "Goal 1 statement",
+            PlanningHorizonStart = new DateTime(2027, 1, 1),
+            PlanningHorizonEnd = new DateTime(2028, 12, 31),
+            ScopeMode = "Enterprise"
+        }, "tester", "corr");
         await services.Objectives.CreateAsync(new ObjectiveDto { Id = "o1", ParentGoalId = "g1", Name = "O1", Owner = "B", Type = "Outcome", Status = "Draft", ContributionWeight = 50 }, "tester", "corr");
         await services.Connections.CreateAsync(new StrategyConnectionDto { Id = "edge-1", FromType = "Goal", FromId = "g1", ToType = "Objective", ToId = "o1", RelationshipType = "Supports", ContributionType = "Supports" }, "tester", "corr");
 
@@ -114,11 +166,37 @@ public sealed class EnterpriseStrategyLineageE2ETests
         var ctx = new InMemoryContext();
         var services = ctx.Build();
 
-        await services.Goals.CreateAsync(new GoalDto { Id = "g2", Name = "G2", Category = "Growth", Owner = "A", Status = "Draft" }, "tester", "corr");
+        await services.Goals.CreateAsync(new GoalDto
+        {
+            Id = "g2",
+            Name = "G2",
+            Category = "Growth",
+            OwnerId = "usr-ceo",
+            Owner = "Chief Executive Officer",
+            Status = "Draft",
+            Priority = "Medium",
+            Statement = "Goal 2 statement",
+            PlanningHorizonStart = new DateTime(2027, 1, 1),
+            PlanningHorizonEnd = new DateTime(2028, 12, 31),
+            ScopeMode = "Enterprise"
+        }, "tester", "corr");
         await services.Objectives.CreateAsync(new ObjectiveDto { Id = "o2", ParentGoalId = "g2", Name = "O2", Owner = "B", Type = "Outcome", Status = "Draft", ContributionWeight = 55 }, "tester", "corr");
-        await services.Initiatives.UpsertStrategyLinkAsync("init-001", new InitiativeStrategyLinkViewDto { InitiativeId = "init-001", ParentObjectiveId = "o2", StrategyLinkStatus = "Linked" }, 0, "tester", "corr");
+        await services.Initiatives.UpsertStrategyLinkAsync("init-001", new InitiativeStrategyLinkViewDto
+        {
+            InitiativeId = "init-001",
+            ParentObjectiveId = "o2",
+            StrategyLinkStatus = "Linked",
+            SponsoringCompanyId = "cmp-001"
+        }, 0, "tester", "corr");
 
-        var stale = await services.Initiatives.UpsertStrategyLinkAsync("init-001", new InitiativeStrategyLinkViewDto { InitiativeId = "init-001", ParentObjectiveId = "o2", StrategyLinkStatus = "Linked", Version = 1 }, 99, "tester", "corr");
+        var stale = await services.Initiatives.UpsertStrategyLinkAsync("init-001", new InitiativeStrategyLinkViewDto
+        {
+            InitiativeId = "init-001",
+            ParentObjectiveId = "o2",
+            StrategyLinkStatus = "Linked",
+            Version = 1,
+            SponsoringCompanyId = "cmp-001"
+        }, 99, "tester", "corr");
         Assert.False(stale.IsSuccess);
         Assert.Equal(EnterpriseStrategyErrorCodes.StaleVersion, stale.ErrorCode);
 
@@ -162,14 +240,15 @@ file sealed class InMemoryContext
         var connections = new InMemoryConnectionRepository();
         var initiativeLinks = new InMemoryInitiativeLinkRepository();
         var projectLinks = new InMemoryProjectLinkRepository();
+        var strategyPeriods = new InMemoryStrategyPeriodRepository();
         var initiativeCache = new InMemoryPpmInitiativeCacheRepository();
         var projectCache = new InMemoryPpmProjectCacheRepository();
         IPpmInitiativeReadAdapter initiativeAdapter = _failInitiativeSync ? new ThrowingInitiativeAdapter() : new MockPpmInitiativeReadAdapter();
         IPpmProjectReadAdapter projectAdapter = _failProjectSync ? new ThrowingProjectAdapter() : new MockPpmProjectReadAdapter();
         var audit = new NoOpEnterpriseStrategyAuditSink();
 
-        var goalService = new GoalService(goals, objectives, initiativeLinks, projectLinks, audit);
-        var objectiveService = new ObjectiveService(objectives, goals, initiativeLinks, projectLinks, audit);
+        var goalService = new GoalService(goals, objectives, initiativeLinks, projectLinks, strategyPeriods, audit);
+        var objectiveService = new ObjectiveService(objectives, goals, strategyPeriods, initiativeLinks, projectLinks, audit);
         var connectionService = new ConnectionService(connections, goals, objectives, audit);
         var initiativeService = new InitiativeOrchestrationService(initiativeAdapter, initiativeCache, initiativeLinks, projectLinks, objectives, goals, audit);
         var projectService = new ProjectOrchestrationService(projectAdapter, projectCache, projectLinks, initiativeLinks, objectives, audit);
@@ -200,6 +279,24 @@ file sealed class InMemoryObjectiveRepository : IObjectiveRepository
     public Task<IReadOnlyList<ObjectiveAggregate>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ObjectiveAggregate>>(_rows.ToList());
     public Task AddAsync(ObjectiveAggregate aggregate, CancellationToken cancellationToken = default) { _rows.Add(aggregate); return Task.CompletedTask; }
     public Task UpdateAsync(ObjectiveAggregate aggregate, CancellationToken cancellationToken = default)
+    {
+        var idx = _rows.FindIndex(x => x.Id == aggregate.Id);
+        if (idx >= 0) _rows[idx] = aggregate;
+        return Task.CompletedTask;
+    }
+}
+
+file sealed class InMemoryStrategyPeriodRepository : IStrategyPeriodRepository
+{
+    private readonly List<StrategyPeriodAggregate> _rows = new();
+    public InMemoryStrategyPeriodRepository(params StrategyPeriodAggregate[] rows) => _rows.AddRange(rows);
+    public Task<StrategyPeriodAggregate?> GetByIdAsync(string id, CancellationToken cancellationToken = default) => Task.FromResult(_rows.FirstOrDefault(x => x.Id == id));
+    public Task<StrategyPeriodAggregate?> GetByCodeAsync(string code, CancellationToken cancellationToken = default) => Task.FromResult(_rows.FirstOrDefault(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)));
+    public Task<IReadOnlyList<StrategyPeriodAggregate>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<StrategyPeriodAggregate>>(_rows.ToList());
+    public Task<IReadOnlyList<StrategyPeriodAggregate>> ListByPlanningCycleIdAsync(string planningCycleId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<StrategyPeriodAggregate>>(_rows.Where(x => string.Equals(x.PlanningCycleId, planningCycleId, StringComparison.OrdinalIgnoreCase)).ToList());
+    public Task AddAsync(StrategyPeriodAggregate aggregate, CancellationToken cancellationToken = default) { _rows.Add(aggregate); return Task.CompletedTask; }
+    public Task UpdateAsync(StrategyPeriodAggregate aggregate, CancellationToken cancellationToken = default)
     {
         var idx = _rows.FindIndex(x => x.Id == aggregate.Id);
         if (idx >= 0) _rows[idx] = aggregate;

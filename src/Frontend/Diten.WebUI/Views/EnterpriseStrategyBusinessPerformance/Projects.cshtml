@@ -3,32 +3,23 @@
     ViewData["Title"] = "Projects";
 }
 @await Html.PartialAsync("Components/_SubdomainShell", Model)
-<div class="alert alert-info">Project lifecycle is owned in PPM. This page is the strategy entry, sync, and traceability view.</div>
 
-<div class="card mb-3">
-    <div class="card-body d-flex flex-wrap gap-2 align-items-center">
-        <input id="project-search" class="form-control form-control-sm w-auto" placeholder="Search projects" />
-        <select id="project-filter-status" class="form-select form-select-sm w-auto"><option value="">Status</option></select>
-        <select id="project-filter-phase" class="form-select form-select-sm w-auto"><option value="">Stage / Phase</option></select>
-        <select id="project-filter-risk" class="form-select form-select-sm w-auto"><option value="">Risk Rating</option></select>
-        <select id="project-filter-parent-goal" class="form-select form-select-sm w-auto"><option value="">Parent Goal</option></select>
-        <select id="project-filter-parent-objective" class="form-select form-select-sm w-auto"><option value="">Parent Objective</option></select>
-        <select id="project-filter-parent-initiative" class="form-select form-select-sm w-auto"><option value="">Parent Initiative</option></select>
-        <select id="project-filter-owner" class="form-select form-select-sm w-auto"><option value="">PM / Owner</option></select>
-        <select id="project-filter-sponsor" class="form-select form-select-sm w-auto"><option value="">Sponsor</option></select>
-        <select id="project-filter-delivery" class="form-select form-select-sm w-auto"><option value="">Delivery Type</option></select>
-        <select id="project-filter-readiness" class="form-select form-select-sm w-auto"><option value="">Readiness Status</option></select>
-        <input id="project-filter-delivery-company" class="form-control form-control-sm w-auto" placeholder="Delivery Company" list="project-company-list" />
-        <input id="project-filter-funding-company" class="form-control form-control-sm w-auto" placeholder="Funding/Owning Company" list="project-company-list" />
-        <input id="project-filter-scope" class="form-control form-control-sm w-auto" placeholder="Entity Scope" />
-        <button id="project-apply-filters" class="btn btn-sm btn-outline-secondary">Apply</button>
-        <button id="project-columns-btn" class="btn btn-sm btn-outline-secondary">Columns</button>
-        <a class="btn btn-sm btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/library/projects" title="Browse project templates">Project templates</a>
-        <a class="btn btn-sm btn-primary ms-auto" href="/management-governance/enterprise-strategy-business-performance/library/instantiate?sourceType=Project">Create from Library</a>
-        <button id="project-create-ppm" class="btn btn-sm btn-outline-primary">Create Blank</button>
-        <button id="project-link-existing" class="btn btn-sm btn-outline-primary">Link Existing Project</button>
-        <div class="dropdown">
-            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Data Actions</button>
+<div class="card mb-3 esbp-toolbar-card">
+    <div class="card-body">
+        <div class="esbp-toolbar esbp-toolbar-shell">
+            <div class="esbp-toolbar-main">
+                <input id="project-search" class="form-control esbp-toolbar-search" placeholder="Search projects" />
+                <div class="esbp-filter-trigger-group">
+                    <button id="project-open-filters" class="btn btn-outline-secondary" type="button">Filter</button>
+                    <button id="project-columns-btn" class="btn btn-outline-secondary" type="button">Columns</button>
+                </div>
+                <a class="btn btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/library/projects" title="Browse project templates">Project templates</a>
+            </div>
+            <div class="esbp-toolbar-actions">
+                <button id="project-create-ppm" class="btn btn-primary esbp-create-btn">Create</button>
+                <button id="project-link-existing" class="btn btn-outline-primary">Link Existing Project</button>
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Data Actions</button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3">
                 <li><button type="button" class="dropdown-item" id="project-sync">Sync from PPM</button></li>
                 <li><button type="button" class="dropdown-item" id="project-data-import-page">Import current page dataset</button></li>
@@ -39,12 +30,96 @@
                 <li><button type="button" class="dropdown-item" id="project-export-workbook">Export all sheets</button></li>
             </ul>
         </div>
+            </div>
+        </div>
+        <div id="project-active-filters"></div>
         <input id="project-import-file" type="file" accept=".csv,.xlsx" class="d-none" />
         <input id="project-import-workbook-file" type="file" accept=".xlsx" class="d-none" />
     </div>
 </div>
 
-<div class="card">
+<div class="offcanvas offcanvas-end esbp-filter-drawer" tabindex="-1" id="projectFilterDrawer" aria-labelledby="project-filter-drawer-title">
+    <div class="offcanvas-header">
+        <div>
+            <h5 class="offcanvas-title" id="project-filter-drawer-title">Filter Projects</h5>
+            <div class="small text-muted">Use the same ES&BP dark drawer pattern to refine project traceability views.</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="esbp-filter-section">
+            <div class="esbp-filter-section-title">Core Filters</div>
+            <div class="row g-3">
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="project-filter-status">Status</label>
+                    <select id="project-filter-status" class="select2 form-select form-select-lg"><option value="">All statuses</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="project-filter-phase">Stage / Phase</label>
+                    <select id="project-filter-phase" class="select2 form-select form-select-lg"><option value="">All stages / phases</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="project-filter-risk">Risk Rating</label>
+                    <select id="project-filter-risk" class="select2 form-select form-select-lg"><option value="">All risk ratings</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="project-filter-owner">PM / Owner</label>
+                    <select id="project-filter-owner" class="select2 form-select form-select-lg"><option value="">All PMs / owners</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="project-filter-sponsor">Sponsor</label>
+                    <select id="project-filter-sponsor" class="select2 form-select form-select-lg"><option value="">All sponsors</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="project-filter-delivery">Delivery Type</label>
+                    <select id="project-filter-delivery" class="select2 form-select form-select-lg"><option value="">All delivery types</option></select>
+                </div>
+                <div class="col-12 form-control-validation">
+                    <label class="form-label" for="project-filter-readiness">Readiness Status</label>
+                    <select id="project-filter-readiness" class="select2 form-select form-select-lg"><option value="">All readiness states</option></select>
+                </div>
+            </div>
+        </div>
+        <div class="esbp-filter-section">
+            <div class="esbp-filter-section-title">Hierarchy & Scope</div>
+            <div class="row g-3">
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="project-filter-parent-goal">Parent Goal</label>
+                    <select id="project-filter-parent-goal" class="select2 form-select form-select-lg"><option value="">All parent goals</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="project-filter-parent-objective">Parent Objective</label>
+                    <select id="project-filter-parent-objective" class="select2 form-select form-select-lg"><option value="">All parent objectives</option></select>
+                </div>
+                <div class="col-12 form-control-validation">
+                    <label class="form-label" for="project-filter-parent-initiative">Parent Initiative</label>
+                    <select id="project-filter-parent-initiative" class="select2 form-select form-select-lg"><option value="">All parent initiatives</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="project-filter-delivery-company">Delivery Company</label>
+                    <input id="project-filter-delivery-company" class="form-control form-control-lg" placeholder="Delivery Company" list="project-company-list" />
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="project-filter-funding-company">Funding / Owning Company</label>
+                    <input id="project-filter-funding-company" class="form-control form-control-lg" placeholder="Funding / Owning Company" list="project-company-list" />
+                </div>
+                <div class="col-12 form-control-validation">
+                    <label class="form-label" for="project-filter-scope">Entity Scope</label>
+                    <input id="project-filter-scope" class="form-control form-control-lg" placeholder="Entity Scope" />
+                </div>
+            </div>
+        </div>
+        <div class="esbp-filter-footer">
+            <div class="esbp-filter-footer-actions">
+                <button id="project-clear-filters" type="button" class="btn btn-filter-clear">Clear</button>
+                <button id="project-cancel-filters" type="button" class="btn btn-filter-cancel">Cancel</button>
+                <button id="project-apply-filters" type="button" class="btn btn-filter-apply">Apply</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card esbp-table-card">
     <div class="table-responsive">
         <table class="table table-sm" id="projects-table">
             <thead>
@@ -65,58 +140,216 @@
     </div>
 </div>
 
+<style>
+    #projectPpmModal .ppm-modal-dialog { max-width: min(92vw, 1400px); }
+    #projectPpmModal .modal-content { background:#1f2337; color:#e7ebff; border:1px solid #3b4060; }
+    #projectPpmModal .modal-header, #projectPpmModal .modal-footer { border-color:#3b4060; background:#1b1f31; }
+    #projectPpmModal .es-collapsible-group { background:#252a42; border:1px solid #3b4060; border-radius:.5rem; padding:.75rem; }
+    #projectPpmModal .es-collapsible-title { font-weight:600; cursor:pointer; color:#e7ebff; }
+    #projectPpmModal .form-control, #projectPpmModal .form-select { background:#14192c; color:#e7ebff; border-color:#414768; }
+    #projectPpmModal .form-control::placeholder { color:#99a3cf; }
+    #projectPpmModal .text-muted { color:#9da8d5 !important; }
+    #projectPpmModal .is-invalid { border-color:#ff4d4f !important; box-shadow:0 0 0 .2rem rgba(255,77,79,.2); }
+    #projectPpmModal .invalid-feedback.es-inline-error { display:block; color:#ff6b6b; }
+    #projectPpmModal .select2-container--default .select2-selection--single,
+    #projectPpmModal .select2-container--default .select2-selection--multiple { background:#14192c; border:1px solid #414768; color:#e7ebff; min-height:calc(1.5em + 1rem + 2px); }
+    #projectPpmModal .select2-selection__rendered { list-style:none !important; margin:0; padding:0; }
+    #projectPpmModal .select2-selection__choice { list-style:none !important; }
+    #projectPpmModal select.select2-hidden-accessible { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; border:0 !important; }
+    #projectPpmModal .select2-selection.is-invalid { border-color:#ff4d4f !important; box-shadow:0 0 0 .2rem rgba(255,77,79,.2); }
+    #projectPpmModal .select2-dropdown { background:#1f2337; border-color:#3b4060; color:#e7ebff; }
+    #projectPpmModal .select2-results__option { color:#e7ebff; }
+    #projectPpmModal .select2-container--default .select2-selection--multiple .select2-selection__choice { background:#2f3560; border-color:#4d5691; color:#e7ebff; }
+    .flatpickr-calendar { background:#1f2337 !important; border-color:#3b4060 !important; color:#e7ebff !important; box-shadow:0 4px 24px rgba(0,0,0,.4) !important; }
+    .flatpickr-months, .flatpickr-weekdays { background:#1b1f31 !important; }
+    .flatpickr-month, .flatpickr-current-month, .flatpickr-monthDropdown-months { color:#e7ebff !important; background:transparent !important; }
+    .flatpickr-weekday { color:#9da8d5 !important; }
+    .flatpickr-day { color:#e7ebff !important; }
+    .flatpickr-day:hover { background:#2f3560 !important; border-color:#4d5691 !important; }
+    .flatpickr-day.selected { background:#4d5691 !important; border-color:#6b7bc4 !important; }
+    .flatpickr-day.today { border-color:#6b7bc4 !important; }
+    .flatpickr-day.prevMonthDay, .flatpickr-day.nextMonthDay { color:#5a6087 !important; }
+    span.flatpickr-prev-month, span.flatpickr-next-month { fill:#e7ebff !important; }
+    #projectPpmModal .flatpickr-date { cursor:pointer; }
+</style>
 <div class="modal fade es-modal" id="projectPpmModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable ppm-modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
                 <div>
                     <h5 class="modal-title">New Project in PPM</h5>
                     <p class="small text-muted mb-0">Create in PPM first, then establish strategy traceability.</p>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                @{
-                    ViewData["Id"] = "project-ppm-error";
-                }
+                @{ ViewData["Id"] = "project-ppm-error"; }
                 @await Html.PartialAsync("Components/Forms/_ValidationSummary")
-                <div class="es-form-section-header">
-                    <h6 class="mb-1">PPM Creation Basics</h6>
-                </div>
-                <div class="row g-2">
-                    <div class="col-12 col-md-6"><label class="form-label es-required">Project Name</label><input id="ppm-project-name" class="form-control" /></div>
-                    <div class="col-12 col-md-6"><label class="form-label es-required">Parent Initiative</label><input id="ppm-parent-initiative" class="form-control" list="ppm-initiative-list" required /></div>
-                    <div class="col-12 col-md-6"><label class="form-label">Parent Objective (derived)</label><input id="ppm-project-parent-objective" class="form-control" readonly /></div>
-                    <div class="col-12 col-md-6"><label class="form-label">Parent Goal (derived)</label><input id="ppm-project-parent-goal" class="form-control" readonly /></div>
-                    <div class="col-12"><label class="form-label">Project Description</label><textarea id="ppm-project-description" rows="2" class="form-control"></textarea></div>
-                    <div class="col-12 col-md-6"><label class="form-label es-required">Project Owner / PM</label><input id="ppm-project-owner" class="form-control" required /></div>
-                    <div class="col-12 col-md-6"><label class="form-label es-required">Project Sponsor</label><input id="ppm-project-sponsor" class="form-control" required /></div>
-                    <div class="col-12 col-md-4"><label class="form-label es-required">Project Status</label><input id="ppm-project-status" class="form-control" required /></div>
-                    <div class="col-12 col-md-4"><label class="form-label es-required">Stage / Phase</label><input id="ppm-project-phase" class="form-control" required /></div>
-                    <div class="col-12 col-md-4"><label class="form-label">Delivery Type</label><input id="ppm-project-delivery-type" class="form-control" /></div>
-                    <div class="col-12 col-md-6"><label class="form-label es-required">Start Period</label><input id="ppm-project-start-period" class="form-control" placeholder="2027-Q2" required /></div>
-                    <div class="col-12 col-md-6"><label class="form-label es-required">End Period</label><input id="ppm-project-end-period" class="form-control" placeholder="2028-Q2" required /></div>
-                </div>
-                <div class="es-form-section-header">
-                    <h6 class="mb-1">Delivery &amp; Ownership</h6>
-                </div>
-                <div class="row g-2">
-                    <div class="col-12 col-md-4"><label class="form-label">Project Success Metric</label><input id="ppm-project-success-metric" class="form-control" /></div>
-                    <div class="col-12 col-md-4"><label class="form-label">Metric Baseline</label><input id="ppm-project-metric-baseline" class="form-control" /></div>
-                    <div class="col-12 col-md-4"><label class="form-label">Metric Target</label><input id="ppm-project-metric-target" class="form-control" /></div>
-                    <div class="col-12 col-md-4"><label class="form-label">Entity Scope</label><input id="ppm-project-entity-scope" class="form-control" /></div>
-                    <div class="col-12 col-md-4"><label class="form-label">Budget / CapEx / OpEx</label><input id="ppm-project-budget" class="form-control" /></div>
-                    <div class="col-12 col-md-4"><label class="form-label">Risk Rating</label><input id="ppm-project-risk-rating" class="form-control" /></div>
-                    <div class="col-12 col-md-6"><label class="form-label">Readiness Status</label><input id="ppm-project-readiness" class="form-control" /></div>
-                </div>
-                <div class="es-form-section-header">
-                    <h6 class="mb-1">Strategy Context</h6>
-                </div>
-                <div class="row g-2">
-                    <div class="col-12 col-md-6"><label class="form-label">Strategy Traceability Note</label><input id="ppm-project-trace-note" class="form-control" /></div>
-                    <div class="col-12 col-md-6"><label class="form-label es-required">Delivery Company</label><input id="ppm-project-delivery-company" class="form-control" list="project-company-list" required /></div>
-                    <div class="col-12 col-md-6"><label class="form-label">Funding / Owning Company</label><input id="ppm-project-funding-company" class="form-control" list="project-company-list" /></div>
-                </div>
+
+                <details id="ppm-sec-identity" class="es-collapsible-group" open>
+                    <summary class="es-collapsible-title">1. Project Identity</summary>
+                    <div class="row g-3 mt-1">
+                        <div class="col-12 form-control-validation">
+                            <label class="form-label">Project ID</label>
+                            <input id="ppm-project-id-preview" class="form-control" value="Will be generated on create" readonly />
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label es-required">Project Name</label>
+                            <input id="ppm-project-name" class="form-control" />
+                        </div>
+                        <div class="col-12 col-md-6"></div>
+                        <div class="col-12 form-control-validation">
+                            <label class="form-label">Project Description</label>
+                            <textarea id="ppm-project-description" rows="3" class="form-control"></textarea>
+                        </div>
+                    </div>
+                </details>
+
+                <details id="ppm-sec-strategy" class="es-collapsible-group mt-2" open>
+                    <summary class="es-collapsible-title">2. Parent Strategy Context</summary>
+                    <div class="row g-3 mt-1">
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label es-required">Parent Initiative</label>
+                            <select id="ppm-parent-initiative" class="select2 form-select" data-placeholder="Type to search initiatives..." required><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label">Parent Objective (derived)</label>
+                            <input id="ppm-project-parent-objective" class="form-control" readonly />
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label">Parent Goal (derived)</label>
+                            <input id="ppm-project-parent-goal" class="form-control" readonly />
+                        </div>
+                        <div class="col-12 form-control-validation">
+                            <label class="form-label">Strategy Traceability Note</label>
+                            <input id="ppm-project-trace-note" class="form-control" />
+                        </div>
+                    </div>
+                </details>
+
+                <details id="ppm-sec-delivery" class="es-collapsible-group mt-2" open>
+                    <summary class="es-collapsible-title">3. Delivery Ownership &amp; Schedule</summary>
+                    <div class="row g-3 mt-1">
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label es-required">Project Owner / PM</label>
+                            <select id="ppm-project-owner" class="select2 form-select" data-placeholder="Select..." required><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label es-required">Project Sponsor</label>
+                            <select id="ppm-project-sponsor" class="select2 form-select" data-placeholder="Select..." required><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label es-required">Project Status</label>
+                            <select id="ppm-project-status" class="select2 form-select" data-placeholder="Select..." required><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label es-required">Stage / Phase</label>
+                            <select id="ppm-project-phase" class="select2 form-select" data-placeholder="Select..." required><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label">Delivery Type</label>
+                            <select id="ppm-project-delivery-type" class="select2 form-select" data-placeholder="Select..."><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label es-required">Start Date</label>
+                            <input id="ppm-project-start-period" class="form-control flatpickr-date" placeholder="YYYY-MM-DD" required />
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label es-required">End Date</label>
+                            <input id="ppm-project-end-period" class="form-control flatpickr-date" placeholder="YYYY-MM-DD" required />
+                        </div>
+                    </div>
+                </details>
+
+                <details id="ppm-sec-success" class="es-collapsible-group mt-2">
+                    <summary class="es-collapsible-title">4. Success, Risk &amp; Readiness</summary>
+                    <div class="row g-3 mt-1">
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label">Project Success Metric</label>
+                            <select id="ppm-project-success-metric" class="select2 form-select" data-placeholder="Select..."><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label">Metric Baseline</label>
+                            <input id="ppm-project-metric-baseline" class="form-control" />
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label">Metric Target</label>
+                            <input id="ppm-project-metric-target" class="form-control" />
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label">Entity Scope</label>
+                            <select id="ppm-project-entity-scope" class="select2 form-select" data-placeholder="Select..."><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label">Priority</label>
+                            <select id="ppm-project-priority" class="select2 form-select" data-placeholder="Select..."><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label">Risk Rating</label>
+                            <select id="ppm-project-risk-rating" class="select2 form-select" data-placeholder="Select..."><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label">Readiness Status</label>
+                            <select id="ppm-project-readiness" class="select2 form-select" data-placeholder="Select..."><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label es-required">Scope Mode</label>
+                            <select id="ppm-project-scope-mode" class="select2 form-select" data-placeholder="Select..."><option value=""></option></select>
+                        </div>
+                    </div>
+                </details>
+
+                <details id="ppm-sec-budget" class="es-collapsible-group mt-2">
+                    <summary class="es-collapsible-title">5. Budget Header (Lightweight)</summary>
+                    <div class="row g-3 mt-1">
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label">Budget Amount</label>
+                            <input id="ppm-project-budget-amount" class="form-control" type="number" step="any" min="0" placeholder="0.00" />
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label">Currency</label>
+                            <select id="ppm-project-currency" class="select2 form-select" data-placeholder="Select..."><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label">Budget Type</label>
+                            <select id="ppm-project-budget-type" class="select2 form-select" data-placeholder="Select..."><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label">Budget Basis</label>
+                            <select id="ppm-project-budget-basis" class="select2 form-select" data-placeholder="Select..."><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label">CapEx Amount</label>
+                            <input id="ppm-project-capex" class="form-control" type="number" step="any" min="0" placeholder="0.00" />
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label">OpEx Amount</label>
+                            <input id="ppm-project-opex" class="form-control" type="number" step="any" min="0" placeholder="0.00" />
+                        </div>
+                    </div>
+                </details>
+
+                <details id="ppm-sec-company" class="es-collapsible-group mt-2">
+                    <summary class="es-collapsible-title">6. Company &amp; Strategy Context</summary>
+                    <div class="row g-3 mt-1">
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label es-required">Delivery Company</label>
+                            <select id="ppm-project-delivery-company" class="select2 form-select" data-placeholder="Select..." required><option value=""></option></select>
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label">Funding / Owning Company</label>
+                            <select id="ppm-project-funding-company" class="select2 form-select" data-placeholder="Select..."><option value=""></option></select>
+                        </div>
+                        <div class="col-12 form-control-validation">
+                            <label class="form-label">Applicable Companies</label>
+                            <select id="ppm-project-applicable-companies" class="select2 form-select" data-placeholder="Search and select companies..." multiple></select>
+                        </div>
+                        <div class="col-12 form-check mt-1">
+                            <input class="form-check-input" type="checkbox" id="ppm-create-template" />
+                            <label class="form-check-label" for="ppm-create-template">Also save as Project Template</label>
+                        </div>
+                    </div>
+                </details>
                 <datalist id="ppm-initiative-list"></datalist>
                 <datalist id="project-company-list"></datalist>
             </div>
@@ -150,5 +383,6 @@
 
 @section Scripts {
     <script src="~/assets/js/pages/enterprise-strategy/strategy-apis.js" asp-append-version="true"></script>
+    <script src="~/assets/js/pages/enterprise-strategy/project-ppm-form-init.js" asp-append-version="true"></script>
     <script src="~/assets/js/pages/enterprise-strategy/projects.js" asp-append-version="true"></script>
 }

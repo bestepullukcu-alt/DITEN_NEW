@@ -2,9 +2,12 @@
   "use strict";
 
   const kpiId = String(document.getElementById("kpi-detail-id")?.value || "").trim();
+  const workbook = window.enterpriseWorkbookOptions || {};
   const stateEl = document.getElementById("kpi-detail-state");
   const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
   const text = (v) => String(v ?? "-");
+  const companyText = (id) => text(workbook.companyDisplayName?.(id) || id);
+  const userText = (v) => text(workbook.userDisplayName?.(v) || v);
 
   function list(label, values) {
     const items = (values || []).filter(Boolean);
@@ -29,7 +32,7 @@
        <div><strong>Name:</strong> ${text(kpi.name)}</div>
        <div><strong>Status:</strong> ${text(kpi.status)}</div>
        <div><strong>Version:</strong> ${text(kpi.version)}</div>
-       <div><strong>Scope:</strong> ${text(kpi.scopeMode)} ${kpi.companyId ? `(${kpi.companyId})` : ""}</div>`);
+       <div><strong>Scope:</strong> ${text(kpi.scopeMode)} ${kpi.companyId ? `(${companyText(kpi.companyId)})` : ""}</div>`);
 
     set("kpi-detail-definition",
       `<div><strong>Category:</strong> ${text(kpi.category)}</div>
@@ -38,8 +41,8 @@
        <div><strong>Source:</strong> ${text(kpi.sourceType)}</div>`);
 
     set("kpi-detail-ownership",
-      `<div><strong>Owner:</strong> ${text(kpi.owner)}</div>
-       <div><strong>Backup Owner:</strong> ${text(kpi.backupOwner)}</div>`);
+      `<div><strong>Owner:</strong> ${userText(kpi.owner)}</div>
+       <div><strong>Backup Owner:</strong> ${userText(kpi.backupOwner)}</div>`);
 
     set("kpi-detail-thresholds",
       `<div><strong>Threshold Model:</strong> ${text(kpi.thresholdModel)}</div>

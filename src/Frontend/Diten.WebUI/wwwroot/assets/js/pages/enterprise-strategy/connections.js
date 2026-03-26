@@ -4,6 +4,8 @@
   const YEARS = Array.from({ length: 20 }, (_, i) => 2027 + i);
   const yearRegex = /^\d{4}$/;
   const workbook = window.enterpriseWorkbookOptions || {};
+  const resolveUserId = (value) => workbook.userId?.(value) || String(value || "").trim();
+  const resolveUserName = (value) => workbook.userDisplayName?.(value) || String(value || "").trim();
 
   const state = {
     rows: [],
@@ -185,7 +187,8 @@
       Project: r.project,
       "Project Metric": r.projectMetric,
       "Project Metric Type": r.projectMetricType,
-      "Metric Owner": r.metricOwner,
+      "Metric Owner": resolveUserName(r.metricOwner),
+      "Metric Owner ID": resolveUserId(r.metricOwner),
       "Aggregation Method": r.aggregationMethod,
       "Baseline Year": r.baselineYear,
       "Baseline Value": r.baselineValue,
@@ -201,6 +204,7 @@
 
   function connectionCellValue(row, key) {
     if (key.startsWith("y")) return (row.annualPlanValues || {})[key.slice(1)] ?? "";
+    if (key === "metricOwner") return resolveUserName(row.metricOwner);
     return row[key] ?? "";
   }
 
@@ -245,7 +249,7 @@
       project: project?.projectName || meta.project || "",
       projectMetric: meta.projectMetric || "",
       projectMetricType: meta.projectMetricType || "",
-      metricOwner: meta.metricOwner || "",
+      metricOwner: resolveUserId(meta.metricOwner || ""),
       aggregationMethod: meta.aggregationMethod || "",
       companyScopeMode: edge.companyScopeMode || meta.companyScopeMode || "Derived",
       companyId: edge.companyId || meta.companyId || "",
@@ -276,7 +280,7 @@
     const o = String(filters.objective.value || "").trim().toLowerCase();
     const i = String(filters.initiative.value || "").trim().toLowerCase();
     const p = String(filters.project.value || "").trim().toLowerCase();
-    const owner = String(filters.owner.value || "").trim().toLowerCase();
+    const owner = String(filters.owner.value || "").trim();
     const company = String(filters.company.value || "").trim().toLowerCase();
     const companyScopeMode = String(filters.companyScopeMode.value || "").trim().toLowerCase();
     const agg = String(filters.agg.value || "").trim().toLowerCase();
@@ -294,7 +298,7 @@
       if (o && ![r.objective, r.objectiveMetric].join(" ").toLowerCase().includes(o)) return false;
       if (i && ![r.initiativeId, r.initiative].join(" ").toLowerCase().includes(i)) return false;
       if (p && ![r.projectId, r.project].join(" ").toLowerCase().includes(p)) return false;
-      if (owner && !String(r.metricOwner || "").toLowerCase().includes(owner)) return false;
+      if (owner && resolveUserId(r.metricOwner) !== owner) return false;
       if (company && !String(r.companyId || "").toLowerCase().includes(company)) return false;
       if (companyScopeMode && String(r.companyScopeMode || "").toLowerCase() !== companyScopeMode) return false;
       if (agg && !String(r.aggregationMethod || "").toLowerCase().includes(agg)) return false;
@@ -371,8 +375,8 @@
 
     const cols = tableControls?.getVisibleColumns?.() || (state.showYears ? [...baseCols, ...yearCols, { key: "actions", label: "Actions" }] : fallbackCols);
     tableEls.header.innerHTML = `<th><input type="checkbox" id="conn-select-all" /></th>` + cols.map((c) => {
-      if (c.key === "actions") return `<th data-col-key="${c.key}" class="text-end es-row-actions-col">${c.label}</th>`;
-      return `<th data-col-key="${c.key}"><span class="es-col-drag-handle me-1" title="Drag to reorder">⋮⋮</span><button type="button" class="btn btn-link btn-sm p-0 text-decoration-none conn-sort" data-key="${c.key}">${c.label}${tableControls?.sortIndicator?.(c.key) || ""}</button></th>`;
+      if (c.key === "actions") return `<th data-col-key="${c.key}" class="text-end es-row-actions-col"><span class="es-table-head-label">${c.label}</span></th>`;
+      return `<th data-col-key="${c.key}"><span class="es-col-drag-handle me-1" title="Drag to reorder">⋮⋮</span><button type="button" class="btn btn-link btn-sm p-0 text-decoration-none es-table-head-label conn-sort" data-key="${c.key}">${c.label}${tableControls?.sortIndicator?.(c.key) || ""}</button></th>`;
     }).join("");
 
     tableEls.body.innerHTML = pageRows.map((r) => {
@@ -393,7 +397,7 @@
           ]) || ""}</td>`;
         }
         if (c.key.startsWith("y")) return `<td>${annual[c.key.slice(1)] ?? ""}</td>`;
-        return `<td title="${escapeHtml(r[c.key])}">${escapeHtml(r[c.key])}</td>`;
+        return `<td title="${escapeHtml(connectionCellValue(r, c.key))}">${escapeHtml(connectionCellValue(r, c.key))}</td>`;
       }).join("");
       return `<tr data-key="${r.rowKey}">
         <td><input type="checkbox" class="conn-select-row" data-key="${r.rowKey}" ${state.selectedRows.has(r.rowKey) ? "checked" : ""} /></td>
@@ -644,16 +648,16 @@
     form.objectiveList.innerHTML = state.objectives.map((o) => `<option value="${o.name}">${o.id} — ${o.name}</option><option value="${o.id}"></option>`).join("");
     form.initiativeList.innerHTML = state.initiatives.map((i) => `<option value="${i.initiativeId}">${i.initiativeId} — ${i.initiativeName || ""}</option>`).join("");
     form.projectList.innerHTML = state.projects.map((p) => `<option value="${p.projectId}">${p.projectId} — ${p.projectName || ""}</option>`).join("");
-    workbook.fillDatalist?.(document.getElementById("connection-metric-owner-list"), workbook.owners || []);
+    workbook.fillSelect?.(form.owner, workbook.userOptions?.() || [], { placeholder: "Select owner" });
     workbook.fillDatalist?.(document.getElementById("connection-year-list"), ["2026", ...YEARS.map(String)]);
     workbook.fillDatalist?.(document.getElementById("conn-filter-goal-list"), state.goals.map((g) => `${g.id} — ${g.name}`));
     workbook.fillDatalist?.(document.getElementById("conn-filter-objective-list"), state.objectives.map((o) => `${o.id} — ${o.name}`));
     workbook.fillDatalist?.(document.getElementById("conn-filter-initiative-list"), state.initiatives.map((i) => `${i.initiativeId} — ${i.initiativeName || ""}`));
     workbook.fillDatalist?.(document.getElementById("conn-filter-project-list"), state.projects.map((p) => `${p.projectId} — ${p.projectName || ""}`));
-    workbook.fillDatalist?.(document.getElementById("conn-filter-owner-list"), workbook.owners || state.rows.map((r) => r.metricOwner));
-    const companyIds = (workbook.companies || []).map((c) => c.companyId);
-    workbook.fillDatalist?.(document.getElementById("connection-company-list"), companyIds);
-    workbook.fillDatalist?.(document.getElementById("conn-filter-company-list"), companyIds);
+    workbook.fillSelect?.(filters.owner, workbook.userOptions?.() || [], { placeholder: "Metric Owner" });
+    const companyOptions = workbook.companyOptions?.() || [];
+    workbook.fillDatalist?.(document.getElementById("connection-company-list"), companyOptions);
+    workbook.fillDatalist?.(document.getElementById("conn-filter-company-list"), companyOptions);
     workbook.fillSelect?.(filters.agg, workbook.connectionAggregation || state.rows.map((r) => r.aggregationMethod), { placeholder: "Aggregation Method" });
     workbook.fillSelect?.(form.goalMetricType, workbook.goalMetricType || [], { placeholder: "Select" });
     workbook.fillSelect?.(form.objectiveMetricType, workbook.objectiveMetricType || [], { placeholder: "Select" });
@@ -737,7 +741,7 @@
       project: form.projectName.value.trim(),
       projectMetric: form.projectMetric.value.trim(),
       projectMetricType: form.projectMetricType.value.trim(),
-      metricOwner: form.owner.value.trim(),
+      metricOwner: resolveUserId(form.owner.value.trim()),
       aggregationMethod: form.agg.value.trim(),
       companyScopeMode: form.companyScopeMode.value.trim() || "Derived",
       companyId: extractLeadingId(form.companyId.value.trim()),
@@ -842,7 +846,24 @@
     return errs;
   }
 
-  function setFormErrors(errors) {
+  function connectionFieldLabel(el) {
+    if (!el || !el.id) return "Field";
+    const label = modalEl?.querySelector(`label[for="${el.id}"]`);
+    return String(label?.textContent || el.id).replace(/\*/g, "").trim();
+  }
+
+  function buildConnectionErrorShortcuts(fieldMap) {
+    if (!(fieldMap instanceof Map) || fieldMap.size === 0) return "";
+    const links = [];
+    fieldMap.forEach((_, el) => {
+      if (!el?.id) return;
+      links.push(`<button type="button" class="connection-error-jump btn btn-sm btn-outline-danger" data-field-id="${el.id}">${connectionFieldLabel(el)}</button>`);
+    });
+    if (!links.length) return "";
+    return `<div class="connection-error-shortcuts mt-2"><span class="small me-2">Go to:</span>${links.join("")}</div>`;
+  }
+
+  function setFormErrors(errors, fieldMap) {
     if (!errors.length) {
       formError.classList.add("d-none");
       formError.innerHTML = "";
@@ -850,7 +871,15 @@
     }
     saveBtn.disabled = false;
     formError.classList.remove("d-none");
-    formError.innerHTML = `<strong>Please fix the following:</strong><ul class="mb-0">${errors.map((e) => `<li>${e}</li>`).join("")}</ul>`;
+    formError.innerHTML = `<strong>Please fix the following:</strong><ul class="mb-0">${errors.map((e) => `<li>${e}</li>`).join("")}</ul>${buildConnectionErrorShortcuts(fieldMap)}`;
+    formError.querySelectorAll(".connection-error-jump").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = document.getElementById(btn.dataset.fieldId || "");
+        if (!target) return;
+        target.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        target.focus?.();
+      });
+    });
   }
 
   function connectionFieldErrorMap(row) {
@@ -867,11 +896,11 @@
     return out;
   }
 
-  function applyConnectionFieldErrors(row) {
-    const map = connectionFieldErrorMap(row);
+  function applyConnectionFieldErrors(row, map = connectionFieldErrorMap(row)) {
     [form.goalId, form.goalName, form.objective, form.goalMetric, form.agg, form.companyId, form.baselineYear, form.targetYear]
       .forEach((el) => window.enterpriseModalFormUtils?.clearFieldError?.(el));
     map.forEach((msg, el) => window.enterpriseModalFormUtils?.setFieldError?.(el, msg));
+    return map;
   }
 
   function openModal(row, readOnly) {
@@ -923,7 +952,7 @@
     form.projectName.value = r.project || "";
     form.projectMetric.value = r.projectMetric || "";
     form.projectMetricType.value = r.projectMetricType || "";
-    form.owner.value = r.metricOwner || "";
+    form.owner.value = resolveUserId(r.metricOwner || "");
     form.agg.value = r.aggregationMethod || "";
     form.companyScopeMode.value = r.companyScopeMode || "Derived";
     form.companyId.value = r.companyId || "";
@@ -951,7 +980,7 @@
       if (ctrl.id === "connection-save" || ctrl.classList.contains("btn-close")) return;
       if (readOnly) ctrl.setAttribute("disabled", "disabled"); else ctrl.removeAttribute("disabled");
     });
-    setFormErrors([]);
+    setFormErrors([], new Map());
     hasSubmitAttempt = false;
     applyConnectionFieldErrors(collectFormRow());
     formDirty = false;
@@ -982,7 +1011,7 @@
         objective: row.objective, objectiveMetric: row.objectiveMetric, objectiveMetricType: row.objectiveMetricType,
         initiativeId: row.initiativeId, initiative: row.initiative, initiativeMetric: row.initiativeMetric, initiativeMetricType: row.initiativeMetricType,
         projectId: row.projectId, project: row.project, projectMetric: row.projectMetric, projectMetricType: row.projectMetricType,
-        metricOwner: row.metricOwner, aggregationMethod: row.aggregationMethod, companyScopeMode: row.companyScopeMode, companyId: row.companyId, baselineYear: row.baselineYear, baselineValue: row.baselineValue,
+        metricOwner: resolveUserId(row.metricOwner), aggregationMethod: row.aggregationMethod, companyScopeMode: row.companyScopeMode, companyId: row.companyId, baselineYear: row.baselineYear, baselineValue: row.baselineValue,
         targetYear: row.targetYear, targetValue: row.targetValue, ...(row.annualPlanValues || {})
       }),
       companyScopeMode: row.companyScopeMode || "Derived",
@@ -1075,7 +1104,7 @@
         project: r["Project"] || "",
         projectMetric: r["Project Metric"] || "",
         projectMetricType: r["Project Metric Type"] || "",
-        metricOwner: r["Metric Owner"] || "",
+        metricOwner: resolveUserId(r["Metric Owner ID"] || r["Metric Owner"] || ""),
         aggregationMethod: r["Aggregation Method"] || "",
         baselineYear: r["Baseline Year"] || "",
         baselineValue: r["Baseline Value"] || "",
@@ -1133,73 +1162,9 @@
     window.XLSX.writeFile(wb, "connection_register.xlsx");
   }
 
-  function seededRows() {
-    return [
-      {
-        rowKey: `seed-${Date.now()}-1`,
-        sourceConnectionId: null,
-        goalId: "G-001",
-        goal: "Grow recurring revenue",
-        goalMetric: "Revenue CAGR",
-        goalMetricType: "Percentage",
-        objective: "Expand digital channels",
-        objectiveMetric: "Digital conversion",
-        objectiveMetricType: "Percentage",
-        initiativeId: "INI-2027-001",
-        initiative: "Digital Sales Uplift",
-        initiativeMetric: "Online leads",
-        initiativeMetricType: "Count",
-        projectId: "PRJ-2027-001",
-        project: "Checkout Optimization",
-        projectMetric: "Checkout conversion",
-        projectMetricType: "Percentage",
-        metricOwner: "A. Rahman",
-        aggregationMethod: "Average",
-        baselineYear: "2027",
-        baselineValue: "2.3",
-        annualPlanValues: { "2027": "2.3", "2028": "2.9", "2029": "3.3", "2030": "3.8" },
-        targetYear: "2031",
-        targetValue: "4.2",
-        entryNotes: "Seeded planning row",
-        decisionRef: "",
-        evidenceRef: "",
-        version: 1
-      },
-      {
-        rowKey: `seed-${Date.now()}-2`,
-        sourceConnectionId: null,
-        goalId: "G-001",
-        goal: "Grow recurring revenue",
-        goalMetric: "Revenue CAGR",
-        goalMetricType: "Percentage",
-        objective: "Improve retention",
-        objectiveMetric: "Churn",
-        objectiveMetricType: "Percentage",
-        initiativeId: "INI-2027-002",
-        initiative: "Retention Excellence",
-        initiativeMetric: "Retention score",
-        initiativeMetricType: "Index",
-        projectId: "",
-        project: "",
-        projectMetric: "",
-        projectMetricType: "",
-        metricOwner: "N. Tarek",
-        aggregationMethod: "Latest",
-        baselineYear: "2027",
-        baselineValue: "12",
-        annualPlanValues: { "2027": "12", "2028": "11", "2029": "10", "2030": "9" },
-        targetYear: "2030",
-        targetValue: "9",
-        entryNotes: "Initiative-level row",
-        decisionRef: "",
-        evidenceRef: "",
-        version: 1
-      }
-    ];
-  }
-
   async function loadData() {
     try {
+      await workbook.ensureUsersLoaded?.();
       const [connections, goals, objectives, initiatives, projects, tree, graph, matrix, coverage] = await Promise.all([
         window.strategyConnectionsApi.list(),
         window.strategyGoalsApi.list(),
@@ -1217,7 +1182,6 @@
       state.projects = projects?.items || [];
       const edges = connections?.items || [];
       state.rows = edges.map(mapToConnectionMapRow);
-      if (!state.rows.length) state.rows = seededRows();
       state.filtered = [...state.rows];
       populateDatalists();
       const saved = tableControls?.getFilters?.() || {};
@@ -1229,7 +1193,7 @@
       renderSecondaryViews(connections || { items: [] }, tree || { items: [] }, graph || {}, matrix || { items: [] }, coverage || { items: [] });
       applyFilters();
     } catch {
-      state.rows = seededRows();
+      state.rows = [];
       state.filtered = [...state.rows];
       applyFilters();
     }
@@ -1304,7 +1268,7 @@
             project: r["Project"] || "",
             projectMetric: r["Project Metric"] || "",
             projectMetricType: r["Project Metric Type"] || "",
-            metricOwner: r["Metric Owner"] || "",
+            metricOwner: resolveUserId(r["Metric Owner ID"] || r["Metric Owner"] || ""),
             aggregationMethod: r["Aggregation Method"] || "",
             companyScopeMode: r["Company Scope Mode"] || "Derived",
             companyId: r["Company"] || "",
@@ -1373,22 +1337,22 @@
   modalEl?.querySelectorAll("input,select,textarea").forEach((i) => i.addEventListener("input", () => {
     if (!hasSubmitAttempt) return;
     const row = collectFormRow();
-    applyConnectionFieldErrors(row);
-    setFormErrors(validateFormRow(row));
+    const map = applyConnectionFieldErrors(row);
+    setFormErrors(validateFormRow(row), map);
   }));
   modalEl?.querySelectorAll("input,select,textarea").forEach((i) => i.addEventListener("change", () => {
     const row = collectFormRow();
-    applyConnectionFieldErrors(row);
-    if (hasSubmitAttempt) setFormErrors(validateFormRow(row));
+    const map = applyConnectionFieldErrors(row);
+    if (hasSubmitAttempt) setFormErrors(validateFormRow(row), map);
   }));
 
   saveBtn?.addEventListener("click", async () => {
     const row = collectFormRow();
     const errs = validateFormRow(row);
     hasSubmitAttempt = true;
-    applyConnectionFieldErrors(row);
+    const map = applyConnectionFieldErrors(row);
     if (errs.length) {
-      setFormErrors(errs);
+      setFormErrors(errs, map);
       window.enterpriseModalFormUtils?.focusFirstInvalid?.(modalEl);
       return;
     }
@@ -1401,7 +1365,7 @@
       await loadData();
       notify("Row saved.");
     } catch (err) {
-      setFormErrors(window.enterpriseModalFormUtils?.backendErrors?.(err, "Save failed") || [window.enterpriseStrategyUi?.getErrorMessage(err, "Save failed") || "Save failed"]);
+      const backendList = window.enterpriseModalFormUtils?.backendErrors?.(err, "Save failed") || [window.enterpriseStrategyUi?.getErrorMessage(err, "Save failed") || "Save failed"];
       window.enterpriseModalFormUtils?.applyBackendFieldErrors?.(err, {
         goalid: form.goalId,
         goal: form.goalName,
@@ -1413,6 +1377,7 @@
         targetyear: form.targetYear,
         aggregationmethod: form.agg
       });
+      setFormErrors(backendList, connectionFieldErrorMap(collectFormRow()));
       window.enterpriseModalFormUtils?.focusFirstInvalid?.(modalEl);
     } finally {
       window.enterpriseModalFormUtils?.setSubmitting?.(saveBtn, false, row.sourceConnectionId ? "Save Row" : "Create Row");

@@ -498,7 +498,26 @@ public sealed class StrategyLibraryService :
                     ["Category"] = goal.Category,
                     ["Statement"] = goal.Statement,
                     ["DecisionReference"] = goal.DecisionReference,
-                    ["EvidenceReference"] = goal.EvidenceReference
+                    ["EvidenceReference"] = goal.EvidenceReference,
+                    ["Tags"] = goal.Tags ?? string.Empty
+                },
+                GoalPrefill = new GoalTemplatePrefillDto
+                {
+                    TemplateId = goal.Id,
+                    Version = goal.Version,
+                    Name = goal.Name,
+                    Category = goal.Category,
+                    Statement = goal.Statement,
+                    Owner = goal.Owner,
+                    Priority = goal.Priority,
+                    EntityScope = goal.EntityScope,
+                    LifecycleStatus = goal.LifecycleStatus,
+                    PlanningStartYear = goal.PlanningHorizonStart?.Year,
+                    PlanningEndYear = goal.PlanningHorizonEnd?.Year,
+                    DecisionReference = string.IsNullOrWhiteSpace(goal.DecisionReference) ? null : goal.DecisionReference,
+                    EvidenceReference = string.IsNullOrWhiteSpace(goal.EvidenceReference) ? null : goal.EvidenceReference,
+                    ChangeLogRef = string.IsNullOrWhiteSpace(goal.ChangeLogRef) ? null : goal.ChangeLogRef,
+                    Tags = goal.Tags
                 },
                 Metrics = metrics.Select(x => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
@@ -508,6 +527,39 @@ public sealed class StrategyLibraryService :
                     ["TargetValue"] = x.TargetValue.ToString(),
                     ["UnitOfMeasure"] = x.UnitOfMeasure,
                     ["AggregationMethod"] = x.AggregationMethod
+                }).ToList(),
+                GoalMetrics = metrics.Select(x => new GoalTemplateMetricSnapshotDto
+                {
+                    TemplateMetricId = x.Id,
+                    MetricName = x.MetricName,
+                    MetricType = x.MetricType,
+                    BaselineValue = x.BaselineValue,
+                    TargetValue = x.TargetValue,
+                    UnitOfMeasure = x.UnitOfMeasure,
+                    AggregationMethod = x.AggregationMethod,
+                    CascadeMetric = x.CascadeMetric,
+                    MetricOrigin = string.IsNullOrWhiteSpace(x.MetricOrigin) ? "Local" : x.MetricOrigin,
+                    MetricRole = string.IsNullOrWhiteSpace(x.MetricRole) ? "Strategic" : x.MetricRole,
+                    RestrictionMode = string.IsNullOrWhiteSpace(x.RestrictionMode) ? "GoalGovernedStructure" : x.RestrictionMode,
+                    RollupEligible = x.RollupEligible,
+                    YearlyValues = (x.YearlyTargets ?? new()).OrderBy(y => y.Year).Select(y => new GoalMetricYearValueDto
+                    {
+                        Year = y.Year,
+                        TargetValue = y.TargetValue,
+                        ActualValue = y.ActualValue,
+                        ForecastValue = y.ForecastValue,
+                        ThresholdCommentary = y.ThresholdCommentary
+                    }).ToList()
+                }).ToList(),
+                GoalYearlyBudgets = (goal.YearlyBudgets ?? new()).OrderBy(x => x.Year).Select(x => new GoalYearlyBudgetEnvelopeDto
+                {
+                    Year = x.Year,
+                    RevenueTarget = x.RevenueTarget,
+                    EbitdaTarget = x.EbitdaTarget,
+                    CapexEnvelope = x.CapexEnvelope,
+                    OpexEnvelope = x.OpexEnvelope,
+                    SavingsTarget = x.SavingsTarget,
+                    FundingPoolEnvelope = x.FundingPoolEnvelope
                 }).ToList()
             });
         }
@@ -1712,7 +1764,17 @@ public sealed class StrategyLibraryService :
             SourceTemplateVersion = template.Version,
             SourceBlueprintPackId = blueprintPackId,
             InstantiationBatchId = batch.Id,
-            CreatedFromLibrary = true
+            CreatedFromLibrary = true,
+            YearlyBudgets = (template.YearlyBudgets ?? new()).Select(b => new GoalYearlyBudgetEnvelope
+            {
+                Year = b.Year,
+                RevenueTarget = b.RevenueTarget,
+                EbitdaTarget = b.EbitdaTarget,
+                CapexEnvelope = b.CapexEnvelope,
+                OpexEnvelope = b.OpexEnvelope,
+                SavingsTarget = b.SavingsTarget,
+                FundingPoolEnvelope = b.FundingPoolEnvelope
+            }).ToList()
         };
 
         var metrics = await _library.ListGoalTemplateMetricsAsync(template.Id, cancellationToken);
@@ -1726,6 +1788,19 @@ public sealed class StrategyLibraryService :
             TargetValue = m.TargetValue,
             UnitOfMeasure = m.UnitOfMeasure,
             AggregationMethod = m.AggregationMethod,
+            CascadeMetric = m.CascadeMetric,
+            MetricOrigin = string.IsNullOrWhiteSpace(m.MetricOrigin) ? "Local" : m.MetricOrigin,
+            MetricRole = string.IsNullOrWhiteSpace(m.MetricRole) ? "Strategic" : m.MetricRole,
+            RestrictionMode = string.IsNullOrWhiteSpace(m.RestrictionMode) ? "GoalGovernedStructure" : m.RestrictionMode,
+            RollupEligible = m.RollupEligible,
+            YearlyTargets = (m.YearlyTargets ?? new()).Select(y => new GoalMetricYearValue
+            {
+                Year = y.Year,
+                TargetValue = y.TargetValue,
+                ActualValue = y.ActualValue,
+                ForecastValue = y.ForecastValue,
+                ThresholdCommentary = y.ThresholdCommentary
+            }).ToList(),
             MetricBindingStatus = "Bound",
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow

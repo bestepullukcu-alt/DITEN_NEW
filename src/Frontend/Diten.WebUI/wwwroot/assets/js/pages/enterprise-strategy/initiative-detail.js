@@ -1,6 +1,7 @@
 (function (window, document) {
   "use strict";
   const id = window.initiativeDetailId;
+  const workbook = window.enterpriseWorkbookOptions || {};
   if (!id) return;
 
   async function load() {
@@ -16,7 +17,7 @@
         `<div><strong>${init.initiativeName || id}</strong> <span class="badge bg-label-dark ms-1">PPM</span></div>` +
         `<div class="small text-muted">${init.description || ""}</div>` +
         `<div class="mt-2">Objective: ${link.parentObjectiveId || "-"} | Goal: ${link.parentGoalId || "-"}</div>`;
-      document.getElementById("initiative-detail-execution").innerHTML = `<div>Owner: ${init.owner || "-"}</div><div>Status: ${init.status || "-"}</div><div>Wave/Phase: ${init.waveOrPhase || "-"}</div>`;
+      document.getElementById("initiative-detail-execution").innerHTML = `<div>Owner: ${workbook.userDisplayName?.(init.owner) || init.owner || "-"}</div><div>Status: ${init.status || "-"}</div><div>Wave/Phase: ${init.waveOrPhase || "-"}</div>`;
       document.getElementById("initiative-detail-kpi").innerHTML = `<div>Primary KPI: ${init.primaryKpi || "-"}</div><div>Maturity: ${init.maturity || "-"}</div>`;
       document.getElementById("initiative-detail-projects").innerHTML = (projects || []).map((p) => `<div><a href="/management-governance/enterprise-strategy-business-performance/projects/${encodeURIComponent(p.projectId)}">${p.projectId}</a> (${p.strategyLinkStatus || "Unlinked"})</div>`).join("") || "No linked projects";
       document.getElementById("initiative-detail-dependencies").innerHTML = traceability || "No traceability data.";

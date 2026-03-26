@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<IGoalService, GoalService>();
         services.AddScoped<IObjectiveService, ObjectiveService>();
         services.AddScoped<IConnectionService, ConnectionService>();
+        services.AddScoped<IPlanningCycleService, PlanningCycleService>();
         services.AddScoped<IInitiativeOrchestrationService, InitiativeOrchestrationService>();
         services.AddScoped<IProjectOrchestrationService, ProjectOrchestrationService>();
         services.AddScoped<KpiScorecardService>();

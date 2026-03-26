@@ -2,6 +2,7 @@
   "use strict";
 
   const state = { snapshot: null, rows: [] };
+  const workbook = window.enterpriseWorkbookOptions || {};
   const el = {
     goal: document.getElementById("allocation-goal"),
     metric: document.getElementById("allocation-metric"),
@@ -24,7 +25,7 @@
     el.table.innerHTML = state.rows.map((row, idx) => `<tr data-idx="${idx}">
       <td>${row.levelType}</td>
       <td>${row.entityName}</td>
-      <td>${row.companyId || "-"}</td>
+      <td>${workbook.companyDisplayName?.(row.companyId) || row.companyId || "-"}</td>
       <td class="text-end">${toNumber(row.generatedTarget).toFixed(2)}</td>
       <td class="text-end"><input type="number" class="form-control form-control-sm allocation-manual text-end" value="${toNumber(row.manualTarget).toFixed(2)}" /></td>
       <td class="text-end"><input type="number" class="form-control form-control-sm allocation-final text-end" value="${toNumber(row.finalTarget).toFixed(2)}" /></td>

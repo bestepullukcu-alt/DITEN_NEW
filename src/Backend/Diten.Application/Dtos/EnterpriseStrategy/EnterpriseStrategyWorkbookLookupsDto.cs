@@ -6,10 +6,32 @@ namespace Diten.Application.Dtos.EnterpriseStrategy;
 public sealed class EnterpriseStrategyWorkbookLookupsDto
 {
     public IReadOnlyList<string> Owners { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<OwnerReferenceDto> OwnerReferences { get; init; } = Array.Empty<OwnerReferenceDto>();
     public IReadOnlyList<string> Priorities { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> ComplexityRiskScale { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> LifecycleStatus { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> ApprovalStatus { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> GoalObjectiveTypes { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> StrategicThemes { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> ContributionTypes { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> DependencyTypes { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> DirectionOfPerformance { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> ReportingFrequencies { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> ThresholdModels { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> ReviewCadences { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> BusinessUnits { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> Regions { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> ApprovalGroups { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> ApprovalRouteTypes { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> PlanningCycles { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> PlanningCycleTypes { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> PlanningLifecycleStatuses { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> StrategyPeriodLifecycleStatuses { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> StrategyPeriodScenarioTypes { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> RiskIds { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> FiscalPeriods { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> DependencyObjectTypes { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> DependencyCriticalities { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> EntityScopes { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> UnitOfMeasure { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> GoalMetricType { get; init; } = Array.Empty<string>();
@@ -27,6 +49,12 @@ public sealed class EnterpriseStrategyWorkbookLookupsDto
     public IReadOnlyList<string> ProjectDeliveryValues { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> ReadinessValues { get; init; } = Array.Empty<string>();
     public IReadOnlyList<CompanyReferenceDto> Companies { get; init; } = Array.Empty<CompanyReferenceDto>();
+}
+
+public sealed class OwnerReferenceDto
+{
+    public string OwnerId { get; init; } = string.Empty;
+    public string DisplayName { get; init; } = string.Empty;
 }
 
 public sealed class EnterpriseStrategyRuntimeIdPreviewDto

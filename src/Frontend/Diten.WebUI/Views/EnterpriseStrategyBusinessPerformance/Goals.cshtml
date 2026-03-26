@@ -5,44 +5,104 @@
 @await Html.PartialAsync("Components/_SubdomainShell", Model)
 <div class="row g-3">
     <div class="col-12">
-        <div class="card mb-3">
-            <div class="card-body d-flex flex-wrap gap-2 align-items-center">
-                <input id="goal-search" class="form-control form-control-sm w-auto" placeholder="Search goals" />
-                <select id="goal-filter-category" class="form-select form-select-sm w-auto"><option value="">Category</option></select>
-                <select id="goal-filter-owner" class="form-select form-select-sm w-auto"><option value="">Owner</option></select>
-                <select id="goal-filter-status" class="form-select form-select-sm w-auto"><option value="">Status</option></select>
-                <select id="goal-filter-priority" class="form-select form-select-sm w-auto"><option value="">Priority</option></select>
-                <select id="goal-filter-scope-mode" class="form-select form-select-sm w-auto"><option value="">Scope Mode</option></select>
-                <input id="goal-filter-company" class="form-control form-control-sm w-auto" placeholder="Company" list="goal-filter-company-list" />
-                <input id="goal-filter-start-year" class="form-control form-control-sm w-auto" placeholder="Start Year" />
-                <input id="goal-filter-end-year" class="form-control form-control-sm w-auto" placeholder="End Year" />
-                <input id="goal-filter-scope" class="form-control form-control-sm w-auto" placeholder="Entity Scope" />
-                <button id="goal-apply-filters" class="btn btn-sm btn-outline-secondary">Apply</button>
-                <button id="goal-columns-btn" class="btn btn-sm btn-outline-secondary">Columns</button>
-                <a class="btn btn-sm btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/goals/hierarchy">Goal Hierarchy</a>
-                <a class="btn btn-sm btn-primary ms-auto" href="/management-governance/enterprise-strategy-business-performance/library/instantiate?sourceType=Goal">Create from Library</a>
-                <button id="goal-create" class="btn btn-sm btn-outline-primary">Create Blank</button>
-                <div class="dropdown">
-                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Data Actions</button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3">
-                        <li><button type="button" class="dropdown-item" id="goal-data-import-page">Import current page dataset</button></li>
-                        <li><button type="button" class="dropdown-item" id="goal-data-import-workbook">Import workbook</button></li>
-                        <li><hr class="dropdown-divider" /></li>
-                        <li><button type="button" class="dropdown-item" id="goal-export-csv">Export CSV</button></li>
-                        <li><button type="button" class="dropdown-item" id="goal-export-xlsx">Export Excel</button></li>
-                        <li><button type="button" class="dropdown-item" id="goal-export-workbook">Export all sheets</button></li>
-                    </ul>
-                </div>
-                <input id="goal-import-file" type="file" accept=".csv,.xlsx" class="d-none" />
-                <input id="goal-import-workbook-file" type="file" accept=".xlsx" class="d-none" />
-            </div>
-        </div>
-        <div class="card mb-3">
+        <div class="card mb-3 goal-toolbar-card">
             <div class="card-body">
-                <div class="row g-2" id="goal-summary-cards"></div>
+                <div class="esbp-toolbar goal-toolbar-shell">
+                    <div class="esbp-toolbar-main">
+                        <input id="goal-search" class="form-control esbp-toolbar-search" placeholder="Search goals" />
+                        <div class="esbp-filter-trigger-group">
+                            <button id="goal-open-filters" class="btn btn-outline-secondary goal-toolbar-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#goalFilterDrawer" aria-controls="goalFilterDrawer">Filter</button>
+                            <button id="goal-columns-btn" class="btn btn-outline-secondary goal-toolbar-btn" type="button">Columns</button>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 justify-content-end align-items-start goal-toolbar-actions">
+                        <button id="goal-create" type="button" class="btn btn-sm btn-primary goal-toolbar-btn esbp-create-btn">Create</button>
+                        <div class="dropdown">
+                            <button id="goal-bulk-actions-toggle" class="btn btn-sm btn-outline-secondary dropdown-toggle goal-toolbar-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" disabled>Bulk Actions</button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3">
+                                <li><button type="button" class="dropdown-item" id="goal-export-csv">Export selected CSV</button></li>
+                                <li><button type="button" class="dropdown-item" id="goal-export-xlsx">Export selected Excel</button></li>
+                                <li><button type="button" class="dropdown-item" id="goal-export-workbook">Export selected workbook</button></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><button type="button" class="dropdown-item" id="goal-bulk-clear-selection">Clear selection</button></li>
+                                <li><button type="button" class="dropdown-item text-danger" id="goal-bulk-archive">Archive selected</button></li>
+                            </ul>
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle goal-toolbar-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">View</button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3">
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><button type="button" class="dropdown-item" id="goal-density-default">Default density</button></li>
+                                <li><button type="button" class="dropdown-item" id="goal-density-compact">Compact density</button></li>
+                            </ul>
+                        </div>
+                        <input id="goal-import-file" type="file" accept=".csv,.xlsx" class="d-none" />
+                        <input id="goal-import-workbook-file" type="file" accept=".xlsx" class="d-none" />
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="card">
+        <div class="offcanvas offcanvas-end esbp-filter-drawer" tabindex="-1" id="goalFilterDrawer" aria-labelledby="goal-filter-drawer-title">
+            <div class="offcanvas-header">
+                <div>
+                    <h5 class="offcanvas-title" id="goal-filter-drawer-title">Filter Goals</h5>
+                    <div class="small text-muted">Use the same governed filter drawer style for goals.</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body">
+                <div class="esbp-filter-section">
+                    <div class="esbp-filter-section-title">Core Filters</div>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label" for="goal-filter-category">Category</label>
+                            <select id="goal-filter-category" class="select2 form-select form-select-lg"><option value="">All categories</option></select>
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label" for="goal-filter-owner">Owner</label>
+                            <select id="goal-filter-owner" class="select2 form-select form-select-lg"><option value="">All owners</option></select>
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label" for="goal-filter-status">Status</label>
+                            <select id="goal-filter-status" class="select2 form-select form-select-lg"><option value="">All statuses</option></select>
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label" for="goal-filter-priority">Priority</label>
+                            <select id="goal-filter-priority" class="select2 form-select form-select-lg"><option value="">All priorities</option></select>
+                        </div>
+                    </div>
+                </div>
+                <div class="esbp-filter-section">
+                    <div class="esbp-filter-section-title">Scope &amp; Horizon</div>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label" for="goal-filter-scope-mode">Scope Mode</label>
+                            <select id="goal-filter-scope-mode" class="select2 form-select form-select-lg"><option value="">All scope modes</option></select>
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label" for="goal-filter-company">Company</label>
+                            <input id="goal-filter-company" class="form-control form-control-lg" placeholder="Company" list="goal-filter-company-list" />
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label" for="goal-filter-scope">Entity Scope</label>
+                            <input id="goal-filter-scope" class="form-control form-control-lg" placeholder="Entity Scope" />
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label" for="goal-filter-year-range">Year Range</label>
+                            <input id="goal-filter-year-range" class="form-control form-control-lg" placeholder="2027-2031" inputmode="numeric" />
+                        </div>
+                    </div>
+                </div>
+                <div class="esbp-filter-footer">
+                    <div class="esbp-filter-footer-actions">
+                        <button id="goal-apply-filters" type="button" class="btn btn-filter-apply">Apply</button>
+                        <button id="goal-cancel-filters" type="button" class="btn btn-filter-cancel">Cancel</button>
+                        <button id="goal-reset-filters" type="button" class="btn btn-filter-clear">Clear</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card goal-table-card">
             <div class="table-responsive">
                 <table class="table" id="goals-table">
                     <thead>
@@ -55,8 +115,278 @@
     </div>
 </div>
 
+<style>
+    .goal-toolbar-shell .goal-toolbar-field { min-width: 140px; }
+    .goal-toolbar-shell .goal-toolbar-field-search { min-width: min(100%, 240px); }
+    .goal-toolbar-shell .goal-toolbar-actions { min-width: 280px; }
+    .goal-toolbar-shell .esbp-toolbar-main { display: flex; align-items: center; gap: .55rem; flex-wrap: nowrap; flex: 1 1 auto; min-width: 0; }
+    .goal-toolbar-shell .esbp-toolbar-search { flex: 1 1 auto; min-width: 180px; }
+    .goal-toolbar-shell .esbp-filter-trigger-group { flex: 0 0 auto; display: flex; align-items: center; gap: .45rem; }
+    .goal-toolbar-shell #goal-open-filters { white-space: nowrap; }
+    .goal-toolbar-shell { --goal-toolbar-control-height: 2.5rem; }
+    .goal-toolbar-shell .goal-toolbar-actions { align-items: stretch !important; }
+    .goal-toolbar-shell .goal-toolbar-actions .dropdown,
+    .goal-toolbar-shell .goal-toolbar-actions .btn-group,
+    .goal-toolbar-shell .esbp-filter-trigger-group {
+        display: inline-flex;
+        align-items: stretch;
+    }
+    .goal-toolbar-shell #goal-open-filters,
+    .goal-toolbar-shell #goal-create,
+    .goal-toolbar-shell #goal-bulk-actions-toggle,
+    .goal-toolbar-shell .goal-toolbar-actions .dropdown > .btn,
+    .goal-toolbar-shell .goal-toolbar-actions .btn-group > .btn,
+    .goal-toolbar-shell .esbp-toolbar-search {
+        height: var(--goal-toolbar-control-height) !important;
+        min-height: var(--goal-toolbar-control-height) !important;
+        max-height: var(--goal-toolbar-control-height) !important;
+        line-height: 1.1 !important;
+        font-size: .82rem !important;
+        box-sizing: border-box;
+    }
+    .goal-toolbar-shell #goal-open-filters,
+    .goal-toolbar-shell #goal-create,
+    .goal-toolbar-shell #goal-bulk-actions-toggle,
+    .goal-toolbar-shell .goal-toolbar-actions .dropdown > .btn,
+    .goal-toolbar-shell .goal-toolbar-actions .btn-group > .btn {
+        padding: .45rem .8rem !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center;
+        border-radius: .4rem;
+    }
+    .goal-toolbar-shell .esbp-toolbar-search { padding: .45rem .75rem !important; }
+    .goal-toolbar-shell .goal-toolbar-actions .btn-group > .btn.dropdown-toggle-split {
+        width: var(--goal-toolbar-control-height) !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+    .goal-toolbar-shell .goal-toolbar-btn {
+        height: var(--goal-toolbar-control-height) !important;
+        min-height: var(--goal-toolbar-control-height) !important;
+        max-height: var(--goal-toolbar-control-height) !important;
+        line-height: 1.1 !important;
+        font-size: .82rem !important;
+        display: inline-flex !important;
+        align-items: center !important;
+    }
+    .goal-advanced-filters { border: 1px solid #e9edf5; border-radius: .75rem; background: #fbfcff; padding: .85rem; box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+    .goal-advanced-filters-footer { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid #eef2f7; }
+    #goal-active-filters .goal-filter-chip { display: inline-flex; align-items: center; gap: .35rem; margin: 0 .35rem .35rem 0; padding: .35rem .55rem; border: 1px solid #d8deef; border-radius: 999px; background: #f8faff; font-size: .82rem; }
+    #goal-active-filters .goal-filter-chip button { border: 0; background: transparent; padding: 0; line-height: 1; color: #6c757d; }
+    #goal-active-filters .goal-filter-chip button:hover { color: #212529; }
+    #goals-table.table-sm td, #goals-table.table-sm th { padding-top: .45rem; padding-bottom: .45rem; }
+    #goalEditorModal .goal-modal-dialog { max-width: min(92vw, 1200px); }
+    #goalEditorModal details.es-goal-section { border: 1px solid #d8deef; border-radius: .5rem; padding: .75rem; margin-bottom: .75rem; }
+    #goalEditorModal details.es-goal-section > summary { cursor: pointer; font-weight: 600; }
+    #goalEditorModal details.es-goal-section.es-goal-section-error { border-color: #dc3545 !important; box-shadow: 0 0 0 .12rem rgba(220, 53, 69, .2); }
+    #goalEditorModal .is-invalid { border-color: #dc3545 !important; }
+    #goalEditorModal .form-select.is-invalid ~ .select2-container .select2-selection { border-color: #dc3545 !important; box-shadow: 0 0 0 .12rem rgba(220, 53, 69, .2) !important; }
+    #goalEditorModal #goal-metrics-editor.is-invalid,
+    #goalEditorModal #goal-budget-year-table.is-invalid { border: 1px solid #dc3545 !important; border-radius: .5rem; box-shadow: 0 0 0 .12rem rgba(220, 53, 69, .2); }
+    #goalEditorModal .invalid-feedback.es-inline-error { display: block; color: #dc3545; margin-top: .35rem; }
+    #goal-form-error .goal-error-shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+    #goal-form-error .goal-error-jump { line-height: 1.1; }
+    #goalEditorModal .goal-source-panel { border: 1px solid #dfe8f8; border-radius: .75rem; padding: .85rem; margin-bottom: .9rem; background: linear-gradient(180deg, #fbfcff 0%, #f6f9ff 100%); }
+    #goalEditorModal .goal-source-controls {
+        display: grid;
+        grid-template-columns: minmax(240px, 1.3fr) minmax(200px, 1fr) minmax(200px, 1fr);
+        gap: .5rem;
+        align-items: end;
+    }
+    #goalEditorModal .goal-source-control { min-width: 0; }
+    #goalEditorModal .goal-source-summary-card { margin-top: .85rem; border: 1px dashed #c9d8f6; border-radius: .75rem; padding: .8rem .9rem; background: rgba(255,255,255,.75); }
+    #goalEditorModal .goal-source-summary-card.is-empty { border-style: dashed; color: #6c757d; }
+    #goalEditorModal .goal-source-summary-meta { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .35rem; }
+    #goalEditorModal .goal-source-summary-name { font-weight: 600; color: #1f2d3d; }
+    #goalEditorModal .goal-source-summary-note { color: #6c757d; font-size: .84rem; }
+    #goalEditorModal .goal-metric-card { border: 1px solid #d8deef; border-radius: .5rem; padding: .75rem; margin-bottom: .75rem; background: #fff; }
+    #goalEditorModal .goal-metric-card.metric-row-error { border-color: #dc3545 !important; box-shadow: 0 0 0 .12rem rgba(220, 53, 69, .16); }
+    #goalEditorModal .goal-metric-card .form-control.is-invalid,
+    #goalEditorModal .goal-metric-card .form-select.is-invalid,
+    #goalEditorModal .goal-metric-card .metric-field-invalid .form-control,
+    #goalEditorModal .goal-metric-card .metric-field-invalid .form-select,
+    #goalEditorModal .goal-metric-card .metric-year-table td.metric-field-invalid {
+        border-color: #dc3545 !important;
+        box-shadow: 0 0 0 .12rem rgba(220, 53, 69, .16) !important;
+    }
+    #goalEditorModal .goal-metric-card .metric-field-invalid {
+        border: 1px solid rgba(220, 53, 69, .45);
+        border-radius: .45rem;
+        padding: .25rem;
+    }
+    #goalEditorModal .goal-metric-card .metric-card-error { margin: .5rem 0 .25rem; }
+    #goalEditorModal .goal-metric-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: center; }
+    #goalEditorModal .goal-metric-summary-main { min-width: 0; }
+    #goalEditorModal .goal-metric-summary-name { font-size: .95rem; font-weight: 600; color: #1f2d3d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #goalEditorModal .goal-metric-summary-meta { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
+    #goalEditorModal .goal-metric-meta-chip { display: inline-flex; align-items: center; padding: .2rem .5rem; border-radius: 999px; background: #f4f7fc; color: #52606d; font-size: .78rem; }
+    #goalEditorModal .goal-metric-actions { display: flex; gap: .35rem; justify-content: flex-end; flex-wrap: wrap; }
+    #goalEditorModal .goal-metric-editor { margin-top: .75rem; border-top: 1px solid #edf1fb; padding-top: .75rem; }
+    #goalEditorModal .goal-metric-tabs { display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: .75rem; }
+    #goalEditorModal .goal-metric-tab { border: 1px solid #d8deef; background: #fff; color: #495057; border-radius: 999px; padding: .25rem .75rem; font-size: .82rem; }
+    #goalEditorModal .goal-metric-tab.active { background: #e9f2ff; border-color: #9cc2ff; color: #0d6efd; font-weight: 600; }
+    #goalEditorModal .goal-metric-panel.d-none { display: none !important; }
+    #goalEditorModal .goal-metric-band { border: 1px solid #e7ebf6; border-radius: .5rem; padding: .75rem; margin-top: .5rem; background: #fcfdff; }
+    #goalEditorModal .goal-metric-band-title { font-weight: 600; margin-bottom: .5rem; }
+    #goalEditorModal #goal-sec-planning > summary,
+    #goalEditorModal #goal-sec-metrics > summary,
+    #goalEditorModal #goal-sec-budget > summary { font-size: .96rem; font-weight: 700; letter-spacing: .01em; }
+    #goalEditorModal #goal-sec-planning .row,
+    #goalEditorModal #goal-sec-metrics .row,
+    #goalEditorModal #goal-sec-budget .row { row-gap: .45rem !important; }
+    #goalEditorModal #goal-sec-planning .form-text,
+    #goalEditorModal #goal-sec-metrics .small.text-muted,
+    #goalEditorModal #goal-sec-budget .small.text-muted { font-size: .78rem; line-height: 1.32; margin-top: .22rem; }
+    #goalEditorModal #goal-allowed-horizon-summary { font-size: .78rem; padding: .22rem .45rem; border-radius: .35rem; background: rgba(13, 110, 253, .06); border: 1px solid rgba(13, 110, 253, .15); }
+    #goalEditorModal #goal-sec-company .select2-container .select2-selection--single { min-height: 38px; display: flex; align-items: center; }
+    #goalEditorModal #goal-sec-company .select2-container .select2-selection__rendered { line-height: 1.4; }
+    #goalEditorModal #goal-sec-company .select2-container .select2-selection--multiple { min-height: 38px; }
+    #goalEditorModal #goal-sec-company .form-text { font-size: .78rem; }
+    #goalEditorModal .metric-year-table { table-layout: fixed; min-width: 760px; }
+    #goalEditorModal .metric-year-table th, #goalEditorModal .metric-year-table td { font-size: .84rem; vertical-align: middle; }
+    #goalEditorModal .metric-year-table th { white-space: nowrap; position: sticky; top: 0; background: #f8faff; z-index: 1; }
+    #goalEditorModal .metric-year-table td { padding-top: .28rem; padding-bottom: .28rem; }
+    #goalEditorModal .metric-year-table input { min-width: 120px; }
+    #goalEditorModal .metric-year-table .metric-year,
+    #goalEditorModal .metric-year-table .budget-year { text-align: center; font-weight: 600; }
+    #goalEditorModal .metric-year-table input[type="number"] { text-align: right; min-width: 118px; }
+    #goalEditorModal .metric-year-table thead th:first-child,
+    #goalEditorModal .metric-year-table tbody td:first-child { position: sticky; left: 0; z-index: 2; background: #f4f8ff; }
+    #goalEditorModal .metric-year-table .metric-year[readonly],
+    #goalEditorModal .metric-year-table .budget-year[readonly] {
+        background: #ecf2ff;
+        border-color: #cdd9f6;
+        color: #1f2d3d;
+        font-weight: 700;
+    }
+    #goalEditorModal .metric-year-rows:empty::before,
+    #goalEditorModal #goal-budget-year-rows:empty::before {
+        content: "Rows appear automatically when Start Year and End Year are set.";
+        display: block;
+        padding: .6rem .7rem;
+        color: #6b7280;
+        font-size: .8rem;
+    }
+    #goalEditorModal .metric-year-tools { display: flex; gap: .35rem; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: .5rem; }
+    #goalEditorModal .metric-year-action-buttons { display: flex; gap: .35rem; flex-wrap: wrap; }
+    #goalEditorModal .metric-year-wrap { max-height: 260px; overflow: auto; }
+    #goalEditorModal .goal-budget-tools { display: flex; gap: .5rem; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: .5rem; }
+    #goalEditorModal .goal-budget-tools .form-select { min-width: 200px; }
+    #goalEditorModal .goal-budget-actions { display: flex; gap: .35rem; flex-wrap: wrap; }
+    #goalEditorModal .goal-budget-wrap { max-height: 280px; overflow: auto; }
+    #goalEditorModal .goal-budget-year-table td { padding-top: .32rem; padding-bottom: .32rem; }
+    #goalEditorModal .goal-budget-year-table .budget-year { min-width: 88px; text-align: center; font-weight: 600; }
+    #goalEditorModal .goal-budget-year-table input[type="number"] { min-width: 124px; text-align: right; }
+    #goalEditorModal .goal-budget-year-table .budget-commentary { min-width: 180px; }
+    #goalEditorModal .goal-template-save-fields { margin-top: .75rem; padding-top: .75rem; border-top: 1px dashed #e5eaf4; }
+    [data-bs-theme="dark"] #goalEditorModal details.es-goal-section {
+        background: #272e49;
+        border-color: rgba(176, 189, 230, 0.28);
+    }
+    [data-bs-theme="dark"] #goalEditorModal details.es-goal-section.es-goal-section-error {
+        border-color: #ff6b7a !important;
+        box-shadow: 0 0 0 .12rem rgba(255, 107, 122, .28);
+    }
+    [data-bs-theme="dark"] #goalEditorModal .is-invalid { border-color: #ff6b7a !important; }
+    [data-bs-theme="dark"] #goalEditorModal .form-select.is-invalid ~ .select2-container .select2-selection { border-color: #ff6b7a !important; box-shadow: 0 0 0 .12rem rgba(255, 107, 122, .28) !important; }
+    [data-bs-theme="dark"] #goalEditorModal #goal-metrics-editor.is-invalid,
+    [data-bs-theme="dark"] #goalEditorModal #goal-budget-year-table.is-invalid { border-color: #ff6b7a !important; box-shadow: 0 0 0 .12rem rgba(255, 107, 122, .28); }
+    [data-bs-theme="dark"] #goalEditorModal .goal-budget-year-table th,
+    [data-bs-theme="dark"] #goalEditorModal .goal-budget-year-table td { border-color: rgba(176, 189, 230, 0.22); }
+    [data-bs-theme="dark"] #goalEditorModal .invalid-feedback.es-inline-error { color: #ff9aa5; }
+    [data-bs-theme="dark"] #goal-form-error .goal-error-jump { border-color: #ff6b7a; color: #ff9aa5; }
+    [data-bs-theme="dark"] #goalEditorModal .goal-source-panel {
+        background: linear-gradient(180deg, #2b3352 0%, #262e49 100%);
+        border-color: rgba(176, 189, 230, 0.28);
+    }
+    [data-bs-theme="dark"] #goalEditorModal .goal-source-summary-card {
+        background: rgba(24, 31, 54, .65);
+        border-color: rgba(176, 189, 230, 0.32);
+    }
+    [data-bs-theme="dark"] #goalEditorModal .goal-source-summary-card.is-empty,
+    [data-bs-theme="dark"] #goalEditorModal .goal-source-summary-note {
+        color: #9eabcf;
+    }
+    [data-bs-theme="dark"] #goalEditorModal .goal-metric-card.metric-row-error {
+        border-color: #ff6b7a !important;
+        box-shadow: 0 0 0 .12rem rgba(255, 107, 122, .22);
+    }
+    [data-bs-theme="dark"] #goalEditorModal .goal-metric-card .form-control.is-invalid,
+    [data-bs-theme="dark"] #goalEditorModal .goal-metric-card .form-select.is-invalid,
+    [data-bs-theme="dark"] #goalEditorModal .goal-metric-card .metric-field-invalid .form-control,
+    [data-bs-theme="dark"] #goalEditorModal .goal-metric-card .metric-field-invalid .form-select,
+    [data-bs-theme="dark"] #goalEditorModal .goal-metric-card .metric-year-table td.metric-field-invalid {
+        border-color: #ff6b7a !important;
+        box-shadow: 0 0 0 .12rem rgba(255, 107, 122, .28) !important;
+    }
+    [data-bs-theme="dark"] #goalEditorModal .goal-metric-card .metric-field-invalid {
+        border-color: rgba(255, 107, 122, .55);
+    }
+    [data-bs-theme="dark"] #goalEditorModal .goal-source-summary-name,
+    [data-bs-theme="dark"] #goalEditorModal .goal-metric-summary-name {
+        color: #e8eeff;
+    }
+    [data-bs-theme="dark"] #goalEditorModal .goal-metric-card {
+        background: #272e49;
+        border-color: rgba(176, 189, 230, 0.28);
+    }
+    [data-bs-theme="dark"] #goalEditorModal .goal-metric-editor {
+        border-top-color: rgba(176, 189, 230, 0.22);
+    }
+    [data-bs-theme="dark"] #goalEditorModal .goal-metric-tab {
+        background: #2a3150;
+        border-color: rgba(176, 189, 230, 0.3);
+        color: #d7def7;
+    }
+    [data-bs-theme="dark"] #goalEditorModal .goal-metric-tab.active {
+        background: rgba(95, 109, 238, .18);
+        border-color: rgba(127, 143, 245, .55);
+        color: #bfc9ff;
+    }
+    [data-bs-theme="dark"] #goalEditorModal .goal-metric-band {
+        background: #2a3150;
+        border-color: rgba(176, 189, 230, 0.26);
+    }
+    [data-bs-theme="dark"] #goalEditorModal .goal-metric-meta-chip {
+        background: rgba(176, 189, 230, .16);
+        color: #c9d5f5;
+    }
+    [data-bs-theme="dark"] #goalEditorModal .metric-year-table th {
+        background: #202845;
+        color: #e8efff;
+    }
+    [data-bs-theme="dark"] #goalEditorModal .metric-year-table td {
+        background: #27304f;
+        border-color: rgba(176, 189, 230, 0.26);
+    }
+    [data-bs-theme="dark"] #goalEditorModal .metric-year-table thead th:first-child,
+    [data-bs-theme="dark"] #goalEditorModal .metric-year-table tbody td:first-child { background: #232c49; }
+    [data-bs-theme="dark"] #goalEditorModal .metric-year-table .metric-year[readonly],
+    [data-bs-theme="dark"] #goalEditorModal .metric-year-table .budget-year[readonly] {
+        background: #1f2742;
+        border-color: rgba(176, 189, 230, .34);
+        color: #e6edff;
+    }
+    [data-bs-theme="dark"] #goalEditorModal #goal-allowed-horizon-summary {
+        background: rgba(109, 145, 250, .12);
+        border-color: rgba(143, 167, 247, .35);
+        color: #dbe6ff;
+    }
+    [data-bs-theme="dark"] #goalEditorModal .metric-year-rows:empty::before,
+    [data-bs-theme="dark"] #goalEditorModal #goal-budget-year-rows:empty::before {
+        color: #9eabcf;
+    }
+    @@media (max-width: 1199px) {
+        #goalEditorModal .goal-metric-summary { grid-template-columns: 1fr; }
+        #goalEditorModal .goal-metric-actions { justify-content: flex-start; }
+    }
+    @@media (max-width: 991px) {
+        #goalEditorModal .goal-source-controls { grid-template-columns: 1fr; }
+    }
+</style>
 <div class="modal fade es-modal" id="goalEditorModal" tabindex="-1" aria-hidden="true" data-bs-keyboard="true">
-    <div class="modal-dialog modal-dialog-scrollable">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable goal-modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
                 <div>
@@ -70,128 +400,223 @@
                     ViewData["Id"] = "goal-form-error";
                 }
                 @await Html.PartialAsync("Components/Forms/_ValidationSummary")
-
-                @{
-                    ViewData["Title"] = "Goal Basics";
-                    ViewData["Subtitle"] = "Core identity and ownership of the governed goal.";
-                }
-                @await Html.PartialAsync("Components/Forms/_SectionHeader")
-                <div class="row g-2 es-form-grid">
-                    <div class="col-12 col-md-6">
-                        <label for="goal-id" class="form-label">Goal ID</label>
-                        <input id="goal-id" class="form-control" readonly autocomplete="off" />
-                        <div class="es-field-help">System-assigned on create (preview shown). Immutable after creation.</div>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label for="goal-name" class="form-label es-required">Goal</label>
-                        <input id="goal-name" class="form-control" required />
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label for="goal-category" class="form-label es-required">Category</label>
-                        <select id="goal-category" class="form-select" required><option value="">Select category</option></select>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label for="goal-owner" class="form-label es-required">Owner</label>
-                        <input id="goal-owner" class="form-control" list="goal-owner-list" required />
-                        <datalist id="goal-owner-list"></datalist>
-                        <div class="es-field-help">Use owner display name, not an internal identifier.</div>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label for="goal-status" class="form-label">Status</label>
-                        <select id="goal-status" class="form-select"><option value="">Select status</option></select>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label for="goal-priority" class="form-label">Priority</label>
-                        <select id="goal-priority" class="form-select"><option value="">Select priority</option></select>
-                    </div>
-                    <div class="col-12">
-                        <label for="goal-statement" class="form-label es-required">Goal Statement</label>
-                        <textarea id="goal-statement" class="form-control" rows="3" required></textarea>
-                    </div>
-                </div>
-
-                @{
-                    ViewData["Title"] = "Planning & Scope";
-                    ViewData["Subtitle"] = "Define horizon boundaries and scope context.";
-                }
-                @await Html.PartialAsync("Components/Forms/_SectionHeader")
-                <div class="row g-2 mb-3 es-form-grid">
-                    <div class="col-12 col-md-6">
-                        <label for="goal-planning-start-year" class="form-label">Start Year</label>
-                        <input id="goal-planning-start-year" type="number" class="form-control" placeholder="2027" min="1900" max="2100" step="1" inputmode="numeric" />
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label for="goal-planning-end-year" class="form-label">End Year</label>
-                        <input id="goal-planning-end-year" type="number" class="form-control" placeholder="2031" min="1900" max="2100" step="1" inputmode="numeric" />
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label for="goal-entity-scope" class="form-label">Related Entity Scope</label>
-                        <input id="goal-entity-scope" class="form-control" placeholder="Enterprise, Region, BU..." />
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label for="goal-change-log-ref" class="form-label">Change Log Ref</label>
-                        <input id="goal-change-log-ref" class="form-control" />
-                    </div>
-                </div>
-
-                @{
-                    ViewData["Title"] = "Company Scope";
-                    ViewData["Subtitle"] = "Use company scope to define where this goal applies.";
-                }
-                @await Html.PartialAsync("Components/Forms/_SectionHeader")
-                <div class="row g-2 mb-3 es-form-grid">
-                    <div class="col-12 col-md-4">
-                        <label for="goal-scope-mode" class="form-label">Scope Mode</label>
-                        <select id="goal-scope-mode" class="form-select"><option value="">Select scope mode</option></select>
-                    </div>
-                    <div class="col-12 col-md-4">
-                        <label for="goal-primary-company" class="form-label">Primary Company</label>
-                        <input id="goal-primary-company" class="form-control" list="goal-company-list" />
-                    </div>
-                    <div class="col-12 col-md-4">
-                        <label for="goal-applicable-companies" class="form-label">Applicable Companies</label>
-                        <input id="goal-applicable-companies" class="form-control" placeholder="Comma-separated company IDs" />
-                        <div class="es-field-help">For multi-company scope, enter one or more company IDs.</div>
-                    </div>
-                </div>
-
-                <div class="card mb-3">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <strong>Metrics</strong>
-                        <button id="goal-add-metric" type="button" class="btn btn-sm btn-outline-secondary">Add Metric</button>
-                    </div>
-                    <div class="card-body">
-                        <div class="es-field-help mb-2">Workbook-aligned row: Goal Metric, Goal Metric Type, Baseline Value, Target Value, Unit of Measure, Aggregation Method.</div>
-                        <div class="es-compact-table es-goal-metric-table">
-                            <div class="es-compact-table-header">
-                                <div>Goal Metric</div>
-                                <div>Goal Metric Type</div>
-                                <div>Baseline Value</div>
-                                <div>Target Value</div>
-                                <div>Unit of Measure</div>
-                                <div>Aggregation Method</div>
-                                <div></div>
+                <div id="goal-creation-mode" class="goal-source-panel">
+                    <div class="goal-source-controls">
+                        <div class="goal-source-control">
+                            <label class="form-label small mb-1">Creation mode</label>
+                            <select id="goal-creation-mode-select" class="form-select form-select-sm">
+                                <option value="Blank">Blank</option>
+                                <option value="Template">From Goal Template</option>
+                            </select>
+                        </div>
+                        <div class="goal-source-control">
+                            <button type="button" id="goal-browse-source" class="btn btn-sm btn-outline-primary w-100">Browse catalog…</button>
+                        </div>
+                        <div class="goal-source-control">
+                            <div class="d-grid gap-2">
+                                <button type="button" id="goal-clear-source" class="btn btn-sm btn-outline-secondary">Clear selected source</button>
                             </div>
-                            <div id="goal-metrics-editor"></div>
                         </div>
                     </div>
+                    <div id="goal-source-summary" class="goal-source-summary-card is-empty">
+                        <div class="goal-source-summary-name">No source selected</div>
+                    </div>
                 </div>
 
-                @{
-                    ViewData["Title"] = "Governance";
-                    ViewData["Subtitle"] = "References for decision and evidence traceability.";
-                }
-                @await Html.PartialAsync("Components/Forms/_SectionHeader")
-                @{
-                    ViewData["Prefix"] = "goal";
-                    ViewData["IncludeVersion"] = "true";
-                    ViewData["DecisionLabel"] = "Decision Reference";
-                    ViewData["EvidenceLabel"] = "Evidence Link";
-                }
-                <div class="es-form-grid">
-                    @await Html.PartialAsync("Components/Forms/_GovernanceFields")
-                </div>
-                <datalist id="goal-company-list"></datalist>
+                <details id="goal-sec-identity" class="es-goal-section" open>
+                    <summary>1. Strategic Identity *</summary>
+                    <div class="row g-2 mt-1">
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label for="goal-id" class="form-label">Goal ID</label>
+                            <input id="goal-id" class="form-control" readonly autocomplete="off" placeholder="Assigned on save" />
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label for="goal-name" class="form-label es-required">Goal Title</label>
+                            <input id="goal-name" class="form-control" maxlength="200" required />
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label for="goal-category" class="form-label es-required">Category</label>
+                            <select id="goal-category" class="form-select" required><option value="">Select...</option></select>
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label for="goal-owner" class="form-label es-required">Owner</label>
+                            <select id="goal-owner" class="form-select" required><option value="">Type to search owner...</option></select>
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label for="goal-status" class="form-label es-required">Status</label>
+                            <select id="goal-status" class="form-select" required><option value="">Select...</option></select>
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label for="goal-priority" class="form-label es-required">Priority</label>
+                            <select id="goal-priority" class="form-select" required><option value="">Select...</option></select>
+                        </div>
+                        <div class="col-12 form-control-validation">
+                            <label for="goal-statement" class="form-label es-required">Goal Statement</label>
+                            <textarea id="goal-statement" class="form-control" rows="3" maxlength="4000" required></textarea>
+                            <div class="form-text">Describe the enterprise strategic outcome and intended long-term value trajectory.</div>
+                        </div>
+                    </div>
+                </details>
+
+                <details id="goal-sec-planning" class="es-goal-section" open>
+                    <summary>2. Planning &amp; Horizon *</summary>
+                    <div class="row g-2 mt-1">
+                        <div class="col-12 form-control-validation">
+                            <label for="goal-strategy-period" class="form-label es-required">Strategy Period</label>
+                            <select id="goal-strategy-period" class="form-select" data-placeholder="Select active strategy period" required>
+                                <option value="">Select active strategy period...</option>
+                            </select>
+                            <div id="goal-strategy-period-helper" class="form-text">Select a Strategy Period to set Goal planning years.</div>
+                        </div>
+                        <div class="col-12">
+                            <div id="goal-allowed-horizon-summary" class="small text-muted">Allowed horizon: ---. You may narrow, but not extend.</div>
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label for="goal-planning-start-year" class="form-label es-required">Start Year</label>
+                            <input id="goal-planning-start-year" type="number" class="form-control" placeholder="2027" min="1900" max="2100" step="1" inputmode="numeric" required />
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label for="goal-planning-end-year" class="form-label es-required">End Year</label>
+                            <input id="goal-planning-end-year" type="number" class="form-control" placeholder="2031" min="1900" max="2100" step="1" inputmode="numeric" required />
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label for="goal-entity-scope" class="form-label">Related Entity Scope</label>
+                            <input id="goal-entity-scope" class="form-control" maxlength="500" />
+                        </div>
+                    </div>
+                </details>
+
+                <details id="goal-sec-company" class="es-goal-section" open>
+                    <summary>3. Company Applicability (Metadata Only) *</summary>
+                    <p class="small text-muted mb-2">Goal carries broad applicability metadata only. Company commitment targets are governed at Objective level.</p>
+                    <div class="row g-2 mt-1">
+                        <div class="col-12 col-md-3 form-control-validation">
+                            <label for="goal-scope-mode" class="form-label es-required">Applicability Mode</label>
+                            <select id="goal-scope-mode" class="form-select" required><option value="">Select...</option></select>
+                            <div id="goal-company-mode-hint" class="form-text">Enterprise or selected-company applicability only.</div>
+                        </div>
+                        <div class="col-12 col-md-3 form-control-validation d-none">
+                            <label for="goal-primary-company" class="form-label">Primary Company</label>
+                            <select id="goal-primary-company" class="form-select" data-placeholder="Search primary company..."><option value="">Select company...</option></select>
+                            <div id="goal-primary-company-hint" class="form-text">Legacy metadata field (not a commitment controller).</div>
+                        </div>
+                        <div class="col-12 col-md-3 form-control-validation">
+                            <label for="goal-applies-to-all-companies" class="form-label">Applies to all companies?</label>
+                            <div class="form-check mt-2">
+                                <input id="goal-applies-to-all-companies" class="form-check-input" type="checkbox" />
+                                <label class="form-check-label" for="goal-applies-to-all-companies">Enterprise-wide applicability</label>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-3 form-control-validation">
+                            <label for="goal-applicable-companies" class="form-label">Applicable Companies</label>
+                            <select id="goal-applicable-companies" class="form-select" data-placeholder="Search and select applicable companies..." multiple></select>
+                            <div id="goal-applicable-companies-hint" class="form-text">Select one or more companies for scope.</div>
+                        </div>
+                        <div class="col-12 form-control-validation">
+                            <label for="goal-related-entity-scope-summary" class="form-label">Related Entity Scope Summary</label>
+                            <input id="goal-related-entity-scope-summary" class="form-control" maxlength="500" />
+                        </div>
+                    </div>
+                </details>
+
+                <details id="goal-sec-metrics" class="es-goal-section" open>
+                    <summary>4. Strategic KPI &amp; Yearly Targets *</summary>
+                    <input type="hidden" id="goal-metrics-anchor" />
+                    <div class="d-flex justify-content-end mb-2">
+                        <button id="goal-add-metric" type="button" class="btn btn-sm btn-outline-secondary">Add Metric</button>
+                    </div>
+                    <div class="small text-muted mb-2">Define strategic KPI structure and yearly trajectory. Company commitments cascade at Objective level.</div>
+                    <div id="goal-metrics-editor"></div>
+                </details>
+
+                <details id="goal-sec-budget" class="es-goal-section" open>
+                    <summary>5. Strategic Budget Envelope *</summary>
+                    <p class="small text-muted">Top-down yearly envelope and guardrails. Lower levels reconcile within this lineage.</p>
+                    <input type="hidden" id="goal-yearly-budget-anchor" />
+                    <div class="goal-budget-tools">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <label for="goal-budget-helper-column" class="form-label small text-muted mb-0">Quick-fill column</label>
+                            <select id="goal-budget-helper-column" class="form-select form-select-sm">
+                                <option value="revenueTarget">Revenue Target</option>
+                                <option value="ebitdaTarget">EBITDA Target</option>
+                                <option value="capexEnvelope">Capex Envelope</option>
+                                <option value="opexEnvelope">Opex Envelope</option>
+                                <option value="savingsTarget">Savings Target</option>
+                                <option value="fundingPoolEnvelope">Funding Pool</option>
+                            </select>
+                        </div>
+                        <div class="goal-budget-actions">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="goal-budget-fill-column">Fill flat</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="goal-budget-interpolate">Interpolate</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="goal-budget-copy-down">Copy down</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="goal-budget-clear-column">Clear</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive goal-budget-wrap">
+                        <table class="table table-sm table-bordered metric-year-table goal-budget-year-table mb-0" id="goal-budget-year-table">
+                            <thead>
+                                <tr>
+                                    <th>Year</th>
+                                    <th>Revenue Target</th>
+                                    <th>EBITDA Target</th>
+                                    <th>Capex Envelope</th>
+                                    <th>Opex Envelope</th>
+                                    <th>Savings Target</th>
+                                    <th>Funding Pool</th>
+                                    <th>Commentary</th>
+                                </tr>
+                            </thead>
+                            <tbody id="goal-budget-year-rows"></tbody>
+                        </table>
+                    </div>
+                </details>
+
+                <details id="goal-sec-template-options" class="es-goal-section">
+                    <summary>6. Template Options</summary>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="goal-save-as-template" />
+                        <label class="form-check-label" for="goal-save-as-template">Save as Template</label>
+                    </div>
+                    <div id="goal-template-save-fields" class="row g-2 d-none goal-template-save-fields">
+                        <div class="col-12 col-md-6">
+                            <label for="goal-template-save-name" class="form-label">Template Name</label>
+                            <input id="goal-template-save-name" class="form-control" maxlength="200" />
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="goal-template-save-tags" class="form-label">Category / Tags</label>
+                            <input id="goal-template-save-tags" class="form-control" maxlength="200" />
+                        </div>
+                        <div class="col-12">
+                            <label for="goal-template-save-desc" class="form-label">Template Description</label>
+                            <textarea id="goal-template-save-desc" class="form-control" rows="2" maxlength="2000"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="goal-template-publish-ready" />
+                                <label class="form-check-label" for="goal-template-publish-ready">Publish ready (library visibility)</label>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
+                <details id="goal-sec-governance" class="es-goal-section">
+                    <summary>7. Governance &amp; Traceability</summary>
+                    <div class="row g-2 mt-1">
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label for="goal-change-log-ref" class="form-label">Change Log Ref</label>
+                            <input id="goal-change-log-ref" class="form-control" maxlength="100" />
+                        </div>
+                    </div>
+                    @{
+                        ViewData["Prefix"] = "goal";
+                        ViewData["IncludeVersion"] = "true";
+                        ViewData["DecisionLabel"] = "Decision Reference";
+                        ViewData["EvidenceLabel"] = "Evidence Link";
+                    }
+                    <div class="es-form-grid mt-2">
+                        @await Html.PartialAsync("Components/Forms/_GovernanceFields")
+                    </div>
+                </details>
                 <datalist id="goal-filter-company-list"></datalist>
             </div>
             @{
@@ -199,6 +624,26 @@
                 ViewData["SaveLabel"] = "Create Goal";
             }
             @await Html.PartialAsync("Components/Forms/_StickyModalFooter")
+        </div>
+    </div>
+</div>
+
+<div class="modal fade es-modal" id="goalSourcePickerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Choose source</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input id="goal-source-picker-search" class="form-control form-control-sm mb-2" placeholder="Search…" />
+                <div class="table-responsive" style="max-height: 360px;">
+                    <table class="table table-sm">
+                        <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Status</th><th></th></tr></thead>
+                        <tbody id="goal-source-picker-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
 </div>

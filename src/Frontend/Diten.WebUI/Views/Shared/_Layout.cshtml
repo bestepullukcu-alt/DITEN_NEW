@@ -23,6 +23,21 @@
   data-assets-path="/assets/" data-template="vertical-menu-template" data-bs-theme="light">
 
 <head>
+  <script>
+    (function () {
+      try {
+        var storageKey = "templateCustomizer-vertical-menu-template--Theme";
+        var storedTheme = window.localStorage.getItem(storageKey);
+        if (!storedTheme) return;
+        var resolved = storedTheme === "system"
+          ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+          : storedTheme;
+        if (resolved === "dark" || resolved === "light") {
+          document.documentElement.setAttribute("data-bs-theme", resolved);
+        }
+      } catch (_) { }
+    })();
+  </script>
   <meta charset="utf-8" />
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
@@ -117,6 +132,22 @@
         document.documentElement.setAttribute('data-bs-theme', theme);
       }
     };
+
+    // Make theme persistence reliable across reloads.
+    if (window.Helpers) {
+      window.Helpers.getStoredTheme = function (themeName) {
+        var template = themeName || window.templateName || "vertical-menu-template";
+        try {
+          var persisted = window.localStorage.getItem("templateCustomizer-" + template + "--Theme");
+          if (persisted) return persisted;
+        } catch (_) { }
+        if (window.templateCustomizer) {
+          return window.templateCustomizer._getSetting("Theme")
+            || (window.templateCustomizer.settings?.defaultTheme || "light");
+        }
+        return document.documentElement.getAttribute("data-bs-theme") || "light";
+      };
+    }
 
   </script>
   <!--! Template customizer & Theme config files MUST be included after core stylesheets and helpers.js in the <head> section -->
@@ -720,6 +751,7 @@
   <script src="~/assets/js/forms-typeahead.js"></script>
   <script src="~/assets/vendor/libs/bloodhound/bloodhound.js"></script>
   <script src="~/assets/vendor/libs/flatpickr/flatpickr.js"></script>
+  <script src="~/assets/js/pages/enterprise-strategy/esbp-horizon-dates.js" asp-append-version="true"></script>
   <script src="~/assets/vendor/libs/bootstrap-daterangepicker/bootstrap-daterangepicker.js"></script>
   <script src="~/assets/vendor/libs/jquery-timepicker/jquery-timepicker.js"></script>
   <script src="~/assets/vendor/libs/pickr/pickr.js"></script>
@@ -731,6 +763,25 @@
   <script src="~/assets/vendor/libs/notiflix/notiflix.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+  <script>
+    (function () {
+      try {
+        var template = window.templateName || "vertical-menu-template";
+        var key = "templateCustomizer-" + template + "--Theme";
+        var stored = window.localStorage.getItem(key);
+        if (!stored) return;
+        if (window.Helpers) {
+          window.Helpers.getStoredTheme = function () { return stored; };
+          window.Helpers.setTheme(stored);
+        } else {
+          var resolved = stored === "system"
+            ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+            : stored;
+          document.documentElement.setAttribute("data-bs-theme", resolved);
+        }
+      } catch (_) { }
+    })();
+  </script>
   <!-- Main JS -->
 
   <script src="~/assets/js/main.js"></script>

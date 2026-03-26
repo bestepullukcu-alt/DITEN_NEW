@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/Diten.Domain.csproj": {}
+    "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/Diten.Domain.csproj": {}
   },
   "projects": {
-    "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/Diten.Domain.csproj": {
+    "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/Diten.Domain.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/Diten.Domain.csproj",
+        "projectUniqueName": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/Diten.Domain.csproj",
         "projectName": "Diten.Domain",
-        "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/Diten.Domain.csproj",
-        "packagesPath": "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/cf6f2380bd4980bbdf5a7303ffb37292/nuget",
-        "outputPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/obj/",
+        "projectPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/Diten.Domain.csproj",
+        "packagesPath": "/Users/natig/.nuget/packages/",
+        "outputPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "/Users/natig/.nuget/NuGet/NuGet.Config"

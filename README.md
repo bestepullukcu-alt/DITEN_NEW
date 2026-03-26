@@ -2,6 +2,10 @@
 
 .NET 8 tabanlı, Clean Architecture prensiplerine uygun, katmanlı ve tamamen ayrışık (decoupled) bir kurumsal uygulama iskeleti.
 
+## 📄 Dokümantasyon
+
+- **[AI Backend Engineering Standard](docs/AI_BACKEND_ENGINEERING_STANDARD.md)** — .NET backend katmanları, CQRS/MediatR, `Response<T>`, repository ve controller kuralları (Cursor: `.cursor/rules/backend-standard.mdc` ile `src/Backend/**/*.cs` altındaki tüm backend projeleri ve testler için ortak standart; yalnızca WebAPI ile sınırlı değildir).
+
 ## 🏗️ Genel Mimari ve Yapılandırma
 
 Solution yapısı, frontend ve backend'i aynı çatı altında ancak mimari olarak tamamen bağımsız tutacak şekilde kurgulanmıştır. Ortak bir solution içerisinde yer almalarına rağmen projeler arası referanslar mimari sınırlar gözetilerek sınırlandırılmıştır.

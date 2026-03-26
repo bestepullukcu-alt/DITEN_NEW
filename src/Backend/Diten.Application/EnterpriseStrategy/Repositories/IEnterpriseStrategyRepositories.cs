@@ -64,6 +64,25 @@ public interface IPpmProjectCacheRepository
     Task UpsertManyAsync(IReadOnlyList<PpmProjectReadModelAggregate> rows, CancellationToken cancellationToken = default);
 }
 
+public interface IPlanningCycleRepository
+{
+    Task<PlanningCycleAggregate?> GetByIdAsync(string id, CancellationToken cancellationToken = default);
+    Task<PlanningCycleAggregate?> GetByCodeAsync(string code, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PlanningCycleAggregate>> ListAsync(CancellationToken cancellationToken = default);
+    Task AddAsync(PlanningCycleAggregate aggregate, CancellationToken cancellationToken = default);
+    Task UpdateAsync(PlanningCycleAggregate aggregate, CancellationToken cancellationToken = default);
+}
+
+public interface IStrategyPeriodRepository
+{
+    Task<StrategyPeriodAggregate?> GetByIdAsync(string id, CancellationToken cancellationToken = default);
+    Task<StrategyPeriodAggregate?> GetByCodeAsync(string code, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<StrategyPeriodAggregate>> ListAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<StrategyPeriodAggregate>> ListByPlanningCycleIdAsync(string planningCycleId, CancellationToken cancellationToken = default);
+    Task AddAsync(StrategyPeriodAggregate aggregate, CancellationToken cancellationToken = default);
+    Task UpdateAsync(StrategyPeriodAggregate aggregate, CancellationToken cancellationToken = default);
+}
+
 public interface IStrategyLibraryRepository
 {
     Task<TemplateImportBatch?> GetImportBatchAsync(string batchId, CancellationToken cancellationToken = default);

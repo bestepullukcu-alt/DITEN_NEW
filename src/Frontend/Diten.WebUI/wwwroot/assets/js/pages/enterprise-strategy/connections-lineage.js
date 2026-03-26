@@ -11,6 +11,7 @@
     metrics: document.getElementById("lineage-metrics")
   };
   const YEARS = Array.from({ length: 20 }, (_, i) => 2027 + i);
+  const workbook = window.enterpriseWorkbookOptions || {};
 
   const state = {
     goals: [],
@@ -102,7 +103,7 @@
     `;
 
     const plannedYears = YEARS.filter((y) => String(first[String(y)] || "").trim() !== "");
-    const companySummary = `${first.companyScopeMode || "Derived"}${first.companyId ? ` (${first.companyId})` : ""}`;
+    const companySummary = `${first.companyScopeMode || "Derived"}${first.companyId ? ` (${workbook.companyDisplayName?.(first.companyId) || first.companyId})` : ""}`;
     hosts.metrics.innerHTML = `
       <div class="small text-muted">Baseline: ${escapeHtml(first.baselineYear || "-")} / ${escapeHtml(first.baselineValue || "-")}</div>
       <div class="small text-muted">Target: ${escapeHtml(first.targetYear || "-")} / ${escapeHtml(first.targetValue || "-")}</div>

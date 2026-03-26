@@ -7,6 +7,7 @@
     apply: document.getElementById("consolidation-apply"),
     table: document.getElementById("consolidation-table")
   };
+  const workbook = window.enterpriseWorkbookOptions || {};
 
   function toNumber(v) { return Number(v || 0); }
 
@@ -23,7 +24,7 @@
       return `<tr>
         <td>${row.goalName || row.goalId}</td>
         <td>${row.objectiveName || row.objectiveId}</td>
-        <td>${row.companyId || "-"}</td>
+        <td>${workbook.companyDisplayName?.(row.companyId) || row.companyId || "-"}</td>
         <td class="text-end">${(toNumber(row.contributionTotal) * 100).toFixed(1)}%</td>
         <td class="text-end">${toNumber(row.currentValue).toFixed(2)}</td>
         <td class="text-end">${toNumber(row.targetValue).toFixed(2)}</td>

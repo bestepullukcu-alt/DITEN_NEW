@@ -2,6 +2,8 @@
   "use strict";
 
   const workbook = window.enterpriseWorkbookOptions || {};
+  const resolveUserId = (value) => workbook.userId?.(value) || String(value || "").trim();
+  const resolveUserName = (value) => workbook.userDisplayName?.(value) || String(value || "").trim();
   const tableBody = document.getElementById("kpi-ownership-table");
   const filters = {
     owner: document.getElementById("kpi-ownership-owner"),
@@ -28,7 +30,7 @@
 
     const categoryByKpiId = new Map(kpiRows.map((x) => [x.id, x.category]));
     return ownershipRows.filter((row) => {
-      if (owner && row.owner !== owner) return false;
+      if (owner && resolveUserId(row.owner) !== owner) return false;
       if (missing === "yes" && String(row.owner || "").trim()) return false;
       if (missing === "no" && !String(row.owner || "").trim()) return false;
       if (status && row.status !== status) return false;
@@ -42,7 +44,7 @@
     document.getElementById("own-kpi-total").textContent = String(rows.length);
     document.getElementById("own-kpi-missing").textContent = String(rows.filter((x) => !String(x.owner || "").trim()).length);
     const duplicates = rows.reduce((acc, row) => {
-      const key = `${row.owner || ""}::${row.companyScope || ""}`;
+      const key = `${resolveUserId(row.owner) || ""}::${row.companyScope || ""}`;
       acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {});
@@ -58,8 +60,8 @@
       ]) || "";
       return `<tr>
         <td>${row.kpiName || row.kpiId}</td>
-        <td>${row.owner || "-"}</td>
-        <td>${row.backupOwner || "-"}</td>
+        <td>${resolveUserName(row.owner) || "-"}</td>
+        <td>${resolveUserName(row.backupOwner) || "-"}</td>
         <td>${row.reportingFrequency || "-"}</td>
         <td>${row.aggregationMethod || "-"}</td>
         <td>${row.companyScope || "-"}</td>
@@ -72,16 +74,17 @@
   }
 
   async function load() {
+    await workbook.ensureUsersLoaded?.();
     const [ownership, catalog] = await Promise.all([
       window.strategyKpisApi.ownership(),
       window.strategyKpisApi.list()
     ]);
     ownershipRows = Array.isArray(ownership) ? ownership : (ownership?.items || []);
     kpiRows = Array.isArray(catalog?.items) ? catalog.items : [];
-    workbook.fillSelect?.(filters.owner, unique(ownershipRows.map((x) => x.owner)), { placeholder: "Owner" });
+    workbook.fillSelect?.(filters.owner, workbook.userOptions?.() || [], { placeholder: "Owner" });
     workbook.fillSelect?.(filters.category, unique(kpiRows.map((x) => x.category)), { placeholder: "KPI Category" });
     workbook.fillSelect?.(filters.status, unique(ownershipRows.map((x) => x.status)), { placeholder: "Status" });
-    workbook.fillSelect?.(filters.company, unique((workbook.companies || []).map((x) => x.companyId)), { placeholder: "Company" });
+    workbook.fillSelect?.(filters.company, workbook.companyOptions?.() || [], { placeholder: "Company" });
     render(applyFilters());
   }
 

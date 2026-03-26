@@ -33,3 +33,21 @@ C:/Users/user/Desktop/DITEN_NEW/src/Backend/Diten.Persistence/obj/Debug/net8.0/r
 /Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Persistence/obj/Debug/net8.0/refint/Diten.Persistence.dll
 /Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Persistence/obj/Debug/net8.0/Diten.Persistence.pdb
 /Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Persistence/obj/Debug/net8.0/ref/Diten.Persistence.dll
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/bin/Debug/net8.0/Diten.Persistence.deps.json
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/bin/Debug/net8.0/Diten.Persistence.dll
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/bin/Debug/net8.0/Diten.Persistence.pdb
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/bin/Debug/net8.0/Diten.Application.dll
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/bin/Debug/net8.0/Diten.Domain.dll
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/bin/Debug/net8.0/Diten.Application.pdb
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/bin/Debug/net8.0/Diten.Domain.pdb
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/obj/Debug/net8.0/Diten.Persistence.csproj.AssemblyReference.cache
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/obj/Debug/net8.0/Diten.Persistence.GeneratedMSBuildEditorConfig.editorconfig
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/obj/Debug/net8.0/Diten.Persistence.AssemblyInfoInputs.cache
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/obj/Debug/net8.0/Diten.Persistence.AssemblyInfo.cs
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/obj/Debug/net8.0/Diten.Persistence.csproj.CoreCompileInputs.cache
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/obj/Debug/net8.0/Diten.Persistence.sourcelink.json
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/obj/Debug/net8.0/Diten.Pe.3F096B36.Up2Date
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/obj/Debug/net8.0/Diten.Persistence.dll
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/obj/Debug/net8.0/refint/Diten.Persistence.dll
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/obj/Debug/net8.0/Diten.Persistence.pdb
+/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/obj/Debug/net8.0/ref/Diten.Persistence.dll

@@ -3,6 +3,7 @@
 
   const workbook = window.enterpriseWorkbookOptions || {};
   const utils = window.enterpriseModalFormUtils;
+  const resolveUserId = (value) => workbook.userId?.(value) || String(value || "").trim();
   const idFromRoute = String(document.getElementById("kpi-editor-id")?.value || "").trim();
   const form = document.getElementById("kpi-editor-form");
   const errorEl = document.getElementById("kpi-editor-error");
@@ -33,6 +34,33 @@
 
   const isEdit = !!idFromRoute;
 
+  function kpiFieldLabel(el) {
+    if (!el?.id) return "Field";
+    const label = form?.querySelector(`label[for="${el.id}"]`);
+    return String(label?.textContent || el.id).replace(/\*/g, "").trim();
+  }
+
+  function showSummary(errors, fieldMap) {
+    const links = [];
+    if (fieldMap instanceof Map) {
+      fieldMap.forEach((_, el) => {
+        if (!el?.id) return;
+        links.push(`<button type="button" class="kpi-error-jump btn btn-sm btn-outline-danger" data-field-id="${el.id}">${kpiFieldLabel(el)}</button>`);
+      });
+    }
+    const list = (errors || []).filter(Boolean);
+    errorEl.classList.remove("d-none");
+    errorEl.innerHTML = `<strong>Please fix the following:</strong><ul class="mb-0">${list.map((e) => `<li>${e}</li>`).join("")}</ul>${links.length ? `<div class="mt-2"><span class="small me-2">Go to:</span>${links.join("")}</div>` : ""}`;
+    errorEl.querySelectorAll(".kpi-error-jump").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = document.getElementById(btn.dataset.fieldId || "");
+        if (!target) return;
+        target.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        target.focus?.();
+      });
+    });
+  }
+
   function readPayload() {
     return {
       id: String(fields.id.value || "").trim(),
@@ -40,8 +68,8 @@
       category: String(fields.category.value || "").trim(),
       type: String(fields.type.value || "").trim(),
       description: String(fields.description.value || "").trim(),
-      owner: String(fields.owner.value || "").trim(),
-      backupOwner: String(fields.backupOwner.value || "").trim() || null,
+      owner: resolveUserId(fields.owner.value || ""),
+      backupOwner: resolveUserId(fields.backupOwner.value || "") || null,
       unitOfMeasure: String(fields.unit.value || "").trim(),
       aggregationMethod: String(fields.agg.value || "").trim(),
       thresholdModel: String(fields.threshold.value || "").trim(),
@@ -61,6 +89,7 @@
 
   function validate(payload) {
     const errors = [];
+    const fieldMap = new Map();
     const required = [
       [fields.id, payload.id, "KPI ID is required."],
       [fields.name, payload.name, "KPI Name is required."],
@@ -73,16 +102,21 @@
     ];
     required.forEach(([el, value, message]) => {
       if (String(value || "").trim()) utils?.clearFieldError?.(el);
-      else { utils?.setFieldError?.(el, message); errors.push(message); }
+      else {
+        utils?.setFieldError?.(el, message);
+        errors.push(message);
+        fieldMap.set(el, message);
+      }
     });
     if (payload.scopeMode === "SingleCompany" && !payload.companyId) {
       const msg = "Company is required for SingleCompany scope.";
       utils?.setFieldError?.(fields.company, msg);
       errors.push(msg);
+      fieldMap.set(fields.company, msg);
     } else {
       utils?.clearFieldError?.(fields.company);
     }
-    return errors;
+    return { errors, fieldMap };
   }
 
   function setForm(data) {
@@ -98,8 +132,8 @@
     fields.threshold.value = data.thresholdModel || "";
     fields.baseline.value = data.baselineValue ?? "";
     fields.target.value = data.targetValue ?? "";
-    fields.owner.value = data.owner || "";
-    fields.backupOwner.value = data.backupOwner || "";
+    fields.owner.value = resolveUserId(data.owner || "");
+    fields.backupOwner.value = resolveUserId(data.backupOwner || "");
     fields.source.value = data.sourceType || "Derived";
     fields.scope.value = data.scopeMode || "Enterprise";
     fields.company.value = data.companyId || "";
@@ -126,9 +160,10 @@
     event?.preventDefault();
     utils?.showValidationSummary?.(errorEl, []);
     const payload = readPayload();
-    const errors = validate(payload);
+    const result = validate(payload);
+    const errors = result.errors || [];
     if (errors.length) {
-      utils?.showValidationSummary?.(errorEl, ["Some required fields are missing or invalid.", ...errors.slice(0, 6)]);
+      showSummary(["Some required fields are missing or invalid.", ...errors.slice(0, 8)], result.fieldMap);
       utils?.focusFirstInvalid?.(form);
       return;
     }
@@ -143,7 +178,7 @@
       utils?.applyBackendFieldErrors?.(err, {
         id: fields.id, name: fields.name, category: fields.category, type: fields.type, owner: fields.owner
       });
-      utils?.showValidationSummary?.(errorEl, list);
+      showSummary(list, new Map([[fields.id, true], [fields.name, true], [fields.category, true], [fields.type, true], [fields.owner, true]]));
       utils?.focusFirstInvalid?.(form);
     } finally {
       utils?.setSubmitting?.(saveBtn, false, "Save KPI");
@@ -155,13 +190,17 @@
     workbook.fillSelect?.(fields.type, ["Leading", "Lagging", "Diagnostic", "Predictive"], { placeholder: "Select type" });
     workbook.fillSelect?.(fields.unit, workbook.unitOfMeasure || [], { placeholder: "Select unit" });
     workbook.fillSelect?.(fields.agg, workbook.connectionAggregation || [], { placeholder: "Select method" });
-    workbook.fillDatalist?.(document.getElementById("editor-kpi-owner-list"), workbook.owners || []);
-    workbook.fillDatalist?.(document.getElementById("editor-kpi-company-list"), (workbook.companies || []).map((x) => x.companyId));
+    workbook.fillSelect?.(fields.owner, workbook.userOptions?.() || [], { placeholder: "Select owner" });
+    workbook.fillSelect?.(fields.backupOwner, workbook.userOptions?.() || [], { placeholder: "Select backup owner" });
+    workbook.fillDatalist?.(document.getElementById("editor-kpi-company-list"), workbook.companyOptions?.() || []);
   }
 
-  hydrateOptions();
   form?.addEventListener("submit", save);
-  load().catch((err) => {
+  (async function init() {
+    await workbook.ensureUsersLoaded?.();
+    hydrateOptions();
+    await load();
+  })().catch((err) => {
     const msg = window.enterpriseStrategyUi?.getErrorMessage?.(err, "Unable to load KPI.") || "Unable to load KPI.";
     utils?.showValidationSummary?.(errorEl, [msg]);
   });

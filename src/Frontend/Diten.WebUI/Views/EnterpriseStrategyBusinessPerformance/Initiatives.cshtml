@@ -3,31 +3,22 @@
     ViewData["Title"] = "Initiatives";
 }
 @await Html.PartialAsync("Components/_SubdomainShell", Model)
-<div class="alert alert-info">Initiative lifecycle is owned in PPM. This page is the strategy entry, sync, and alignment view.</div>
 
-<div class="card mb-3">
-    <div class="card-body d-flex flex-wrap gap-2 align-items-center">
-        <input id="initiative-search" class="form-control form-control-sm w-auto" placeholder="Search initiatives" />
-        <select id="initiative-filter-owner" class="form-select form-select-sm w-auto"><option value="">Owner</option></select>
-        <select id="initiative-filter-status" class="form-select form-select-sm w-auto"><option value="">Status</option></select>
-        <select id="initiative-filter-type" class="form-select form-select-sm w-auto"><option value="">Type</option></select>
-        <select id="initiative-filter-parent-goal" class="form-select form-select-sm w-auto"><option value="">Parent Goal</option></select>
-        <select id="initiative-filter-parent-objective" class="form-select form-select-sm w-auto"><option value="">Parent Objective</option></select>
-        <select id="initiative-filter-wave" class="form-select form-select-sm w-auto"><option value="">Planning Wave / Phase</option></select>
-        <select id="initiative-filter-priority" class="form-select form-select-sm w-auto"><option value="">Priority</option></select>
-        <select id="initiative-filter-complexity" class="form-select form-select-sm w-auto"><option value="">Complexity</option></select>
-        <select id="initiative-filter-maturity" class="form-select form-select-sm w-auto"><option value="">Maturity / Readiness</option></select>
-        <input id="initiative-filter-sponsoring-company" class="form-control form-control-sm w-auto" placeholder="Sponsoring Company" list="initiative-company-list" />
-        <input id="initiative-filter-participating-company" class="form-control form-control-sm w-auto" placeholder="Participating Company" list="initiative-company-list" />
-        <select id="initiative-filter-class" class="form-select form-select-sm w-auto"><option value="">Initiative Class</option></select>
-        <input id="initiative-filter-scope" class="form-control form-control-sm w-auto" placeholder="Entity Scope" />
-        <button id="initiative-apply-filters" class="btn btn-sm btn-outline-secondary">Apply</button>
-        <button id="initiative-columns-btn" class="btn btn-sm btn-outline-secondary">Columns</button>
-        <a class="btn btn-sm btn-primary ms-auto" href="/management-governance/enterprise-strategy-business-performance/library/instantiate?sourceType=Initiative">Create from Library</a>
-        <button id="initiative-create-ppm" class="btn btn-sm btn-outline-primary">Create Blank</button>
-        <button id="initiative-link-existing" class="btn btn-sm btn-outline-primary">Link Existing Initiative</button>
-        <div class="dropdown">
-            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Data Actions</button>
+<div class="card mb-3 esbp-toolbar-card">
+    <div class="card-body">
+        <div class="esbp-toolbar esbp-toolbar-shell">
+            <div class="esbp-toolbar-main">
+                <input id="initiative-search" class="form-control esbp-toolbar-search" placeholder="Search initiatives" />
+                <div class="esbp-filter-trigger-group">
+                    <button id="initiative-open-filters" class="btn btn-outline-secondary" type="button">Filter</button>
+                    <button id="initiative-columns-btn" class="btn btn-outline-secondary" type="button">Columns</button>
+                </div>
+            </div>
+            <div class="esbp-toolbar-actions">
+                <button id="initiative-create-ppm" class="btn btn-primary esbp-create-btn">Create</button>
+                <button id="initiative-link-existing" class="btn btn-outline-primary">Link Existing Initiative</button>
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Data Actions</button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3">
                 <li><button type="button" class="dropdown-item" id="initiative-sync">Sync from PPM</button></li>
                 <li><button type="button" class="dropdown-item" id="initiative-data-import-page">Import current page dataset</button></li>
@@ -38,12 +29,96 @@
                 <li><button type="button" class="dropdown-item" id="initiative-export-workbook">Export all sheets</button></li>
             </ul>
         </div>
+            </div>
+        </div>
+        <div id="initiative-active-filters"></div>
         <input id="initiative-import-file" type="file" accept=".csv,.xlsx" class="d-none" />
         <input id="initiative-import-workbook-file" type="file" accept=".xlsx" class="d-none" />
     </div>
 </div>
 
-<div class="card">
+<div class="offcanvas offcanvas-end esbp-filter-drawer" tabindex="-1" id="initiativeFilterDrawer" aria-labelledby="initiative-filter-drawer-title">
+    <div class="offcanvas-header">
+        <div>
+            <h5 class="offcanvas-title" id="initiative-filter-drawer-title">Filter Initiatives</h5>
+            <div class="small text-muted">Refine strategy execution initiatives without changing the page action layout.</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="esbp-filter-section">
+            <div class="esbp-filter-section-title">Core Filters</div>
+            <div class="row g-3">
+                <div class="col-12 form-control-validation">
+                    <label class="form-label" for="initiative-filter-owner">Owner</label>
+                    <select id="initiative-filter-owner" class="select2 form-select form-select-lg"><option value="">All owners</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="initiative-filter-status">Status</label>
+                    <select id="initiative-filter-status" class="select2 form-select form-select-lg"><option value="">All statuses</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="initiative-filter-type">Type</label>
+                    <select id="initiative-filter-type" class="select2 form-select form-select-lg"><option value="">All types</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="initiative-filter-parent-goal">Parent Goal</label>
+                    <select id="initiative-filter-parent-goal" class="select2 form-select form-select-lg"><option value="">All parent goals</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="initiative-filter-parent-objective">Parent Objective</label>
+                    <select id="initiative-filter-parent-objective" class="select2 form-select form-select-lg"><option value="">All parent objectives</option></select>
+                </div>
+                <div class="col-12 form-control-validation">
+                    <label class="form-label" for="initiative-filter-wave">Planning Wave / Phase</label>
+                    <select id="initiative-filter-wave" class="select2 form-select form-select-lg"><option value="">All waves / phases</option></select>
+                </div>
+            </div>
+        </div>
+        <div class="esbp-filter-section">
+            <div class="esbp-filter-section-title">Delivery Context</div>
+            <div class="row g-3">
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="initiative-filter-priority">Priority</label>
+                    <select id="initiative-filter-priority" class="select2 form-select form-select-lg"><option value="">All priorities</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="initiative-filter-complexity">Complexity</label>
+                    <select id="initiative-filter-complexity" class="select2 form-select form-select-lg"><option value="">All complexity levels</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="initiative-filter-maturity">Maturity / Readiness</label>
+                    <select id="initiative-filter-maturity" class="select2 form-select form-select-lg"><option value="">All maturity states</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="initiative-filter-class">Initiative Class</label>
+                    <select id="initiative-filter-class" class="select2 form-select form-select-lg"><option value="">All initiative classes</option></select>
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="initiative-filter-sponsoring-company">Sponsoring Company</label>
+                    <input id="initiative-filter-sponsoring-company" class="form-control form-control-lg" placeholder="Sponsoring Company" list="initiative-company-list" />
+                </div>
+                <div class="col-12 col-md-6 form-control-validation">
+                    <label class="form-label" for="initiative-filter-participating-company">Participating Company</label>
+                    <input id="initiative-filter-participating-company" class="form-control form-control-lg" placeholder="Participating Company" list="initiative-company-list" />
+                </div>
+                <div class="col-12 form-control-validation">
+                    <label class="form-label" for="initiative-filter-scope">Entity Scope</label>
+                    <input id="initiative-filter-scope" class="form-control form-control-lg" placeholder="Entity Scope" />
+                </div>
+            </div>
+        </div>
+        <div class="esbp-filter-footer">
+            <div class="esbp-filter-footer-actions">
+                <button id="initiative-clear-filters" type="button" class="btn btn-filter-clear">Clear</button>
+                <button id="initiative-cancel-filters" type="button" class="btn btn-filter-cancel">Cancel</button>
+                <button id="initiative-apply-filters" type="button" class="btn btn-filter-apply">Apply</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card esbp-table-card">
     <div class="table-responsive">
         <table class="table table-sm" id="initiatives-table">
             <thead>
@@ -88,7 +163,7 @@
                     <div class="col-12 col-md-6"><label class="form-label es-required">Parent Objective</label><input id="ppm-parent-objective" class="form-control" list="ppm-objective-list" required /></div>
                     <div class="col-12 col-md-6"><label class="form-label">Parent Goal (derived)</label><input id="ppm-parent-goal" class="form-control" readonly /><div class="es-field-help">Derived from Parent Objective.</div></div>
                     <div class="col-12"><label class="form-label">Initiative Description</label><textarea id="ppm-initiative-description" rows="2" class="form-control"></textarea></div>
-                    <div class="col-12 col-md-6"><label class="form-label es-required">Initiative Owner</label><input id="ppm-initiative-owner" class="form-control" required /></div>
+                    <div class="col-12 col-md-6"><label class="form-label es-required">Initiative Owner</label><select id="ppm-initiative-owner" class="form-select" required><option value="">Select owner</option></select></div>
                     <div class="col-12 col-md-6"><label class="form-label es-required">Initiative Type</label><input id="ppm-initiative-type" class="form-control" required /></div>
                     <div class="col-12 col-md-4"><label class="form-label es-required">Planning Wave / Phase</label><input id="ppm-wave" class="form-control" placeholder="2027-Q1" required /></div>
                     <div class="col-12 col-md-4"><label class="form-label">Priority</label><input id="ppm-priority" class="form-control" /></div>

@@ -11,6 +11,9 @@
   const applyBtn = document.getElementById("decision-apply");
   const createBtn = document.getElementById("decision-create");
   const saveBtn = document.getElementById("decision-save");
+  const workbook = window.enterpriseWorkbookOptions || {};
+  const resolveUserId = (value) => workbook.userId?.(value) || String(value || "").trim();
+  const resolveUserName = (value) => workbook.userDisplayName?.(value) || String(value || "").trim();
 
   const fields = {
     reviewId: document.getElementById("decision-review"),
@@ -41,7 +44,7 @@
       relatedGoalId: String(fields.goal.value || "").trim(),
       relatedObjectiveId: String(fields.objective.value || "").trim(),
       relatedKpiId: String(fields.kpi.value || "").trim(),
-      owner: String(fields.owner.value || "").trim(),
+      owner: resolveUserId(fields.owner.value || ""),
       dueDate: fields.dueDate.value || "",
       status: String(fields.status.value || "Open"),
       evidence: String(fields.evidence.value || "").trim(),
@@ -68,7 +71,7 @@
         <td>${row.relatedGoalId || "-"}</td>
         <td>${row.relatedObjectiveId || "-"}</td>
         <td>${row.relatedKpiId || "-"}</td>
-        <td>${row.owner}</td>
+        <td>${resolveUserName(row.owner) || "-"}</td>
         <td>${row.dueDate ? new Date(row.dueDate).toLocaleDateString() : "-"}</td>
         <td><span class="badge bg-label-${row.isOpen ? "warning" : "success"}">${row.status}</span></td>
         <td class="text-end es-row-actions-col">${actions}</td>
@@ -123,7 +126,11 @@
   createBtn?.addEventListener("click", () => { clearForm(); modal?.show(); });
   saveBtn?.addEventListener("click", save);
 
-  load().catch((err) => {
+  (async function init() {
+    await workbook.ensureUsersLoaded?.();
+    workbook.fillSelect?.(fields.owner, workbook.userOptions?.() || [], { placeholder: "Select owner" });
+    await load();
+  })().catch((err) => {
     const message = window.enterpriseStrategyUi?.getErrorMessage?.(err, "Unable to load decisions & actions.") || "Unable to load decisions & actions.";
     table.innerHTML = `<tr><td colspan="9" class="text-danger">${message}</td></tr>`;
   });

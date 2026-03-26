@@ -3,7 +3,9 @@ using Diten.Application.EnterpriseStrategy.Repositories;
 using Diten.Domain.Aggregates.DemandIdea;
 using Diten.Persistence.Context;
 using Diten.Persistence.Repositories;
+using Diten.Persistence.EnterpriseStrategy;
 using Diten.Application.Repositories;
+using Diten.Application.EnterpriseStrategy.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Diten.Persistence;
@@ -22,7 +24,10 @@ public static class DependencyInjection
         services.AddScoped<IProjectStrategyLinkRepository, ProjectStrategyLinkRepository>();
         services.AddScoped<IPpmInitiativeCacheRepository, PpmInitiativeCacheRepository>();
         services.AddScoped<IPpmProjectCacheRepository, PpmProjectCacheRepository>();
+        services.AddScoped<IPlanningCycleRepository, PlanningCycleRepository>();
+        services.AddScoped<IStrategyPeriodRepository, StrategyPeriodRepository>();
         services.AddScoped<IStrategyLibraryRepository, StrategyLibraryRepository>();
+        services.AddScoped<IGoalTemplateSnapshotWriter, GoalTemplateSnapshotWriter>();
         services.AddScoped<IKpiScorecardRepository, KpiScorecardRepository>();
 
         return services;

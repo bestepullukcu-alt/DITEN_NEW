@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Diten.EnterpriseStrategy.EndToEnd.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0b01fe257b54bdc73ef75825146d121942a4b0ed")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8eb00b275704ad862423c18e2fa9ff49b47c9b77")]
 [assembly: System.Reflection.AssemblyProductAttribute("Diten.EnterpriseStrategy.EndToEnd.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Diten.EnterpriseStrategy.EndToEnd.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -68,6 +68,16 @@ public sealed class EnterpriseStrategyProjectsController : EnterpriseStrategyApi
             CorrelationId = _correlation.CorrelationId
         }, ct), _correlation.CorrelationId);
 
+    [HttpPost("strategy-linked")]
+    [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ProjectLink)]
+    public async Task<ActionResult<ApiResponseEnvelope<ProjectStrategyLinkViewDto>>> CreateStrategyLinked(
+        [FromBody] CreateStrategyLinkedProjectCommand command, CancellationToken ct)
+    {
+        command.Actor = User?.Identity?.Name ?? "anonymous";
+        command.CorrelationId = _correlation.CorrelationId;
+        return HandleResult(await _mediator.Send(command, ct), _correlation.CorrelationId);
+    }
+
     [HttpPost("sync")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ProjectSync)]
     public async Task<ActionResult<ApiResponseEnvelope<SyncResultDto>>> Sync(CancellationToken ct)

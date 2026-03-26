@@ -1,36 +1,53 @@
 @model Diten.WebUI.Models.EnterpriseStrategy.EnterpriseStrategyPageViewModel
 <link rel="stylesheet" href="~/assets/css/enterprise-strategy-forms.css" />
+@{
+    var hasTitle = !string.IsNullOrWhiteSpace(Model.Title);
+    var hasBreadcrumbs = Model.Breadcrumbs.Any(b => !string.IsNullOrWhiteSpace(b));
+    var hasTabs = Model.Tabs.Any();
+    var hasMetricCards = Model.MetricCards.Any();
+    var renderShellCard = hasTitle || hasBreadcrumbs || hasTabs || hasMetricCards;
+}
 
-<div class="card mb-3">
-    <div class="card-body">
-        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
-            <div>
-                <h4 class="mb-1">@Model.Title</h4>
-                <p class="text-muted mb-0">@Model.Subtitle</p>
-                <div class="small text-muted mt-2">@string.Join(" / ", Model.Breadcrumbs)</div>
-            </div>
-            <div class="d-flex gap-2">
-                @foreach (var card in Model.MetricCards)
-                {
-                    <div class="border rounded p-2 bg-label-secondary">
-                        <div class="fw-semibold">@card.Value</div>
-                        <div class="small">@card.Label</div>
-                        <div class="small text-muted">@card.Trend</div>
-                    </div>
-                }
-            </div>
-        </div>
-        <ul class="nav nav-tabs mt-3">
-            @foreach (var tab in Model.Tabs)
+@if (renderShellCard)
+{
+    <div class="card mb-3 esbp-shell-card">
+        <div class="card-body">
+            @if (hasTitle || hasBreadcrumbs)
             {
-                var active = string.Equals(tab.Key, Model.ActiveTab, StringComparison.OrdinalIgnoreCase);
-                <li class="nav-item">
-                    <a class="nav-link @(active ? "active" : "")" href="@tab.Route">@tab.Label</a>
-                </li>
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                    <div>
+                        @if (hasTitle)
+                        {
+                            <h4 class="mb-1">@Model.Title</h4>
+                        }
+                        @if (hasBreadcrumbs)
+                        {
+                            <div class="small text-muted mt-2 fw-semibold">@string.Join(" / ", Model.Breadcrumbs.Where(b => !string.IsNullOrWhiteSpace(b)))</div>
+                        }
+                    </div>
+                </div>
             }
-        </ul>
+            @if (hasMetricCards)
+            {
+                <div class="@(hasTitle || hasBreadcrumbs ? "mt-3" : "")">
+                    @await Html.PartialAsync("Components/_MetricSummaryCards", Model.MetricCards)
+                </div>
+            }
+            @if (hasTabs)
+            {
+                <ul class="nav nav-tabs @(hasTitle || hasBreadcrumbs ? "mt-3" : "")">
+                    @foreach (var tab in Model.Tabs)
+                    {
+                        var active = string.Equals(tab.Key, Model.ActiveTab, StringComparison.OrdinalIgnoreCase);
+                        <li class="nav-item">
+                            <a class="nav-link @(active ? "active" : "")" href="@tab.Route">@tab.Label</a>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
     </div>
-</div>
+}
 
 @if (Model.AccessDenied)
 {
@@ -54,5 +71,6 @@ else if (Model.IsLoading)
 <script src="~/assets/js/pages/enterprise-strategy/workbook-option-sources.js" asp-append-version="true"></script>
 <script src="~/assets/js/pages/enterprise-strategy/table-controls.js" asp-append-version="true"></script>
 <script src="~/assets/js/pages/enterprise-strategy/table-page-utils.js" asp-append-version="true"></script>
+<script src="~/assets/js/pages/enterprise-strategy/filter-drawer.js" asp-append-version="true"></script>
 <script src="~/assets/js/pages/enterprise-strategy/modal-form-utils.js" asp-append-version="true"></script>
 <script src="~/assets/js/pages/enterprise-strategy/row-actions-menu.js" asp-append-version="true"></script>

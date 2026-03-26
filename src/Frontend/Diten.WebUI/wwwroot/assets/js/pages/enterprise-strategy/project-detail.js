@@ -1,6 +1,7 @@
 (function (window, document) {
   "use strict";
   const id = window.projectDetailId;
+  const workbook = window.enterpriseWorkbookOptions || {};
   if (!id) return;
 
   async function load() {
@@ -16,7 +17,7 @@
         `<div><strong>${project.projectName || id}</strong> <span class="badge bg-label-dark ms-1">PPM</span></div>` +
         `<div class="small text-muted">${traceability || "-"}</div>` +
         `<div class="small text-muted mt-2">${lineage || "-"}</div>`;
-      document.getElementById("project-detail-delivery").innerHTML = `<div>PM: ${project.ownerPm || "-"}</div><div>Sponsor: ${project.sponsor || "-"}</div><div>Status: ${project.status || "-"}</div><div>Phase: ${project.phase || "-"}</div>`;
+      document.getElementById("project-detail-delivery").innerHTML = `<div>PM: ${workbook.userDisplayName?.(project.ownerPm) || project.ownerPm || "-"}</div><div>Sponsor: ${project.sponsor || "-"}</div><div>Status: ${project.status || "-"}</div><div>Phase: ${project.phase || "-"}</div>`;
       document.getElementById("project-detail-success").innerHTML = `<div>Success metric: ${project.successMetric || "-"}</div><div>Readiness: ${project.readinessStatus || "-"}</div><div>Risk: ${project.riskRating || "-"}</div>`;
       document.getElementById("project-detail-dependencies").innerHTML = `<div>Parent initiative: ${link.parentInitiativeId || "-"}</div><div>Parent objective: ${link.parentObjectiveId || "-"}</div><div>Parent goal: ${link.parentGoalId || "-"}</div>`;
       document.getElementById("project-detail-evidence").innerHTML = `<div>Decision: ${link.decisionReference || "-"}</div><div>Evidence: ${link.evidenceReference || "-"}</div>`;

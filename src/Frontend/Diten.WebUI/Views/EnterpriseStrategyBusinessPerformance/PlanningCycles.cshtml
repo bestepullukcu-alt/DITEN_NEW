@@ -1,0 +1,202 @@
+@model Diten.WebUI.Models.EnterpriseStrategy.EnterpriseStrategyPageViewModel
+@{
+    ViewData["Title"] = "Planning Cycles";
+}
+@await Html.PartialAsync("Components/_SubdomainShell", Model)
+
+<div class="planning-module-page planning-cycles-page row g-3">
+    <div class="col-12">
+        <div class="card esbp-toolbar-card">
+            <div class="card-body py-2">
+                <ul class="nav nav-pills planning-module-subtabs">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/management-governance/enterprise-strategy-business-performance/planning/cycles">Planning Cycles</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/management-governance/enterprise-strategy-business-performance/planning/strategy-periods">Strategy Periods</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="row g-2 planning-summary-cards">
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card esbp-table-card h-100">
+                    <div class="card-body">
+                        <div class="small text-muted">Total Planning Cycles</div>
+                        <div id="planning-cycle-total" class="h4 mb-0">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card esbp-table-card h-100">
+                    <div class="card-body">
+                        <div class="small text-muted">Active Planning Cycles</div>
+                        <div id="planning-cycle-active" class="h4 mb-0">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card esbp-table-card h-100">
+                    <div class="card-body">
+                        <div class="small text-muted">Draft Planning Cycles</div>
+                        <div id="planning-cycle-draft" class="h4 mb-0">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card esbp-table-card h-100">
+                    <div class="card-body">
+                        <div class="small text-muted">Archived Planning Cycles</div>
+                        <div id="planning-cycle-archived" class="h4 mb-0">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card esbp-toolbar-card">
+            <div class="card-body planning-filter-toolbar">
+                <div class="planning-filter-group">
+                    <input id="planning-cycle-search" class="form-control form-control-sm" placeholder="Search code or name" />
+                    <select id="planning-cycle-status-filter" class="form-select form-select-sm">
+                        <option value="">All statuses</option>
+                    </select>
+                    <select id="planning-cycle-type-filter" class="form-select form-select-sm">
+                        <option value="">All planning cycle types</option>
+                    </select>
+                    <select id="planning-cycle-owner-filter" class="form-select form-select-sm">
+                        <option value="">All owners</option>
+                    </select>
+                </div>
+                <div class="planning-action-group">
+                    <button id="planning-cycle-reset" class="btn btn-outline-secondary btn-sm" type="button">Reset</button>
+                    <button id="planning-cycle-refresh" class="btn btn-outline-secondary btn-sm" type="button">Refresh</button>
+                    <button id="planning-cycle-create" class="btn btn-primary btn-sm esbp-create-btn" type="button">Create</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card esbp-table-card">
+            <div class="table-responsive">
+                <table class="table mb-0" id="planning-cycles-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Name</th>
+                            <th>Planning Cycle Type</th>
+                            <th>Owner</th>
+                            <th>Status</th>
+                            <th>Effective From</th>
+                            <th>Effective To</th>
+                            <th>Updated On</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade es-modal" id="planningCycleEditorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="planning-cycle-modal-title">Create Planning Cycle</h5>
+                    <p class="small text-muted mb-0">Define core cycle identity and effective horizon for strategy periods.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="planning-cycle-form-error" class="alert alert-danger d-none mb-3 es-validation-summary" role="alert" aria-live="assertive"></div>
+                <div class="es-form-section-header">
+                    <h6 class="mb-1">Identity</h6>
+                    <div class="small text-muted">Required fields establish planning-cycle governance identity.</div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label es-required" for="planning-cycle-name">Name</label>
+                        <input id="planning-cycle-name" class="form-control" />
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label es-required" for="planning-cycle-code">Code</label>
+                        <input id="planning-cycle-code" class="form-control" readonly />
+                        <div class="small text-muted">Auto-generated from planning cycle details.</div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label es-required" for="planning-cycle-type">Planning Cycle Type</label>
+                        <select id="planning-cycle-type" class="form-select"><option value="">Select</option></select>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label es-required" for="planning-cycle-owner">Owner (Employee)</label>
+                        <select id="planning-cycle-owner" class="form-select" required>
+                            <option value="">Select owner</option>
+                        </select>
+                        <div class="small text-muted">Governance accountability owner: Employee - Position - Company/Scope.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="planning-cycle-description">Description</label>
+                        <textarea id="planning-cycle-description" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+
+                <div class="es-form-section-header">
+                    <h6 class="mb-1">Effective Window</h6>
+                    <div class="small text-muted">Effective To should be on or after Effective From.</div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="planning-cycle-effective-from">Effective From</label>
+                        <input id="planning-cycle-effective-from" type="date" class="form-control" />
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="planning-cycle-effective-to">Effective To</label>
+                        <input id="planning-cycle-effective-to" type="date" class="form-control" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer sticky-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="planning-cycle-save" class="btn btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .planning-module-page .planning-module-subtabs .nav-link { padding: .38rem .75rem; font-size: .82rem; }
+    .planning-module-page .planning-summary-cards .card-body { padding: .75rem .9rem; }
+    .planning-module-page .planning-filter-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .65rem;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .planning-module-page .planning-filter-group {
+        display: grid;
+        grid-template-columns: minmax(220px, 1.5fr) minmax(150px, 1fr) minmax(210px, 1.2fr) minmax(170px, 1fr);
+        gap: .5rem;
+        flex: 1 1 auto;
+    }
+    .planning-module-page .planning-action-group { display: flex; gap: .5rem; flex-wrap: wrap; }
+    @@media (max-width: 1200px) {
+        .planning-module-page .planning-filter-group { grid-template-columns: repeat(2, minmax(180px, 1fr)); }
+    }
+    @@media (max-width: 768px) {
+        .planning-module-page .planning-filter-group { grid-template-columns: 1fr; }
+    }
+</style>
+
+@section Scripts {
+    <script src="~/assets/js/pages/enterprise-strategy/strategy-apis.js" asp-append-version="true"></script>
+    <script src="~/assets/js/pages/enterprise-strategy/planning-cycles.js" asp-append-version="true"></script>
+}

@@ -38,7 +38,7 @@
             <input id="conn-filter-objective" class="form-control form-control-sm w-auto" placeholder="Objective" list="conn-filter-objective-list" />
             <input id="conn-filter-initiative" class="form-control form-control-sm w-auto" placeholder="Initiative" list="conn-filter-initiative-list" />
             <input id="conn-filter-project" class="form-control form-control-sm w-auto" placeholder="Project" list="conn-filter-project-list" />
-            <input id="conn-filter-owner" class="form-control form-control-sm w-auto" placeholder="Metric Owner" list="conn-filter-owner-list" />
+            <select id="conn-filter-owner" class="form-select form-select-sm w-auto"><option value="">Metric Owner</option></select>
             <input id="conn-filter-company" class="form-control form-control-sm w-auto" placeholder="Company" list="conn-filter-company-list" />
             <select id="conn-filter-company-scope-mode" class="form-select form-select-sm w-auto"><option value="">Company Scope Mode</option><option>Derived</option><option>Explicit</option></select>
             <select id="conn-filter-agg" class="form-select form-select-sm w-auto"><option value="">Aggregation Method</option></select>
@@ -116,7 +116,7 @@
                     <h6 class="mb-1">Metric / Calculation Context</h6>
                 </div>
                 <div class="row g-2 es-form-grid">
-                    <div class="col-12 col-md-6"><label class="form-label" for="connection-metric-owner">Metric Owner</label><input id="connection-metric-owner" class="form-control" list="connection-metric-owner-list" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label" for="connection-metric-owner">Metric Owner</label><select id="connection-metric-owner" class="form-select"><option value="">Select owner</option></select></div>
                     <div class="col-12 col-md-6"><label class="form-label es-required" for="connection-aggregation-method">Aggregation Method</label><select id="connection-aggregation-method" class="form-select"><option value="">Select</option></select></div>
                 </div>
                 <div class="es-form-section-header">
@@ -199,13 +199,11 @@
                 <datalist id="connection-objective-list"></datalist>
                 <datalist id="connection-initiative-id-list"></datalist>
                 <datalist id="connection-project-id-list"></datalist>
-                <datalist id="connection-metric-owner-list"></datalist>
                 <datalist id="connection-year-list"></datalist>
                 <datalist id="conn-filter-goal-list"></datalist>
                 <datalist id="conn-filter-objective-list"></datalist>
                 <datalist id="conn-filter-initiative-list"></datalist>
                 <datalist id="conn-filter-project-list"></datalist>
-                <datalist id="conn-filter-owner-list"></datalist>
                 <datalist id="conn-filter-company-list"></datalist>
                 <datalist id="connection-company-list"></datalist>
             </div>

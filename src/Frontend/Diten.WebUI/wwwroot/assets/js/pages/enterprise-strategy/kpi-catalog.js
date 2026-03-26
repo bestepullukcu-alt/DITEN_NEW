@@ -4,6 +4,8 @@
   const workbook = window.enterpriseWorkbookOptions || {};
   const utils = window.enterpriseModalFormUtils;
   const tableUtils = window.enterpriseTablePageUtils;
+  const resolveUserId = (value) => workbook.userId?.(value) || String(value || "").trim();
+  const resolveUserName = (value) => workbook.userDisplayName?.(value) || String(value || "").trim();
   const tableBody = document.querySelector("#kpi-table tbody");
   const headerRow = document.getElementById("kpi-header-row");
   const modalEl = document.getElementById("kpiEditorModal");
@@ -108,6 +110,7 @@
         { action: "export-row", label: "Export row" }
       ]) || "";
     }
+    if (key === "owner" || key === "backupOwner") return resolveUserName(item[key]) || "";
     return item[key] ?? "";
   }
 
@@ -120,7 +123,7 @@
     const rows = allRows;
     workbook.fillSelect?.(filters.category, unique(rows.map((x) => x.category)), { placeholder: "KPI Category" });
     workbook.fillSelect?.(filters.type, unique(rows.map((x) => x.type)), { placeholder: "KPI Type" });
-    workbook.fillSelect?.(filters.owner, unique(rows.map((x) => x.owner)), { placeholder: "Owner" });
+    workbook.fillSelect?.(filters.owner, workbook.userOptions?.() || [], { placeholder: "Owner" });
     workbook.fillSelect?.(filters.status, unique(rows.map((x) => x.status)), { placeholder: "Status" });
     workbook.fillSelect?.(filters.unitOfMeasure, unique(rows.map((x) => x.unitOfMeasure)), { placeholder: "Unit of Measure" });
     workbook.fillSelect?.(filters.aggregationMethod, unique(rows.map((x) => x.aggregationMethod)), { placeholder: "Aggregation Method" });
@@ -130,7 +133,7 @@
   function renderHeader() {
     const visible = tableControls?.getVisibleColumns?.() || columns;
     headerRow.innerHTML = visible.map((col) => {
-      if (col.key === "actions") return `<th class="text-end es-row-actions-col">${col.label}</th>`;
+      if (col.key === "actions") return `<th class="text-end es-row-actions-col"><span class="es-table-head-label">${col.label}</span></th>`;
       const indicator = tableControls?.sortIndicator?.(col.key) || "";
       return `<th data-col-key="${col.key}" class="es-col-sortable" role="button">${col.label}${indicator}</th>`;
     }).join("");
@@ -161,12 +164,12 @@
 
     filteredRows = allRows.filter((row) => {
       if (state.search) {
-        const bag = `${row.id} ${row.name} ${row.description} ${row.owner}`.toLowerCase();
+        const bag = `${row.id} ${row.name} ${row.description} ${resolveUserName(row.owner)} ${resolveUserId(row.owner)}`.toLowerCase();
         if (!bag.includes(state.search)) return false;
       }
       if (state.category && row.category !== state.category) return false;
       if (state.type && row.type !== state.type) return false;
-      if (state.owner && row.owner !== state.owner) return false;
+      if (state.owner && resolveUserId(row.owner) !== state.owner) return false;
       if (state.status && row.status !== state.status) return false;
       if (state.unitOfMeasure && row.unitOfMeasure !== state.unitOfMeasure) return false;
       if (state.aggregationMethod && row.aggregationMethod !== state.aggregationMethod) return false;
@@ -221,8 +224,8 @@
       category: String(fields.category?.value || "").trim(),
       type: String(fields.type?.value || "").trim(),
       description: String(fields.description?.value || "").trim(),
-      owner: String(fields.owner?.value || "").trim(),
-      backupOwner: String(fields.backupOwner?.value || "").trim() || null,
+      owner: resolveUserId(fields.owner?.value || ""),
+      backupOwner: resolveUserId(fields.backupOwner?.value || "") || null,
       unitOfMeasure: String(fields.unitOfMeasure?.value || "").trim(),
       aggregationMethod: String(fields.aggregationMethod?.value || "").trim(),
       thresholdModel: String(fields.thresholdModel?.value || "").trim(),
@@ -275,8 +278,8 @@
     fields.category.value = payload?.category || "";
     fields.type.value = payload?.type || "";
     fields.description.value = payload?.description || "";
-    fields.owner.value = payload?.owner || "";
-    fields.backupOwner.value = payload?.backupOwner || "";
+    fields.owner.value = resolveUserId(payload?.owner || "");
+    fields.backupOwner.value = resolveUserId(payload?.backupOwner || "");
     fields.unitOfMeasure.value = payload?.unitOfMeasure || "";
     fields.aggregationMethod.value = payload?.aggregationMethod || "";
     fields.thresholdModel.value = payload?.thresholdModel || "";
@@ -418,8 +421,8 @@
       category: lookup(row, ["KPI Category", "Category", "Domain", "Theme", "KpiCategory"]),
       type: lookup(row, ["KPI Type", "Type", "Indicator Type", "KpiType"]),
       description: lookup(row, ["Description", "KPI Description", "Definition"]),
-      owner: lookup(row, ["Owner", "KPI Owner", "Metric Owner", "DefaultOwnerRole"]),
-      backupOwner: lookup(row, ["Backup Owner", "BackupOwner", "Steward", "ReviewRole"]) || null,
+      owner: resolveUserId(lookup(row, ["Owner ID", "Owner", "KPI Owner", "Metric Owner", "DefaultOwnerRole"])),
+      backupOwner: resolveUserId(lookup(row, ["Backup Owner ID", "Backup Owner", "BackupOwner", "Steward", "ReviewRole"])) || null,
       unitOfMeasure: lookup(row, ["Unit of Measure", "Unit", "UoM"]),
       aggregationMethod: lookup(row, ["Aggregation Method", "Aggregation", "Rollup"]),
       thresholdModel: lookup(row, ["Threshold Model", "Threshold", "Thresholds", "ThresholdModelCode"]),
@@ -565,9 +568,9 @@
     workbook.fillSelect?.(fields.type, ["Leading", "Lagging", "Diagnostic", "Predictive"], { placeholder: "Select type" });
     workbook.fillSelect?.(fields.unitOfMeasure, workbook.unitOfMeasure || [], { placeholder: "Select unit" });
     workbook.fillSelect?.(fields.aggregationMethod, workbook.connectionAggregation || [], { placeholder: "Select method" });
-    workbook.fillDatalist?.(document.getElementById("kpi-owner-list"), workbook.owners || []);
-    const companies = (workbook.companies || []).map((x) => x.companyId);
-    workbook.fillDatalist?.(document.getElementById("kpi-company-list"), companies);
+    workbook.fillSelect?.(fields.owner, workbook.userOptions?.() || [], { placeholder: "Select owner" });
+    workbook.fillSelect?.(fields.backupOwner, workbook.userOptions?.() || [], { placeholder: "Select backup owner" });
+    workbook.fillDatalist?.(document.getElementById("kpi-company-list"), workbook.companyOptions?.() || []);
     try {
       const models = await window.kpiLibraryApi.thresholdModels();
       workbook.fillSelect?.(fields.thresholdModel, (models || []).map((x) => x.modelCode), { placeholder: "Select threshold model" });
@@ -585,6 +588,7 @@
   }
 
   async function init() {
+    await workbook.ensureUsersLoaded?.();
     await hydrateEditorOptions();
     bindEvents();
     await load();

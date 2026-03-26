@@ -20,6 +20,7 @@ public interface IGoalService
     Task<Result<GoalDto>> RestoreAsync(string goalId, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
     Task<Result<IReadOnlyList<ObjectiveDto>>> GetObjectivesAsync(string goalId, CancellationToken cancellationToken = default);
     Task<Result<GoalSummaryDto>> GetSummaryAsync(string goalId, CancellationToken cancellationToken = default);
+    Task<Result<GoalPlanningContextDto>> ResolvePlanningContextAsync(string goalId, CancellationToken cancellationToken = default);
 }
 
 public interface IObjectiveService
@@ -57,20 +58,26 @@ public sealed class GoalService : IGoalService
     private readonly IObjectiveRepository _objectives;
     private readonly IInitiativeStrategyLinkRepository _initiativeLinks;
     private readonly IProjectStrategyLinkRepository _projectLinks;
+    private readonly IStrategyPeriodRepository _strategyPeriods;
     private readonly IEnterpriseStrategyAuditSink _audit;
+    private readonly IGoalTemplateSnapshotWriter? _goalTemplateSnapshot;
 
     public GoalService(
         IGoalRepository goals,
         IObjectiveRepository objectives,
         IInitiativeStrategyLinkRepository initiativeLinks,
         IProjectStrategyLinkRepository projectLinks,
-        IEnterpriseStrategyAuditSink audit)
+        IStrategyPeriodRepository strategyPeriods,
+        IEnterpriseStrategyAuditSink audit,
+        IGoalTemplateSnapshotWriter? goalTemplateSnapshot = null)
     {
         _goals = goals;
         _objectives = objectives;
         _initiativeLinks = initiativeLinks;
         _projectLinks = projectLinks;
+        _strategyPeriods = strategyPeriods;
         _audit = audit;
+        _goalTemplateSnapshot = goalTemplateSnapshot;
     }
 
     public async Task<Result<PagedResponseDto<GoalDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
@@ -136,6 +143,26 @@ public sealed class GoalService : IGoalService
 
     public async Task<Result<GoalDto>> CreateAsync(GoalDto goal, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
+        goal.Version = 1;
+        NormalizeGoalPlanningDates(goal);
+        goal.OwnerId = string.IsNullOrWhiteSpace(goal.OwnerId) ? goal.Owner : goal.OwnerId;
+        goal.ApplicableCompanyIds = (goal.ApplicableCompanyIds ?? new())
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (string.Equals(goal.ScopeMode, "SingleCompany", StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(goal.PrimaryCompanyId))
+        {
+            if (goal.ApplicableCompanyIds.Count == 0)
+                goal.ApplicableCompanyIds.Add(goal.PrimaryCompanyId);
+            else
+                goal.ApplicableCompanyIds = goal.ApplicableCompanyIds
+                    .Where(x => string.Equals(x, goal.PrimaryCompanyId, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+        }
+
+        GoalContractNormalizer.Normalize(goal);
+
         if (string.IsNullOrWhiteSpace(goal.Id))
         {
             for (var attempt = 0; attempt < 16; attempt++)
@@ -157,11 +184,28 @@ public sealed class GoalService : IGoalService
 
         var validation = EnterpriseStrategyValidators.ValidateGoal(goal);
         if (validation.Count > 0) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validation);
+        var planningValidation = await ValidateGoalStrategyPeriodAssignmentAsync(goal, null, cancellationToken);
+        if (planningValidation.Count > 0) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, planningValidation);
 
         var aggregate = ToAggregate(goal, actor);
         await _goals.AddAsync(aggregate, cancellationToken);
         await EmitAudit(actor, correlationId, aggregate.Id, EnterpriseStrategyEventNames.GoalCreated, "", aggregate.Name, cancellationToken);
-        return Result<GoalDto>.Success(aggregate.ToDto());
+        string? savedTemplateId = null;
+        if (goal.SaveAsTemplate && goal.TemplateSave is not null && _goalTemplateSnapshot is not null)
+        {
+            try
+            {
+                savedTemplateId = await _goalTemplateSnapshot.WriteFromGoalAsync(aggregate, goal.TemplateSave, actor, cancellationToken);
+            }
+            catch
+            {
+                // Template snapshot is best-effort; goal create already succeeded.
+            }
+        }
+
+        var createdDto = aggregate.ToDto();
+        createdDto.SavedTemplateId = savedTemplateId;
+        return Result<GoalDto>.Success(createdDto);
     }
 
     public async Task<Result<GoalDto>> UpdateAsync(string goalId, GoalDto goal, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
@@ -170,8 +214,13 @@ public sealed class GoalService : IGoalService
         if (aggregate is null) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
         if (EnterpriseStrategyResult.IsStaleWrite(expectedVersion, aggregate.Version)) return EnterpriseStrategyResult.StaleVersion<GoalDto>();
 
+        NormalizeGoalPlanningDates(goal);
+        GoalContractNormalizer.Normalize(goal);
+
         var validation = EnterpriseStrategyValidators.ValidateGoal(goal);
         if (validation.Count > 0) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validation);
+        var planningValidation = await ValidateGoalStrategyPeriodAssignmentAsync(goal, aggregate.StrategyPeriodId, cancellationToken);
+        if (planningValidation.Count > 0) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, planningValidation);
 
         var before = aggregate.Name;
         MapInto(aggregate, goal, actor);
@@ -179,7 +228,22 @@ public sealed class GoalService : IGoalService
         aggregate.UpdatedAt = DateTime.UtcNow;
         await _goals.UpdateAsync(aggregate, cancellationToken);
         await EmitAudit(actor, correlationId, aggregate.Id, EnterpriseStrategyEventNames.GoalUpdated, before, aggregate.Name, cancellationToken);
-        return Result<GoalDto>.Success(aggregate.ToDto());
+        string? savedTemplateId = null;
+        if (goal.SaveAsTemplate && goal.TemplateSave is not null && _goalTemplateSnapshot is not null)
+        {
+            try
+            {
+                savedTemplateId = await _goalTemplateSnapshot.WriteFromGoalAsync(aggregate, goal.TemplateSave, actor, cancellationToken);
+            }
+            catch
+            {
+                // Best-effort library snapshot
+            }
+        }
+
+        var updatedDto = aggregate.ToDto();
+        updatedDto.SavedTemplateId = savedTemplateId;
+        return Result<GoalDto>.Success(updatedDto);
     }
 
     public async Task<Result<GoalDto>> ChangeStatusAsync(string goalId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
@@ -252,6 +316,15 @@ public sealed class GoalService : IGoalService
         return Result<GoalSummaryDto>.Success(await GetSummaryInternal(goalId, cancellationToken));
     }
 
+    public async Task<Result<GoalPlanningContextDto>> ResolvePlanningContextAsync(string goalId, CancellationToken cancellationToken = default)
+    {
+        var goal = await _goals.GetByIdAsync(goalId, cancellationToken);
+        if (goal is null)
+            return Result<GoalPlanningContextDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+
+        return await GoalPlanningContextResolver.ResolveForGoalAsync(goal, _strategyPeriods, cancellationToken);
+    }
+
     private async Task<GoalSummaryDto> GetSummaryInternal(string goalId, CancellationToken cancellationToken)
     {
         var goal = await _goals.GetByIdAsync(goalId, cancellationToken) ?? new GoalAggregate();
@@ -283,65 +356,115 @@ public sealed class GoalService : IGoalService
         await _audit.WriteMutationAsync(actor, "Goal", objectId, action, correlationId, "enterprise-strategy.goals", before, after, cancellationToken);
     }
 
-    private static GoalAggregate ToAggregate(GoalDto dto, string actor) => new()
+    private static GoalAggregate ToAggregate(GoalDto dto, string actor)
     {
-        Id = string.IsNullOrWhiteSpace(dto.Id) ? Guid.NewGuid().ToString("N") : dto.Id,
-        Name = dto.Name,
-        Category = dto.Category,
-        Statement = dto.Statement,
-        Owner = dto.Owner,
-        Status = dto.Status,
-        PlanningHorizonStart = dto.PlanningHorizonStart,
-        PlanningHorizonEnd = dto.PlanningHorizonEnd,
-        Priority = dto.Priority,
-        EntityScope = dto.EntityScope,
-        ScopeMode = dto.ScopeMode,
-        PrimaryCompanyId = dto.PrimaryCompanyId,
-        ApplicableCompanyIds = dto.ApplicableCompanyIds?.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList() ?? new(),
-        DecisionReference = dto.DecisionReference,
-        EvidenceReference = dto.EvidenceReference,
-        ChangeLogRef = dto.ChangeLogRef,
-        CreatedAt = DateTime.UtcNow,
-        UpdatedAt = DateTime.UtcNow,
-        CreatedBy = actor,
-        UpdatedBy = actor,
-        SourceTemplateType = dto.SourceTemplateType,
-        SourceTemplateId = dto.SourceTemplateId,
-        SourceTemplateVersion = dto.SourceTemplateVersion,
-        SourceBlueprintPackId = dto.SourceBlueprintPackId,
-        InstantiationBatchId = dto.InstantiationBatchId,
-        CreatedFromLibrary = dto.CreatedFromLibrary,
-        Version = Math.Max(1, dto.Version),
-        Metrics = dto.Metrics.Select(x => new GoalMetric
+        var goalId = string.IsNullOrWhiteSpace(dto.Id) ? Guid.NewGuid().ToString("N") : dto.Id;
+        return new GoalAggregate
         {
-            Id = string.IsNullOrWhiteSpace(x.Id) ? Guid.NewGuid().ToString("N") : x.Id,
-            GoalId = dto.Id,
-            MetricName = x.MetricName,
-            MetricType = x.MetricType,
-            BaselineValue = x.BaselineValue,
-            TargetValue = x.TargetValue,
-            UnitOfMeasure = x.UnitOfMeasure,
-            AggregationMethod = x.AggregationMethod,
-            MetricBindingStatus = x.MetricBindingStatus,
+            Id = goalId,
+            Name = dto.Name,
+            Category = dto.Category,
+            Statement = dto.Statement,
+            OwnerId = string.IsNullOrWhiteSpace(dto.OwnerId) ? dto.Owner : dto.OwnerId,
+            Owner = dto.Owner,
+            OwnerDisplayName = string.IsNullOrWhiteSpace(dto.OwnerDisplayName) ? dto.Owner : dto.OwnerDisplayName,
+            Status = dto.Status,
+            PlanningHorizonStart = dto.PlanningHorizonStart,
+            PlanningHorizonEnd = dto.PlanningHorizonEnd,
+            Priority = dto.Priority,
+            EntityScope = dto.EntityScope,
+            ScopeMode = dto.ScopeMode,
+            StrategyPeriodId = string.IsNullOrWhiteSpace(dto.StrategyPeriodId) ? null : dto.StrategyPeriodId.Trim(),
+            AppliesToSelectedCompaniesFlag = dto.ApplicableCompanyIds is { Count: > 0 } || dto.AppliesToSelectedCompaniesFlag,
+            AppliesToAllCompaniesFlag = string.Equals(dto.ScopeMode, "Enterprise", StringComparison.OrdinalIgnoreCase) || dto.AppliesToAllCompaniesFlag,
+            PrimaryCompanyId = dto.PrimaryCompanyId,
+            ApplicableCompanyIds = dto.ApplicableCompanyIds?.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList() ?? new(),
+            RelatedEntityScopeSummary = string.IsNullOrWhiteSpace(dto.RelatedEntityScopeSummary) ? dto.EntityScope : dto.RelatedEntityScopeSummary,
+            DecisionReference = dto.DecisionReference,
+            EvidenceReference = dto.EvidenceReference,
+            ChangeLogRef = dto.ChangeLogRef,
             CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
-        }).ToList()
-    };
+            UpdatedAt = DateTime.UtcNow,
+            CreatedBy = actor,
+            UpdatedBy = actor,
+            SourceTemplateType = dto.SourceTemplateType,
+            SourceTemplateId = dto.SourceTemplateId,
+            SourceTemplateVersion = dto.SourceTemplateVersion,
+            SourceBlueprintPackId = dto.SourceBlueprintPackId,
+            InstantiationBatchId = dto.InstantiationBatchId,
+            CreatedFromLibrary = dto.CreatedFromLibrary,
+            Version = 1,
+            YearlyBudgets = (dto.YearlyBudgets ?? new()).Select(b => new GoalYearlyBudgetEnvelope
+            {
+                Year = b.Year,
+                RevenueTarget = b.RevenueTarget,
+                EbitdaTarget = b.EbitdaTarget,
+                CapexEnvelope = b.CapexEnvelope,
+                OpexEnvelope = b.OpexEnvelope,
+                SavingsTarget = b.SavingsTarget,
+                FundingPoolEnvelope = b.FundingPoolEnvelope,
+                Commentary = b.Commentary
+            }).ToList(),
+            Metrics = dto.Metrics.Select((x, index) => new GoalMetric
+            {
+                Id = string.IsNullOrWhiteSpace(x.Id) ? Guid.NewGuid().ToString("N") : x.Id,
+                MetricAssignmentId = string.IsNullOrWhiteSpace(x.MetricAssignmentId) ? (x.Id ?? string.Empty) : x.MetricAssignmentId,
+                GoalId = goalId,
+                MetricDefId = x.MetricDefId,
+                MetricName = x.MetricName,
+                MetricType = x.MetricType,
+                BaselineValue = ResolveBaselineValue(x),
+                TargetValue = ResolveTargetValue(x),
+                UnitOfMeasure = x.UnitOfMeasure,
+                AggregationMethod = x.AggregationMethod,
+                PolarityCode = x.PolarityCode,
+                ThresholdModelCode = x.ThresholdModelCode,
+                ReportingFrequencyCode = x.ReportingFrequencyCode,
+                CascadeMetric = x.CascadeMetric,
+                MetricOrigin = NormalizeIncomingMetricOrigin(x.MetricOrigin),
+                MetricRole = string.IsNullOrWhiteSpace(x.MetricRole) ? "Strategic" : x.MetricRole.Trim(),
+                RestrictionMode = string.IsNullOrWhiteSpace(x.RestrictionMode) ? "GoalGovernedStructure" : x.RestrictionMode,
+                RollupEligible = x.RollupEligible,
+                YearlyTargets = (x.YearlyValues ?? new()).OrderBy(y => y.Year).Select(y => new GoalMetricYearValue
+                {
+                    Year = y.Year,
+                    BaselineValue = y.BaselineValue,
+                    TargetValue = y.TargetValue,
+                    ActualValue = y.ActualValue,
+                    ForecastValue = y.ForecastValue,
+                    ThresholdMin = y.ThresholdMin,
+                    ThresholdMax = y.ThresholdMax,
+                    Commentary = y.Commentary,
+                    ThresholdCommentary = y.ThresholdCommentary
+                }).ToList(),
+                SortOrder = x.SortOrder <= 0 ? index + 1 : x.SortOrder,
+                MetricBindingStatus = x.MetricBindingStatus,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            }).ToList()
+        };
+    }
 
     private static void MapInto(GoalAggregate target, GoalDto dto, string actor)
     {
         target.Name = dto.Name;
         target.Category = dto.Category;
         target.Statement = dto.Statement;
+        target.OwnerId = string.IsNullOrWhiteSpace(dto.OwnerId) ? dto.Owner : dto.OwnerId;
         target.Owner = dto.Owner;
+        target.OwnerDisplayName = string.IsNullOrWhiteSpace(dto.OwnerDisplayName) ? dto.Owner : dto.OwnerDisplayName;
         target.Status = dto.Status;
         target.PlanningHorizonStart = dto.PlanningHorizonStart;
         target.PlanningHorizonEnd = dto.PlanningHorizonEnd;
         target.Priority = dto.Priority;
         target.EntityScope = dto.EntityScope;
         target.ScopeMode = dto.ScopeMode;
+        target.StrategyPeriodId = string.IsNullOrWhiteSpace(dto.StrategyPeriodId) ? null : dto.StrategyPeriodId.Trim();
+        target.AppliesToSelectedCompaniesFlag = dto.ApplicableCompanyIds is { Count: > 0 } || dto.AppliesToSelectedCompaniesFlag;
+        target.AppliesToAllCompaniesFlag = string.Equals(dto.ScopeMode, "Enterprise", StringComparison.OrdinalIgnoreCase) || dto.AppliesToAllCompaniesFlag;
         target.PrimaryCompanyId = dto.PrimaryCompanyId;
         target.ApplicableCompanyIds = dto.ApplicableCompanyIds?.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList() ?? new();
+        target.RelatedEntityScopeSummary = string.IsNullOrWhiteSpace(dto.RelatedEntityScopeSummary) ? dto.EntityScope : dto.RelatedEntityScopeSummary;
         target.DecisionReference = dto.DecisionReference;
         target.EvidenceReference = dto.EvidenceReference;
         target.ChangeLogRef = dto.ChangeLogRef;
@@ -352,20 +475,133 @@ public sealed class GoalService : IGoalService
         target.SourceBlueprintPackId = dto.SourceBlueprintPackId;
         target.InstantiationBatchId = dto.InstantiationBatchId;
         target.CreatedFromLibrary = dto.CreatedFromLibrary;
-        target.Metrics = dto.Metrics.Select(x => new GoalMetric
+        target.YearlyBudgets = (dto.YearlyBudgets ?? new()).Select(b => new GoalYearlyBudgetEnvelope
+        {
+            Year = b.Year,
+            RevenueTarget = b.RevenueTarget,
+            EbitdaTarget = b.EbitdaTarget,
+            CapexEnvelope = b.CapexEnvelope,
+            OpexEnvelope = b.OpexEnvelope,
+            SavingsTarget = b.SavingsTarget,
+            FundingPoolEnvelope = b.FundingPoolEnvelope,
+            Commentary = b.Commentary
+        }).ToList();
+        target.Metrics = dto.Metrics.Select((x, index) => new GoalMetric
         {
             Id = string.IsNullOrWhiteSpace(x.Id) ? Guid.NewGuid().ToString("N") : x.Id,
+            MetricAssignmentId = string.IsNullOrWhiteSpace(x.MetricAssignmentId) ? (x.Id ?? string.Empty) : x.MetricAssignmentId,
             GoalId = target.Id,
+            MetricDefId = x.MetricDefId,
             MetricName = x.MetricName,
             MetricType = x.MetricType,
-            BaselineValue = x.BaselineValue,
-            TargetValue = x.TargetValue,
+            BaselineValue = ResolveBaselineValue(x),
+            TargetValue = ResolveTargetValue(x),
             UnitOfMeasure = x.UnitOfMeasure,
             AggregationMethod = x.AggregationMethod,
+            PolarityCode = x.PolarityCode,
+            ThresholdModelCode = x.ThresholdModelCode,
+            ReportingFrequencyCode = x.ReportingFrequencyCode,
+            CascadeMetric = x.CascadeMetric,
+            MetricOrigin = NormalizeIncomingMetricOrigin(x.MetricOrigin),
+            MetricRole = string.IsNullOrWhiteSpace(x.MetricRole) ? "Strategic" : x.MetricRole.Trim(),
+            RestrictionMode = string.IsNullOrWhiteSpace(x.RestrictionMode) ? "GoalGovernedStructure" : x.RestrictionMode,
+            RollupEligible = x.RollupEligible,
+            YearlyTargets = (x.YearlyValues ?? new()).OrderBy(y => y.Year).Select(y => new GoalMetricYearValue
+            {
+                Year = y.Year,
+                BaselineValue = y.BaselineValue,
+                TargetValue = y.TargetValue,
+                ActualValue = y.ActualValue,
+                ForecastValue = y.ForecastValue,
+                ThresholdMin = y.ThresholdMin,
+                ThresholdMax = y.ThresholdMax,
+                Commentary = y.Commentary,
+                ThresholdCommentary = y.ThresholdCommentary
+            }).ToList(),
+            SortOrder = x.SortOrder <= 0 ? index + 1 : x.SortOrder,
             MetricBindingStatus = x.MetricBindingStatus,
             CreatedAt = x.CreatedAt == default ? DateTime.UtcNow : x.CreatedAt,
             UpdatedAt = DateTime.UtcNow
         }).ToList();
+    }
+
+    private static decimal ResolveBaselineValue(GoalMetricDto metric)
+    {
+        var firstYear = (metric.YearlyValues ?? new()).OrderBy(x => x.Year).FirstOrDefault();
+        return firstYear?.BaselineValue ?? firstYear?.TargetValue ?? metric.BaselineValue;
+    }
+
+    private static decimal ResolveTargetValue(GoalMetricDto metric)
+    {
+        var lastYear = (metric.YearlyValues ?? new()).OrderBy(x => x.Year).LastOrDefault();
+        return lastYear?.TargetValue ?? metric.TargetValue;
+    }
+
+    private static string NormalizeIncomingMetricOrigin(string? origin)
+    {
+        var o = (origin ?? string.Empty).Trim();
+        if (string.Equals(o, "Strategic", StringComparison.OrdinalIgnoreCase))
+            return "Local";
+        return string.IsNullOrWhiteSpace(o) ? "Local" : o;
+    }
+
+    private static void NormalizeGoalPlanningDates(GoalDto goal)
+    {
+        if (goal.PlanningHorizonStart.HasValue)
+            goal.PlanningHorizonStart = DateTime.SpecifyKind(goal.PlanningHorizonStart.Value.Date, DateTimeKind.Utc);
+        if (goal.PlanningHorizonEnd.HasValue)
+            goal.PlanningHorizonEnd = DateTime.SpecifyKind(goal.PlanningHorizonEnd.Value.Date, DateTimeKind.Utc);
+    }
+
+    private async Task<Dictionary<string, List<string>>> ValidateGoalStrategyPeriodAssignmentAsync(GoalDto goal, string? existingStrategyPeriodId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(goal.StrategyPeriodId))
+            return new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["strategyPeriodId"] = new() { "Strategy Period is required for Goal planning assignment." }
+            };
+
+        var period = await _strategyPeriods.GetByIdAsync(goal.StrategyPeriodId.Trim(), cancellationToken);
+        if (period is null)
+            return new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["strategyPeriodId"] = new() { "Selected strategy period does not exist." }
+            };
+
+        if (!string.Equals(period.Status, "Active", StringComparison.OrdinalIgnoreCase))
+            return new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["strategyPeriodId"] = new() { "Only Active strategy periods can be assigned to a goal." }
+            };
+
+        if (goal.PlanningHorizonStart.HasValue && goal.PlanningHorizonStart.Value.Date < period.StartDate.Date)
+            return new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["planning.startDate"] = new() { "Start Date must be on or after the Strategy Period Start Date." }
+            };
+
+        if (goal.PlanningHorizonEnd.HasValue && goal.PlanningHorizonEnd.Value.Date > period.EndDate.Date)
+            return new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["planning.endDate"] = new() { "End Date must be on or before the Strategy Period End Date." }
+            };
+
+        var companyScope = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(goal.PrimaryCompanyId))
+            companyScope.Add(goal.PrimaryCompanyId.Trim());
+        foreach (var c in goal.ApplicableCompanyIds ?? new())
+        {
+            if (!string.IsNullOrWhiteSpace(c))
+                companyScope.Add(c.Trim());
+        }
+
+        if (!string.IsNullOrWhiteSpace(period.CompanyId) && (companyScope.Count == 0 || !companyScope.Contains(period.CompanyId)))
+            return new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["companyScope"] = new() { "Goal company scope must include the selected strategy period company." }
+            };
+
+        return new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
     }
 }
 
@@ -373,6 +609,7 @@ public sealed class ObjectiveService : IObjectiveService
 {
     private readonly IObjectiveRepository _objectives;
     private readonly IGoalRepository _goals;
+    private readonly IStrategyPeriodRepository _strategyPeriods;
     private readonly IInitiativeStrategyLinkRepository _initiativeLinks;
     private readonly IProjectStrategyLinkRepository _projectLinks;
     private readonly IEnterpriseStrategyAuditSink _audit;
@@ -381,12 +618,14 @@ public sealed class ObjectiveService : IObjectiveService
     public ObjectiveService(
         IObjectiveRepository objectives,
         IGoalRepository goals,
+        IStrategyPeriodRepository strategyPeriods,
         IInitiativeStrategyLinkRepository initiativeLinks,
         IProjectStrategyLinkRepository projectLinks,
         IEnterpriseStrategyAuditSink audit)
     {
         _objectives = objectives;
         _goals = goals;
+        _strategyPeriods = strategyPeriods;
         _initiativeLinks = initiativeLinks;
         _projectLinks = projectLinks;
         _audit = audit;
@@ -498,6 +737,21 @@ public sealed class ObjectiveService : IObjectiveService
 
     public async Task<Result<ObjectiveDto>> CreateAsync(ObjectiveDto objective, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
+        objective.Status = "Draft";
+        if (string.IsNullOrWhiteSpace(objective.ApprovalStatus))
+            objective.ApprovalStatus = "Draft";
+        objective.ApprovedBy = null;
+        objective.ApprovedOn = null;
+        objective.CoOwnerIds = NormalizeIds(objective.CoOwnerIds);
+        objective.ApplicableCompanyIds = NormalizeIds(objective.ApplicableCompanyIds);
+        objective.LinkedInitiativeIds = NormalizeIds(objective.LinkedInitiativeIds);
+        objective.LinkedProjectIds = NormalizeIds(objective.LinkedProjectIds);
+        objective.LinkedRiskIssueIds = NormalizeIds(objective.LinkedRiskIssueIds);
+        objective.LinkedDependencyIds = NormalizeIds(objective.LinkedDependencyIds);
+        objective.DependencyLinks = NormalizeDependencyLinks(objective.DependencyLinks);
+        NormalizeApprovalRouting(objective);
+        NormalizeContributionWeight(objective);
+        NormalizeTargetInheritance(objective);
         if (string.IsNullOrWhiteSpace(objective.Id))
         {
             for (var attempt = 0; attempt < 16; attempt++)
@@ -515,10 +769,25 @@ public sealed class ObjectiveService : IObjectiveService
                 return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.InternalError, new() { ["id"] = new() { "Could not allocate a unique objective id." } });
         }
 
-        var validation = EnterpriseStrategyValidators.ValidateObjective(objective);
-        if (validation.Count > 0) return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validation);
         var parent = await _goals.GetByIdAsync(objective.ParentGoalId, cancellationToken);
         if (parent is null) return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal must exist." } });
+        if (string.IsNullOrWhiteSpace(parent.StrategyPeriodId))
+            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal must be linked to an Active strategy period before creating objectives." } });
+
+        var planningContextResult = await GoalPlanningContextResolver.ResolveForGoalAsync(parent, _strategyPeriods, cancellationToken);
+        if (!planningContextResult.IsSuccess)
+            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, planningContextResult.Errors);
+        if (!string.Equals(planningContextResult.Value!.StrategyPeriodStatus, "Active", StringComparison.OrdinalIgnoreCase))
+            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal strategy period must be Active." } });
+
+        ApplyParentDerivedObjectiveDefaults(parent, planningContextResult.Value!, objective);
+        NormalizeObjectiveYearlyStructures(objective);
+        var validation = EnterpriseStrategyValidators.ValidateObjective(objective);
+        if (validation.Count > 0) return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validation);
+        if (!IsObjectiveTypeCompatibleWithGoal(parent, objective))
+            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["type"] = new() { "Objective type is not compatible with selected parent goal type." } });
+        if (!IsObjectiveDatesWithinGoal(parent, objective))
+            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["timeHorizon"] = new() { "Objective Start Date and End Date must fall within the Parent Goal planning horizon." } });
         if (!IsObjectiveScopeWithinGoal(parent, objective))
             return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["companyScope"] = new() { "Objective company scope cannot exceed parent goal scope." } });
         if (_duplicateNameGuardEnabled)
@@ -540,10 +809,37 @@ public sealed class ObjectiveService : IObjectiveService
         if (aggregate is null) return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
         if (EnterpriseStrategyResult.IsStaleWrite(expectedVersion, aggregate.Version)) return EnterpriseStrategyResult.StaleVersion<ObjectiveDto>();
 
-        var validation = EnterpriseStrategyValidators.ValidateObjective(objective);
-        if (validation.Count > 0) return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validation);
+        objective.CoOwnerIds = NormalizeIds(objective.CoOwnerIds);
+        objective.ApplicableCompanyIds = NormalizeIds(objective.ApplicableCompanyIds);
+        objective.LinkedInitiativeIds = NormalizeIds(objective.LinkedInitiativeIds);
+        objective.LinkedProjectIds = NormalizeIds(objective.LinkedProjectIds);
+        objective.LinkedRiskIssueIds = NormalizeIds(objective.LinkedRiskIssueIds);
+        objective.LinkedDependencyIds = NormalizeIds(objective.LinkedDependencyIds);
+        objective.DependencyLinks = NormalizeDependencyLinks(objective.DependencyLinks);
+        NormalizeApprovalRouting(objective);
+        NormalizeContributionWeight(objective);
+        NormalizeTargetInheritance(objective);
+        objective.ApprovedBy = aggregate.ApprovedBy;
+        objective.ApprovedOn = aggregate.ApprovedOn;
         var parent = await _goals.GetByIdAsync(objective.ParentGoalId, cancellationToken);
         if (parent is null) return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal must exist." } });
+        if (string.IsNullOrWhiteSpace(parent.StrategyPeriodId))
+            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal must be linked to an Active strategy period before updating objectives." } });
+
+        var planningContextResult = await GoalPlanningContextResolver.ResolveForGoalAsync(parent, _strategyPeriods, cancellationToken);
+        if (!planningContextResult.IsSuccess)
+            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, planningContextResult.Errors);
+        if (!string.Equals(planningContextResult.Value!.StrategyPeriodStatus, "Active", StringComparison.OrdinalIgnoreCase))
+            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal strategy period must be Active." } });
+
+        ApplyParentDerivedObjectiveDefaults(parent, planningContextResult.Value!, objective);
+        NormalizeObjectiveYearlyStructures(objective);
+        var validation = EnterpriseStrategyValidators.ValidateObjective(objective);
+        if (validation.Count > 0) return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validation);
+        if (!IsObjectiveTypeCompatibleWithGoal(parent, objective))
+            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["type"] = new() { "Objective type is not compatible with selected parent goal type." } });
+        if (!IsObjectiveDatesWithinGoal(parent, objective))
+            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["timeHorizon"] = new() { "Objective Start Date and End Date must fall within the Parent Goal planning horizon." } });
         if (!IsObjectiveScopeWithinGoal(parent, objective))
             return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["companyScope"] = new() { "Objective company scope cannot exceed parent goal scope." } });
         if (_duplicateNameGuardEnabled)
@@ -694,27 +990,269 @@ public sealed class ObjectiveService : IObjectiveService
         return objectiveSet.All(goalSet.Contains);
     }
 
+    private static bool IsObjectiveDatesWithinGoal(GoalAggregate parentGoal, ObjectiveDto objective)
+    {
+        if (!parentGoal.PlanningHorizonStart.HasValue || !parentGoal.PlanningHorizonEnd.HasValue)
+            return true;
+        if (!objective.TimeHorizonStart.HasValue || !objective.TimeHorizonEnd.HasValue)
+            return true;
+        return objective.TimeHorizonStart.Value.Date >= parentGoal.PlanningHorizonStart.Value.Date &&
+               objective.TimeHorizonEnd.Value.Date <= parentGoal.PlanningHorizonEnd.Value.Date;
+    }
+
+    private static bool IsObjectiveDatesWithinStrategyPeriod(GoalPlanningContextDto context, ObjectiveDto objective)
+    {
+        if (!objective.TimeHorizonStart.HasValue || !objective.TimeHorizonEnd.HasValue)
+            return true;
+
+        return objective.TimeHorizonStart.Value.Date >= context.StartDate.Date &&
+               objective.TimeHorizonEnd.Value.Date <= context.EndDate.Date;
+    }
+
+    private static bool IsObjectiveTypeCompatibleWithGoal(GoalAggregate parentGoal, ObjectiveDto objective)
+    {
+        var goalType = (parentGoal.Category ?? string.Empty).Trim();
+        var objectiveType = (objective.Type ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(goalType) || string.IsNullOrWhiteSpace(objectiveType))
+            return true;
+        var compatibility = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Growth"] = new HashSet<string>(new[] { "Growth", "Financial", "Market", "Customer", "Portfolio" }, StringComparer.OrdinalIgnoreCase),
+            ["Operations"] = new HashSet<string>(new[] { "Operations", "Capability", "Risk", "Transformation" }, StringComparer.OrdinalIgnoreCase),
+            ["Transformation"] = new HashSet<string>(new[] { "Transformation", "Innovation", "Capability", "People", "Portfolio" }, StringComparer.OrdinalIgnoreCase),
+            ["Risk"] = new HashSet<string>(new[] { "Risk", "Operations", "Capability" }, StringComparer.OrdinalIgnoreCase),
+            ["Financial"] = new HashSet<string>(new[] { "Financial", "Growth", "Portfolio", "Risk" }, StringComparer.OrdinalIgnoreCase)
+        };
+        if (!compatibility.TryGetValue(goalType, out var allowed))
+            return true;
+        return allowed.Contains(objectiveType);
+    }
+
+    private static List<string> NormalizeIds(IEnumerable<string>? values)
+    {
+        return (values ?? Array.Empty<string>())
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => x.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static List<ObjectiveDependencyLinkDto> NormalizeDependencyLinks(IEnumerable<ObjectiveDependencyLinkDto>? values)
+    {
+        return (values ?? Array.Empty<ObjectiveDependencyLinkDto>())
+            .Where(x => !string.IsNullOrWhiteSpace(x.DependencyTypeId) ||
+                        !string.IsNullOrWhiteSpace(x.DependencyObjectType) ||
+                        !string.IsNullOrWhiteSpace(x.DependencyReferenceId) ||
+                        !string.IsNullOrWhiteSpace(x.DependencyReferenceText))
+            .Select(x => new ObjectiveDependencyLinkDto
+            {
+                Id = string.IsNullOrWhiteSpace(x.Id) ? Guid.NewGuid().ToString("N") : x.Id.Trim(),
+                DependencyTypeId = x.DependencyTypeId?.Trim() ?? string.Empty,
+                DependencyObjectType = x.DependencyObjectType?.Trim() ?? string.Empty,
+                DependencyReferenceId = string.IsNullOrWhiteSpace(x.DependencyReferenceId) ? null : x.DependencyReferenceId.Trim(),
+                DependencyReferenceText = string.IsNullOrWhiteSpace(x.DependencyReferenceText) ? null : x.DependencyReferenceText.Trim(),
+                DependencyCriticality = string.IsNullOrWhiteSpace(x.DependencyCriticality) ? null : x.DependencyCriticality.Trim()
+            })
+            .ToList();
+    }
+
+    private static void NormalizeApprovalRouting(ObjectiveDto objective)
+    {
+        var route = (objective.ApprovalRouteType ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(route))
+            route = "IndividualApprover";
+        objective.ApprovalRouteType = route;
+        if (route.Equals("ApprovalGroup", StringComparison.OrdinalIgnoreCase))
+            objective.ApproverId = null;
+        else
+            objective.ApprovalGroupId = null;
+    }
+
+    private static void NormalizeContributionWeight(ObjectiveDto objective)
+    {
+        var type = (objective.ContributionTypeId ?? objective.ContributionType ?? string.Empty).Trim();
+        var requiresWeight = type.Equals("Weighted", StringComparison.OrdinalIgnoreCase) ||
+                             type.Equals("WeightedContribution", StringComparison.OrdinalIgnoreCase);
+        if (!requiresWeight)
+            objective.ContributionWeight = 0;
+    }
+
+    private static void NormalizeTargetInheritance(ObjectiveDto objective)
+    {
+        objective.Metrics ??= new List<ObjectiveMetricDto>();
+        foreach (var row in objective.Metrics)
+        {
+            row.MetricClass = string.IsNullOrWhiteSpace(row.MetricClass) ? "Local" : row.MetricClass.Trim();
+            row.MetricRole = string.IsNullOrWhiteSpace(row.MetricRole)
+                ? (string.Equals(row.MetricClass, "Inherited", StringComparison.OrdinalIgnoreCase) ? "Contribution" : "Local")
+                : row.MetricRole.Trim();
+            row.PolarityCode = string.IsNullOrWhiteSpace(row.PolarityCode) ? row.Direction : row.PolarityCode.Trim();
+            row.ThresholdModelCode = string.IsNullOrWhiteSpace(row.ThresholdModelCode) ? objective.ThresholdModelId ?? string.Empty : row.ThresholdModelCode.Trim();
+            row.ReportingFrequencyCode = string.IsNullOrWhiteSpace(row.ReportingFrequencyCode) ? objective.ReportingFrequencyId : row.ReportingFrequencyCode.Trim();
+
+            if (string.Equals(row.MetricClass, "Inherited", StringComparison.OrdinalIgnoreCase))
+            {
+                row.MetricRole = "Contribution";
+                row.MetricId = objective.PrimaryMetricId;
+                row.UnitOfMeasureId = objective.UnitOfMeasureId;
+                row.Direction = objective.PerformanceDirection;
+                row.PolarityCode = objective.PerformanceDirection;
+                row.ReportingFrequencyCode = objective.ReportingFrequencyId;
+                row.ThresholdModelCode = objective.ThresholdModelId ?? string.Empty;
+                row.RollupEligibleFlag = true;
+            }
+            else
+            {
+                // Local metrics cannot roll up unless explicit approved mapping exists.
+                row.RollupEligibleFlag = false;
+            }
+        }
+        if (!objective.AllowMultipleTargetMetrics)
+        {
+            foreach (var row in objective.Metrics)
+            {
+                row.MetricId = objective.PrimaryMetricId;
+                row.UnitOfMeasureId = objective.UnitOfMeasureId;
+            }
+        }
+        if (!objective.AllowRowThresholdOverrides)
+        {
+            string? baselineThreshold = null;
+            decimal? baselineThresholdValue = null;
+            for (var i = 0; i < objective.Metrics.Count; i++)
+            {
+                var row = objective.Metrics[i];
+                if (i == 0)
+                {
+                    baselineThreshold = row.ThresholdTolerance;
+                    baselineThresholdValue = row.ThresholdValue;
+                    continue;
+                }
+                row.ThresholdTolerance = baselineThreshold ?? string.Empty;
+                row.ThresholdValue = baselineThresholdValue;
+            }
+        }
+    }
+
+    private static void NormalizeObjectiveYearlyStructures(ObjectiveDto objective)
+    {
+        if (!objective.TimeHorizonStart.HasValue || !objective.TimeHorizonEnd.HasValue)
+            return;
+        var startYear = objective.TimeHorizonStart.Value.Year;
+        var endYear = objective.TimeHorizonEnd.Value.Year;
+        if (endYear < startYear)
+            return;
+
+        objective.YearlyBudgets ??= new List<ObjectiveYearlyBudgetDto>();
+        var budgetByYear = objective.YearlyBudgets
+            .Where(x => x.Year > 0)
+            .GroupBy(x => x.Year)
+            .ToDictionary(g => g.Key, g => g.First());
+        var normalizedBudgets = new List<ObjectiveYearlyBudgetDto>();
+        for (var year = startYear; year <= endYear; year++)
+        {
+            if (!budgetByYear.TryGetValue(year, out var row))
+                row = new ObjectiveYearlyBudgetDto { Year = year };
+            row.Year = year;
+            normalizedBudgets.Add(row);
+        }
+        objective.YearlyBudgets = normalizedBudgets;
+
+        foreach (var metric in objective.Metrics ?? new List<ObjectiveMetricDto>())
+        {
+            metric.YearlyValues ??= new List<ObjectiveMetricYearValueDto>();
+            var valuesByYear = metric.YearlyValues
+                .Where(x => x.Year > 0)
+                .GroupBy(x => x.Year)
+                .ToDictionary(g => g.Key, g => g.First());
+            var normalizedValues = new List<ObjectiveMetricYearValueDto>();
+            for (var year = startYear; year <= endYear; year++)
+            {
+                if (!valuesByYear.TryGetValue(year, out var row))
+                    row = new ObjectiveMetricYearValueDto { Year = year };
+                row.Year = year;
+                normalizedValues.Add(row);
+            }
+            metric.YearlyValues = normalizedValues;
+        }
+    }
+
+    private static void ApplyParentDerivedObjectiveDefaults(GoalAggregate parentGoal, GoalPlanningContextDto planningContext, ObjectiveDto objective)
+    {
+        objective.StrategicTheme = parentGoal.Category;
+        objective.StrategyPeriodId = planningContext.StrategyPeriodId;
+        if (objective.TimeHorizonStart is null)
+            objective.TimeHorizonStart = parentGoal.PlanningHorizonStart;
+        if (objective.TimeHorizonEnd is null)
+            objective.TimeHorizonEnd = parentGoal.PlanningHorizonEnd;
+        if (objective.InheritCompanyScope)
+        {
+            objective.PrimaryCompanyId = parentGoal.PrimaryCompanyId;
+            objective.ApplicableCompanyIds = NormalizeIds(parentGoal.ApplicableCompanyIds);
+            if (string.IsNullOrWhiteSpace(objective.EntityScope))
+                objective.EntityScope = parentGoal.EntityScope;
+        }
+        if (string.IsNullOrWhiteSpace(objective.ReviewCadence))
+            objective.ReviewCadence = "Quarterly";
+    }
+
     private static ObjectiveAggregate ToAggregate(ObjectiveDto dto, string actor) => new()
     {
         Id = string.IsNullOrWhiteSpace(dto.Id) ? Guid.NewGuid().ToString("N") : dto.Id,
         ParentGoalId = dto.ParentGoalId,
         Name = dto.Name,
         Statement = dto.Statement,
+        StrategicTheme = dto.StrategicTheme,
         Owner = dto.Owner,
+        ExecutiveSponsor = dto.ExecutiveSponsor,
+        ApproverId = dto.ApproverId,
+        CoOwnerIds = NormalizeIds(dto.CoOwnerIds),
+        ApprovalGroup = dto.ApprovalGroup,
+        ReviewOwner = dto.ReviewOwner,
+        ApprovalRouteType = dto.ApprovalRouteType,
+        ApprovalStatus = dto.ApprovalStatus,
         Status = dto.Status,
         Type = dto.Type,
         TimeHorizonStart = dto.TimeHorizonStart,
         TimeHorizonEnd = dto.TimeHorizonEnd,
+        PlanningCycle = dto.PlanningCycle,
         Priority = dto.Priority,
         ContributionType = dto.ContributionType,
         ContributionWeight = dto.ContributionWeight,
+        DependencyType = dto.DependencyType,
         EntityScope = dto.EntityScope,
+        BusinessUnit = dto.BusinessUnit,
+        Region = dto.Region,
         InheritCompanyScope = dto.InheritCompanyScope,
         PrimaryCompanyId = dto.PrimaryCompanyId,
-        ApplicableCompanyIds = dto.ApplicableCompanyIds?.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList() ?? new(),
+        ApplicableCompanyIds = NormalizeIds(dto.ApplicableCompanyIds),
         DependencyNotes = dto.DependencyNotes,
+        PrimaryKpiMetric = dto.PrimaryKpiMetric,
+        UnitOfMeasure = dto.UnitOfMeasure,
+        DirectionOfPerformance = dto.DirectionOfPerformance,
+        ReportingFrequency = dto.ReportingFrequency,
+        ThresholdModel = dto.ThresholdModel,
         DecisionReference = dto.DecisionReference,
         EvidenceReference = dto.EvidenceReference,
+        LinkedInitiativeIds = NormalizeIds(dto.LinkedInitiativeIds),
+        LinkedProjectIds = NormalizeIds(dto.LinkedProjectIds),
+        LinkedRiskIssueIds = NormalizeIds(dto.LinkedRiskIssueIds),
+        LinkedDependencyIds = NormalizeIds(dto.LinkedDependencyIds),
+        DependencyLinks = NormalizeDependencyLinks(dto.DependencyLinks).Select(x => new ObjectiveDependencyLink
+        {
+            Id = x.Id,
+            DependencyTypeId = x.DependencyTypeId,
+            DependencyObjectType = x.DependencyObjectType,
+            DependencyReferenceId = x.DependencyReferenceId,
+            DependencyReferenceText = x.DependencyReferenceText,
+            DependencyCriticality = x.DependencyCriticality
+        }).ToList(),
+        ApprovedBy = dto.ApprovedBy,
+        ApprovedOn = dto.ApprovedOn,
+        EffectiveDate = dto.EffectiveDate,
+        ReviewCadence = dto.ReviewCadence,
+        NextReviewDate = dto.NextReviewDate,
+        ChangeReason = dto.ChangeReason,
         Version = Math.Max(1, dto.Version),
         CreatedAt = DateTime.UtcNow,
         UpdatedAt = DateTime.UtcNow,
@@ -726,14 +1264,53 @@ public sealed class ObjectiveService : IObjectiveService
         SourceBlueprintPackId = dto.SourceBlueprintPackId,
         InstantiationBatchId = dto.InstantiationBatchId,
         CreatedFromLibrary = dto.CreatedFromLibrary,
+        AllowMultipleTargetMetrics = dto.AllowMultipleTargetMetrics,
+        AllowRowThresholdOverrides = dto.AllowRowThresholdOverrides,
+        YearlyBudgets = dto.YearlyBudgets.Select(b => new ObjectiveYearlyBudget
+        {
+            Year = b.Year,
+            RequestedBudget = b.RequestedBudget,
+            ApprovedBudget = b.ApprovedBudget,
+            ForecastBudget = b.ForecastBudget,
+            ActualBudget = b.ActualBudget,
+            VarianceAmount = b.VarianceAmount,
+            Commentary = b.Commentary
+        }).ToList(),
         Metrics = dto.Metrics.Select(x => new ObjectiveMetric
         {
             Id = string.IsNullOrWhiteSpace(x.Id) ? Guid.NewGuid().ToString("N") : x.Id,
             ObjectiveId = dto.Id,
+            ParentMetricAssignmentId = x.ParentMetricAssignmentId,
+            MetricDefId = x.MetricDefId,
+            MetricClass = x.MetricClass,
+            MetricRole = x.MetricRole,
             MetricName = x.MetricName,
             BaselineValue = x.BaselineValue,
+            BaselineDate = x.BaselineDate,
             TargetValue = x.TargetValue,
+            TargetPeriod = x.TargetPeriod,
+            Direction = x.Direction,
             AggregationMethod = x.AggregationMethod,
+            ThresholdTolerance = x.ThresholdTolerance,
+            PolarityCode = x.PolarityCode,
+            RollupEligibleFlag = x.RollupEligibleFlag,
+            ThresholdModelCode = x.ThresholdModelCode,
+            ReportingFrequencyCode = x.ReportingFrequencyCode,
+            ContributionWeight = x.ContributionWeight,
+            YearlyValues = x.YearlyValues.Select(y => new ObjectiveMetricYearValue
+            {
+                Year = y.Year,
+                TargetValue = y.TargetValue,
+                ActualValue = y.ActualValue,
+                ForecastValue = y.ForecastValue,
+                ThresholdMin = y.ThresholdMin,
+                ThresholdMax = y.ThresholdMax,
+                Commentary = y.Commentary
+            }).ToList(),
+            TargetDate = x.TargetDate,
+            FiscalPeriodId = x.FiscalPeriodId,
+            ThresholdValue = x.ThresholdValue,
+            Notes = x.Notes,
             UnitOfMeasure = x.UnitOfMeasure,
             MetricBindingStatus = x.MetricBindingStatus,
             CreatedAt = DateTime.UtcNow,
@@ -746,21 +1323,57 @@ public sealed class ObjectiveService : IObjectiveService
         target.ParentGoalId = dto.ParentGoalId;
         target.Name = dto.Name;
         target.Statement = dto.Statement;
+        target.StrategicTheme = dto.StrategicTheme;
         target.Owner = dto.Owner;
+        target.ExecutiveSponsor = dto.ExecutiveSponsor;
+        target.ApproverId = dto.ApproverId;
+        target.CoOwnerIds = NormalizeIds(dto.CoOwnerIds);
+        target.ApprovalGroup = dto.ApprovalGroup;
+        target.ReviewOwner = dto.ReviewOwner;
+        target.ApprovalRouteType = dto.ApprovalRouteType;
+        target.ApprovalStatus = dto.ApprovalStatus;
         target.Status = dto.Status;
         target.Type = dto.Type;
         target.TimeHorizonStart = dto.TimeHorizonStart;
         target.TimeHorizonEnd = dto.TimeHorizonEnd;
+        target.PlanningCycle = dto.PlanningCycle;
         target.Priority = dto.Priority;
         target.ContributionType = dto.ContributionType;
         target.ContributionWeight = dto.ContributionWeight;
+        target.DependencyType = dto.DependencyType;
         target.EntityScope = dto.EntityScope;
+        target.BusinessUnit = dto.BusinessUnit;
+        target.Region = dto.Region;
         target.InheritCompanyScope = dto.InheritCompanyScope;
         target.PrimaryCompanyId = dto.PrimaryCompanyId;
-        target.ApplicableCompanyIds = dto.ApplicableCompanyIds?.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList() ?? new();
+        target.ApplicableCompanyIds = NormalizeIds(dto.ApplicableCompanyIds);
         target.DependencyNotes = dto.DependencyNotes;
+        target.PrimaryKpiMetric = dto.PrimaryKpiMetric;
+        target.UnitOfMeasure = dto.UnitOfMeasure;
+        target.DirectionOfPerformance = dto.DirectionOfPerformance;
+        target.ReportingFrequency = dto.ReportingFrequency;
+        target.ThresholdModel = dto.ThresholdModel;
         target.DecisionReference = dto.DecisionReference;
         target.EvidenceReference = dto.EvidenceReference;
+        target.LinkedInitiativeIds = NormalizeIds(dto.LinkedInitiativeIds);
+        target.LinkedProjectIds = NormalizeIds(dto.LinkedProjectIds);
+        target.LinkedRiskIssueIds = NormalizeIds(dto.LinkedRiskIssueIds);
+        target.LinkedDependencyIds = NormalizeIds(dto.LinkedDependencyIds);
+        target.DependencyLinks = NormalizeDependencyLinks(dto.DependencyLinks).Select(x => new ObjectiveDependencyLink
+        {
+            Id = x.Id,
+            DependencyTypeId = x.DependencyTypeId,
+            DependencyObjectType = x.DependencyObjectType,
+            DependencyReferenceId = x.DependencyReferenceId,
+            DependencyReferenceText = x.DependencyReferenceText,
+            DependencyCriticality = x.DependencyCriticality
+        }).ToList();
+        target.ApprovedBy = dto.ApprovedBy;
+        target.ApprovedOn = dto.ApprovedOn;
+        target.EffectiveDate = dto.EffectiveDate;
+        target.ReviewCadence = dto.ReviewCadence;
+        target.NextReviewDate = dto.NextReviewDate;
+        target.ChangeReason = dto.ChangeReason;
         target.UpdatedBy = actor;
         target.SourceTemplateType = dto.SourceTemplateType;
         target.SourceTemplateId = dto.SourceTemplateId;
@@ -768,20 +1381,116 @@ public sealed class ObjectiveService : IObjectiveService
         target.SourceBlueprintPackId = dto.SourceBlueprintPackId;
         target.InstantiationBatchId = dto.InstantiationBatchId;
         target.CreatedFromLibrary = dto.CreatedFromLibrary;
+        target.AllowMultipleTargetMetrics = dto.AllowMultipleTargetMetrics;
+        target.AllowRowThresholdOverrides = dto.AllowRowThresholdOverrides;
+        target.YearlyBudgets = dto.YearlyBudgets.Select(b => new ObjectiveYearlyBudget
+        {
+            Year = b.Year,
+            RequestedBudget = b.RequestedBudget,
+            ApprovedBudget = b.ApprovedBudget,
+            ForecastBudget = b.ForecastBudget,
+            ActualBudget = b.ActualBudget,
+            VarianceAmount = b.VarianceAmount,
+            Commentary = b.Commentary
+        }).ToList();
         target.Metrics = dto.Metrics.Select(x => new ObjectiveMetric
         {
             Id = string.IsNullOrWhiteSpace(x.Id) ? Guid.NewGuid().ToString("N") : x.Id,
             ObjectiveId = target.Id,
+            ParentMetricAssignmentId = x.ParentMetricAssignmentId,
+            MetricDefId = x.MetricDefId,
+            MetricClass = x.MetricClass,
+            MetricRole = x.MetricRole,
             MetricName = x.MetricName,
             BaselineValue = x.BaselineValue,
+            BaselineDate = x.BaselineDate,
             TargetValue = x.TargetValue,
+            TargetPeriod = x.TargetPeriod,
+            Direction = x.Direction,
             AggregationMethod = x.AggregationMethod,
+            ThresholdTolerance = x.ThresholdTolerance,
+            PolarityCode = x.PolarityCode,
+            RollupEligibleFlag = x.RollupEligibleFlag,
+            ThresholdModelCode = x.ThresholdModelCode,
+            ReportingFrequencyCode = x.ReportingFrequencyCode,
+            ContributionWeight = x.ContributionWeight,
+            YearlyValues = x.YearlyValues.Select(y => new ObjectiveMetricYearValue
+            {
+                Year = y.Year,
+                TargetValue = y.TargetValue,
+                ActualValue = y.ActualValue,
+                ForecastValue = y.ForecastValue,
+                ThresholdMin = y.ThresholdMin,
+                ThresholdMax = y.ThresholdMax,
+                Commentary = y.Commentary
+            }).ToList(),
+            TargetDate = x.TargetDate,
+            FiscalPeriodId = x.FiscalPeriodId,
+            ThresholdValue = x.ThresholdValue,
+            Notes = x.Notes,
             UnitOfMeasure = x.UnitOfMeasure,
             MetricBindingStatus = x.MetricBindingStatus,
             CreatedAt = x.CreatedAt == default ? DateTime.UtcNow : x.CreatedAt,
             UpdatedAt = DateTime.UtcNow
         }).ToList();
     }
+}
+
+internal static class GoalPlanningContextResolver
+{
+    public static async Task<Result<GoalPlanningContextDto>> ResolveForGoalAsync(
+        GoalAggregate goal,
+        IStrategyPeriodRepository strategyPeriods,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(goal.StrategyPeriodId))
+        {
+            return Result<GoalPlanningContextDto>.Failure(
+                EnterpriseStrategyErrorCodes.ValidationError,
+                new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["strategyPeriodId"] = new() { "Goal does not have an assigned strategy period." }
+                });
+        }
+
+        var period = await strategyPeriods.GetByIdAsync(goal.StrategyPeriodId.Trim(), cancellationToken);
+        if (period is null)
+        {
+            return Result<GoalPlanningContextDto>.Failure(
+                EnterpriseStrategyErrorCodes.ValidationError,
+                new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["strategyPeriodId"] = new() { "Assigned strategy period no longer exists." }
+                });
+        }
+
+        return Result<GoalPlanningContextDto>.Success(ToContext(period));
+    }
+
+    public static async Task<GoalPlanningContextDto?> TryResolveForGoalAsync(
+        GoalAggregate goal,
+        IStrategyPeriodRepository strategyPeriods,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(goal.StrategyPeriodId))
+            return null;
+
+        var period = await strategyPeriods.GetByIdAsync(goal.StrategyPeriodId.Trim(), cancellationToken);
+        return period is null ? null : ToContext(period);
+    }
+
+    private static GoalPlanningContextDto ToContext(StrategyPeriodAggregate period) => new()
+    {
+        StrategyPeriodId = period.Id,
+        StrategyPeriodStatus = period.Status,
+        PlanningCycleId = period.PlanningCycleId,
+        StartDate = period.StartDate,
+        EndDate = period.EndDate,
+        CompanyId = period.CompanyId,
+        BusinessUnitId = period.BusinessUnitId,
+        RegionId = period.RegionId,
+        ReviewCadence = period.ReviewCadence
+    };
 }
 
 public sealed class ConnectionService : IConnectionService

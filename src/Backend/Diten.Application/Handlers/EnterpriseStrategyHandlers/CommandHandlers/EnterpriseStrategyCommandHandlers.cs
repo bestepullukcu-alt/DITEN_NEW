@@ -196,3 +196,59 @@ public sealed class SyncProjectsCommandHandler : IRequestHandler<SyncProjectsCom
     public Task<Result<SyncResultDto>> Handle(SyncProjectsCommand request, CancellationToken cancellationToken) =>
         _service.SyncAsync(request.CorrelationId, request.Actor, cancellationToken);
 }
+
+public sealed class CreateStrategyLinkedProjectCommandHandler : IRequestHandler<CreateStrategyLinkedProjectCommand, Result<ProjectStrategyLinkViewDto>>
+{
+    private readonly IProjectOrchestrationService _service;
+    public CreateStrategyLinkedProjectCommandHandler(IProjectOrchestrationService service) => _service = service;
+    public Task<Result<ProjectStrategyLinkViewDto>> Handle(CreateStrategyLinkedProjectCommand request, CancellationToken cancellationToken) =>
+        _service.CreateStrategyLinkedAsync(request.Project, request.StrategyContext, request.Actor, request.CorrelationId, cancellationToken);
+}
+
+public sealed class CreatePlanningCycleCommandHandler : IRequestHandler<CreatePlanningCycleCommand, Result<PlanningCycleDto>>
+{
+    private readonly IPlanningCycleService _service;
+    public CreatePlanningCycleCommandHandler(IPlanningCycleService service) => _service = service;
+    public Task<Result<PlanningCycleDto>> Handle(CreatePlanningCycleCommand request, CancellationToken cancellationToken) =>
+        _service.CreatePlanningCycleAsync(request.PlanningCycle, request.Actor, cancellationToken);
+}
+
+public sealed class UpdatePlanningCycleCommandHandler : IRequestHandler<UpdatePlanningCycleCommand, Result<PlanningCycleDto>>
+{
+    private readonly IPlanningCycleService _service;
+    public UpdatePlanningCycleCommandHandler(IPlanningCycleService service) => _service = service;
+    public Task<Result<PlanningCycleDto>> Handle(UpdatePlanningCycleCommand request, CancellationToken cancellationToken) =>
+        _service.UpdatePlanningCycleAsync(request.PlanningCycleId, request.PlanningCycle, request.Actor, cancellationToken);
+}
+
+public sealed class ChangePlanningCycleStatusCommandHandler : IRequestHandler<ChangePlanningCycleStatusCommand, Result<PlanningCycleDto>>
+{
+    private readonly IPlanningCycleService _service;
+    public ChangePlanningCycleStatusCommandHandler(IPlanningCycleService service) => _service = service;
+    public Task<Result<PlanningCycleDto>> Handle(ChangePlanningCycleStatusCommand request, CancellationToken cancellationToken) =>
+        _service.ChangePlanningCycleStatusAsync(request.PlanningCycleId, request.Status, request.Actor, cancellationToken);
+}
+
+public sealed class CreateStrategyPeriodCommandHandler : IRequestHandler<CreateStrategyPeriodCommand, Result<StrategyPeriodDto>>
+{
+    private readonly IPlanningCycleService _service;
+    public CreateStrategyPeriodCommandHandler(IPlanningCycleService service) => _service = service;
+    public Task<Result<StrategyPeriodDto>> Handle(CreateStrategyPeriodCommand request, CancellationToken cancellationToken) =>
+        _service.CreateStrategyPeriodAsync(request.StrategyPeriod, request.Actor, cancellationToken);
+}
+
+public sealed class UpdateStrategyPeriodCommandHandler : IRequestHandler<UpdateStrategyPeriodCommand, Result<StrategyPeriodDto>>
+{
+    private readonly IPlanningCycleService _service;
+    public UpdateStrategyPeriodCommandHandler(IPlanningCycleService service) => _service = service;
+    public Task<Result<StrategyPeriodDto>> Handle(UpdateStrategyPeriodCommand request, CancellationToken cancellationToken) =>
+        _service.UpdateStrategyPeriodAsync(request.StrategyPeriodId, request.StrategyPeriod, request.Actor, cancellationToken);
+}
+
+public sealed class ChangeStrategyPeriodStatusCommandHandler : IRequestHandler<ChangeStrategyPeriodStatusCommand, Result<StrategyPeriodDto>>
+{
+    private readonly IPlanningCycleService _service;
+    public ChangeStrategyPeriodStatusCommandHandler(IPlanningCycleService service) => _service = service;
+    public Task<Result<StrategyPeriodDto>> Handle(ChangeStrategyPeriodStatusCommand request, CancellationToken cancellationToken) =>
+        _service.ChangeStrategyPeriodStatusAsync(request.StrategyPeriodId, request.Status, request.Actor, cancellationToken);
+}

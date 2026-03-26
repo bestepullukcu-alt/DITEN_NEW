@@ -4,6 +4,7 @@ using Diten.Application.EnterpriseStrategy.Repositories;
 using Diten.Application.EnterpriseStrategy.Services;
 using Diten.Application.EnterpriseStrategy.Shared;
 using Diten.Domain.Aggregates.EnterpriseStrategy;
+using System.Linq;
 using System.Security.Claims;
 
 namespace Diten.Application.Tests;
@@ -16,7 +17,20 @@ public sealed class EnterpriseStrategyModuleTests
         var goals = new InMemoryGoalRepository(new GoalAggregate { Id = "goal-1", Name = "Existing" });
         var service = BuildGoalService(goals);
 
-        var result = await service.CreateAsync(new GoalDto { Id = "goal-1", Name = "Duplicate attempt" }, "tester", "corr");
+        var result = await service.CreateAsync(new GoalDto
+        {
+            Id = "goal-1",
+            Name = "Duplicate attempt",
+            Category = "Growth",
+            OwnerId = "usr-ceo",
+            Owner = "Chief Executive Officer",
+            Status = "Draft",
+            Priority = "Medium",
+            Statement = "Duplicate id validation",
+            PlanningHorizonStart = new DateTime(2027, 1, 1),
+            PlanningHorizonEnd = new DateTime(2028, 12, 31),
+            ScopeMode = "Enterprise"
+        }, "tester", "corr");
 
         Assert.False(result.IsSuccess);
         Assert.Equal(EnterpriseStrategyErrorCodes.Conflict, result.ErrorCode);
@@ -26,11 +40,71 @@ public sealed class EnterpriseStrategyModuleTests
     public async Task Activation_Rules_Enforced_For_Goal()
     {
         var service = BuildGoalService(new InMemoryGoalRepository());
-        var result = await service.CreateAsync(new GoalDto { Id = "goal-2", Name = "Goal", Status = "Active" }, "tester", "corr");
+        var result = await service.CreateAsync(new GoalDto
+        {
+            Id = "goal-2",
+            Name = "Goal",
+            OwnerId = "usr-ceo",
+            Owner = "Chief Executive Officer",
+            Status = "Active",
+            Priority = "Medium",
+            Statement = "Activation rule test",
+            PlanningHorizonStart = new DateTime(2027, 1, 1),
+            PlanningHorizonEnd = new DateTime(2028, 12, 31),
+            ScopeMode = "Enterprise"
+        }, "tester", "corr");
 
         Assert.False(result.IsSuccess);
         Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.ErrorCode);
         Assert.True(result.Errors.ContainsKey("category"));
+    }
+
+    [Fact]
+    public async Task End_Year_Before_Start_Year_Is_Rejected()
+    {
+        var service = BuildGoalService(new InMemoryGoalRepository());
+        var result = await service.CreateAsync(new GoalDto
+        {
+            Name = "Planning Validation",
+            Category = "Growth",
+            OwnerId = "usr-ceo",
+            Owner = "Chief Executive Officer",
+            Status = "Draft",
+            Priority = "Medium",
+            Statement = "Testing date validation",
+            PlanningHorizonStart = new DateTime(2030, 1, 1),
+            PlanningHorizonEnd = new DateTime(2029, 12, 31),
+            ScopeMode = "Enterprise"
+        }, "tester", "corr");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.ErrorCode);
+        Assert.True(result.Errors.ContainsKey("planning.endYear"));
+    }
+
+    [Fact]
+    public async Task Enterprise_Scope_With_Companies_Is_Rejected()
+    {
+        var service = BuildGoalService(new InMemoryGoalRepository());
+        var result = await service.CreateAsync(new GoalDto
+        {
+            Name = "Scope Validation",
+            Category = "Growth",
+            OwnerId = "usr-ceo",
+            Owner = "Chief Executive Officer",
+            Status = "Draft",
+            Priority = "Medium",
+            Statement = "Testing enterprise scope",
+            PlanningHorizonStart = new DateTime(2027, 1, 1),
+            PlanningHorizonEnd = new DateTime(2029, 12, 31),
+            ScopeMode = "Enterprise",
+            PrimaryCompanyId = "cmp-001",
+            ApplicableCompanyIds = new() { "cmp-001" }
+        }, "tester", "corr");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.ErrorCode);
+        Assert.True(result.Errors.ContainsKey("companyScope.primaryCompanyId"));
     }
 
     [Fact]
@@ -57,7 +131,7 @@ public sealed class EnterpriseStrategyModuleTests
         var objectives = new InMemoryObjectiveRepository(new ObjectiveAggregate { Id = "obj-1", ParentGoalId = "goal-4", Status = "Active" });
         var initiative = new InMemoryInitiativeLinkRepository(new InitiativeStrategyLinkAggregate { Id = "i-1", ParentGoalId = "goal-4", InitiativeId = "init-1" });
         var project = new InMemoryProjectLinkRepository(new ProjectStrategyLinkAggregate { Id = "p-1", ParentGoalId = "goal-4", ProjectId = "prj-1" });
-        var service = new GoalService(goals, objectives, initiative, project, new NoOpEnterpriseStrategyAuditSink());
+        var service = new GoalService(goals, objectives, initiative, project, new InMemoryStrategyPeriodRepository(), new NoOpEnterpriseStrategyAuditSink());
 
         var result = await service.GetSummaryAsync("goal-4");
 
@@ -94,7 +168,20 @@ public sealed class EnterpriseStrategyModuleTests
     [Fact]
     public async Task Initiative_Duplicate_Alignment_Rejected()
     {
-        var goals = new InMemoryGoalRepository(new GoalAggregate { Id = "goal-1", Name = "G1" });
+        var goals = new InMemoryGoalRepository(new GoalAggregate
+        {
+            Id = "goal-1",
+            Name = "G1",
+            Category = "Growth",
+            OwnerId = "usr-ceo",
+            Owner = "Chief Executive Officer",
+            Status = "Draft",
+            Priority = "Medium",
+            Statement = "Fixture goal",
+            PlanningHorizonStart = new DateTime(2027, 1, 1),
+            PlanningHorizonEnd = new DateTime(2028, 12, 31),
+            ScopeMode = "Enterprise"
+        });
         var objectives = new InMemoryObjectiveRepository(new ObjectiveAggregate { Id = "obj-1", ParentGoalId = "goal-1", Name = "O1" });
         var links = new InMemoryInitiativeLinkRepository(new InitiativeStrategyLinkAggregate { Id = "lnk-1", InitiativeId = "init-001", ParentObjectiveId = "obj-1", ParentGoalId = "goal-1" });
         var service = new InitiativeOrchestrationService(new MockPpmInitiativeReadAdapter(), new InMemoryPpmInitiativeCacheRepository(), links, new InMemoryProjectLinkRepository(), objectives, goals, new NoOpEnterpriseStrategyAuditSink());
@@ -103,7 +190,8 @@ public sealed class EnterpriseStrategyModuleTests
         {
             InitiativeId = "init-002",
             ParentObjectiveId = "obj-1",
-            StrategyLinkStatus = "Linked"
+            StrategyLinkStatus = "Linked",
+            SponsoringCompanyId = "cmp-001"
         }, 0, "tester", "corr");
 
         Assert.False(result.IsSuccess);
@@ -132,7 +220,20 @@ public sealed class EnterpriseStrategyModuleTests
     [Fact]
     public async Task Project_Orchestration_Only_Boundary_Enforced()
     {
-        var goals = new InMemoryGoalRepository(new GoalAggregate { Id = "goal-1", Name = "G1" });
+        var goals = new InMemoryGoalRepository(new GoalAggregate
+        {
+            Id = "goal-1",
+            Name = "G1",
+            Category = "Growth",
+            OwnerId = "usr-ceo",
+            Owner = "Chief Executive Officer",
+            Status = "Draft",
+            Priority = "Medium",
+            Statement = "Fixture goal",
+            PlanningHorizonStart = new DateTime(2027, 1, 1),
+            PlanningHorizonEnd = new DateTime(2028, 12, 31),
+            ScopeMode = "Enterprise"
+        });
         var objectives = new InMemoryObjectiveRepository(new ObjectiveAggregate { Id = "obj-1", ParentGoalId = "goal-1", Name = "O1" });
         var initiatives = new InMemoryInitiativeLinkRepository(new InitiativeStrategyLinkAggregate
         {
@@ -157,7 +258,20 @@ public sealed class EnterpriseStrategyModuleTests
     [Fact]
     public async Task Initiative_Stale_Write_Rejected()
     {
-        var goals = new InMemoryGoalRepository(new GoalAggregate { Id = "goal-1", Name = "G1" });
+        var goals = new InMemoryGoalRepository(new GoalAggregate
+        {
+            Id = "goal-1",
+            Name = "G1",
+            Category = "Growth",
+            OwnerId = "usr-ceo",
+            Owner = "Chief Executive Officer",
+            Status = "Draft",
+            Priority = "Medium",
+            Statement = "Fixture goal",
+            PlanningHorizonStart = new DateTime(2027, 1, 1),
+            PlanningHorizonEnd = new DateTime(2028, 12, 31),
+            ScopeMode = "Enterprise"
+        });
         var objectives = new InMemoryObjectiveRepository(new ObjectiveAggregate { Id = "obj-1", ParentGoalId = "goal-1", Name = "O1" });
         var links = new InMemoryInitiativeLinkRepository(new InitiativeStrategyLinkAggregate
         {
@@ -175,7 +289,8 @@ public sealed class EnterpriseStrategyModuleTests
             InitiativeId = "init-001",
             ParentObjectiveId = "obj-1",
             StrategyLinkStatus = "Linked",
-            Version = 1
+            Version = 1,
+            SponsoringCompanyId = "cmp-001"
         }, expectedVersion: 1, actor: "tester", correlationId: "corr");
 
         Assert.False(result.IsSuccess);
@@ -185,7 +300,20 @@ public sealed class EnterpriseStrategyModuleTests
     [Fact]
     public async Task Connection_Graph_Validation_Rejects_Cycle()
     {
-        var goals = new InMemoryGoalRepository(new GoalAggregate { Id = "goal-1", Name = "G1" });
+        var goals = new InMemoryGoalRepository(new GoalAggregate
+        {
+            Id = "goal-1",
+            Name = "G1",
+            Category = "Growth",
+            OwnerId = "usr-ceo",
+            Owner = "Chief Executive Officer",
+            Status = "Draft",
+            Priority = "Medium",
+            Statement = "Fixture goal",
+            PlanningHorizonStart = new DateTime(2027, 1, 1),
+            PlanningHorizonEnd = new DateTime(2028, 12, 31),
+            ScopeMode = "Enterprise"
+        });
         var objectives = new InMemoryObjectiveRepository(new ObjectiveAggregate { Id = "obj-1", ParentGoalId = "goal-1", Name = "O1" });
         var connections = new InMemoryConnectionRepository(
             new StrategyConnectionAggregate { Id = "c1", FromType = "Goal", FromId = "goal-1", ToType = "Objective", ToId = "obj-1", Status = "Active" },
@@ -218,8 +346,9 @@ public sealed class EnterpriseStrategyModuleTests
         var connections = new InMemoryConnectionRepository();
         var audit = new NoOpEnterpriseStrategyAuditSink();
 
-        var goalService = new GoalService(goals, objectives, initiativeLinks, projectLinks, audit);
-        var objectiveService = new ObjectiveService(objectives, goals, initiativeLinks, projectLinks, audit);
+        var strategyPeriods = new InMemoryStrategyPeriodRepository();
+        var goalService = new GoalService(goals, objectives, initiativeLinks, projectLinks, strategyPeriods, audit);
+        var objectiveService = new ObjectiveService(objectives, goals, strategyPeriods, initiativeLinks, projectLinks, audit);
         var connectionService = new ConnectionService(connections, goals, objectives, audit);
         var initiativeService = new InitiativeOrchestrationService(new MockPpmInitiativeReadAdapter(), new InMemoryPpmInitiativeCacheRepository(), initiativeLinks, projectLinks, objectives, goals, audit);
         var projectService = new ProjectOrchestrationService(new MockPpmProjectReadAdapter(), new InMemoryPpmProjectCacheRepository(), projectLinks, initiativeLinks, objectives, audit);
@@ -229,12 +358,48 @@ public sealed class EnterpriseStrategyModuleTests
             Id = "goal-e2e",
             Name = "Revenue Growth",
             Category = "Growth",
-            Owner = "CEO",
+            OwnerId = "usr-ceo",
+            Owner = "Chief Executive Officer",
             Status = "Draft",
+            Priority = "Medium",
+            Statement = "Improve growth through operational performance.",
+            PlanningHorizonStart = new DateTime(2027, 1, 1),
+            PlanningHorizonEnd = new DateTime(2030, 12, 31),
+            ScopeMode = "Enterprise",
             Metrics = new()
             {
-                new GoalMetricDto { Id = "gm-1", MetricName = "Revenue", BaselineValue = 10, TargetValue = 20, MetricType = "KPI", UnitOfMeasure = "%", AggregationMethod = "Latest", MetricBindingStatus = "Bound" },
-                new GoalMetricDto { Id = "gm-2", MetricName = "Margin", BaselineValue = 5, TargetValue = 8, MetricType = "KPI", UnitOfMeasure = "%", AggregationMethod = "Latest", MetricBindingStatus = "Bound" }
+                new GoalMetricDto
+                {
+                    Id = "gm-1",
+                    MetricName = "Revenue",
+                    BaselineValue = 10,
+                    TargetValue = 20,
+                    MetricType = "%",
+                    UnitOfMeasure = "Percentage",
+                    AggregationMethod = "Managed",
+                    MetricOrigin = "Local",
+                    MetricRole = "Strategic",
+                    RestrictionMode = "GoalGovernedStructure",
+                    SortOrder = 1,
+                    MetricBindingStatus = "Bound",
+                    YearlyValues = Enumerable.Range(2027, 4).Select(y => new GoalMetricYearValueDto { Year = y, TargetValue = 10 }).ToList()
+                },
+                new GoalMetricDto
+                {
+                    Id = "gm-2",
+                    MetricName = "Margin",
+                    BaselineValue = 5,
+                    TargetValue = 8,
+                    MetricType = "%",
+                    UnitOfMeasure = "Percentage",
+                    AggregationMethod = "Managed",
+                    MetricOrigin = "Local",
+                    MetricRole = "Strategic",
+                    RestrictionMode = "GoalGovernedStructure",
+                    SortOrder = 2,
+                    MetricBindingStatus = "Bound",
+                    YearlyValues = Enumerable.Range(2027, 4).Select(y => new GoalMetricYearValueDto { Year = y, TargetValue = 5 }).ToList()
+                }
             }
         }, "tester", "corr");
         Assert.True(createGoal.IsSuccess);
@@ -272,7 +437,8 @@ public sealed class EnterpriseStrategyModuleTests
             ParentObjectiveId = "obj-e2e",
             StrategyLinkStatus = "Linked",
             ContributionType = "Direct",
-            ContributionWeight = 60
+            ContributionWeight = 60,
+            SponsoringCompanyId = "cmp-001"
         }, 0, "tester", "corr");
         Assert.True(linkInitiative.IsSuccess);
 
@@ -281,7 +447,8 @@ public sealed class EnterpriseStrategyModuleTests
             ProjectId = "prj-001",
             ParentInitiativeId = "init-001",
             StrategyLinkStatus = "Linked",
-            ContributionNote = "Execution package"
+            ContributionNote = "Execution package",
+            DeliveryCompanyId = "cmp-001"
         }, 0, "tester", "corr");
         Assert.True(linkProject.IsSuccess);
 
@@ -293,7 +460,7 @@ public sealed class EnterpriseStrategyModuleTests
     }
 
     private static GoalService BuildGoalService(InMemoryGoalRepository goals)
-        => new(goals, new InMemoryObjectiveRepository(), new InMemoryInitiativeLinkRepository(), new InMemoryProjectLinkRepository(), new NoOpEnterpriseStrategyAuditSink());
+        => new(goals, new InMemoryObjectiveRepository(), new InMemoryInitiativeLinkRepository(), new InMemoryProjectLinkRepository(), new InMemoryStrategyPeriodRepository(), new NoOpEnterpriseStrategyAuditSink());
 }
 
 sealed class InMemoryGoalRepository : IGoalRepository
@@ -320,6 +487,24 @@ sealed class InMemoryObjectiveRepository : IObjectiveRepository
     public Task<IReadOnlyList<ObjectiveAggregate>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ObjectiveAggregate>>(_rows.ToList());
     public Task AddAsync(ObjectiveAggregate aggregate, CancellationToken cancellationToken = default) { _rows.Add(aggregate); return Task.CompletedTask; }
     public Task UpdateAsync(ObjectiveAggregate aggregate, CancellationToken cancellationToken = default)
+    {
+        var idx = _rows.FindIndex(x => x.Id == aggregate.Id);
+        if (idx >= 0) _rows[idx] = aggregate;
+        return Task.CompletedTask;
+    }
+}
+
+sealed class InMemoryStrategyPeriodRepository : IStrategyPeriodRepository
+{
+    private readonly List<StrategyPeriodAggregate> _rows = new();
+    public InMemoryStrategyPeriodRepository(params StrategyPeriodAggregate[] rows) => _rows.AddRange(rows);
+    public Task<StrategyPeriodAggregate?> GetByIdAsync(string id, CancellationToken cancellationToken = default) => Task.FromResult(_rows.FirstOrDefault(x => x.Id == id));
+    public Task<StrategyPeriodAggregate?> GetByCodeAsync(string code, CancellationToken cancellationToken = default) => Task.FromResult(_rows.FirstOrDefault(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)));
+    public Task<IReadOnlyList<StrategyPeriodAggregate>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<StrategyPeriodAggregate>>(_rows.ToList());
+    public Task<IReadOnlyList<StrategyPeriodAggregate>> ListByPlanningCycleIdAsync(string planningCycleId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<StrategyPeriodAggregate>>(_rows.Where(x => string.Equals(x.PlanningCycleId, planningCycleId, StringComparison.OrdinalIgnoreCase)).ToList());
+    public Task AddAsync(StrategyPeriodAggregate aggregate, CancellationToken cancellationToken = default) { _rows.Add(aggregate); return Task.CompletedTask; }
+    public Task UpdateAsync(StrategyPeriodAggregate aggregate, CancellationToken cancellationToken = default)
     {
         var idx = _rows.FindIndex(x => x.Id == aggregate.Id);
         if (idx >= 0) _rows[idx] = aggregate;

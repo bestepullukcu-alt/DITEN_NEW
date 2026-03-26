@@ -133,3 +133,33 @@ public sealed class GetProjectUpstreamLineageQuery : IRequest<Result<string>>
 {
     public string ProjectId { get; set; } = string.Empty;
 }
+
+public sealed class ListPlanningCyclesQuery : IRequest<Result<IReadOnlyList<PlanningCycleDto>>>
+{
+    public string? Search { get; set; }
+    public string? Status { get; set; }
+}
+
+public sealed class GetPlanningCycleByIdQuery : IRequest<Result<PlanningCycleDto>>
+{
+    public string PlanningCycleId { get; set; } = string.Empty;
+}
+
+public sealed class ListStrategyPeriodsQuery : IRequest<Result<IReadOnlyList<StrategyPeriodDto>>>
+{
+    public string? PlanningCycleId { get; set; }
+    public string? Search { get; set; }
+    public string? Status { get; set; }
+}
+
+public sealed class GetStrategyPeriodByIdQuery : IRequest<Result<StrategyPeriodDto>>
+{
+    public string StrategyPeriodId { get; set; } = string.Empty;
+}
+
+public sealed class ResolveDefaultStrategyPeriodQuery : IRequest<Result<StrategyPeriodDto>>
+{
+    public string CompanyId { get; set; } = string.Empty;
+    public string? BusinessUnitId { get; set; }
+    public string? RegionId { get; set; }
+}

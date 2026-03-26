@@ -58,8 +58,8 @@ public sealed class MockPpmInitiativeReadAdapter : IPpmInitiativeReadAdapter
 {
     private readonly List<PpmInitiativeReadModel> _data =
     [
-        new() { InitiativeId = "init-001", InitiativeName = "Operational Excellence Wave 1", Description = "Workflow simplification", Owner = "Delivery PMO", Status = "Active", Type = "Transformation", WaveOrPhase = "Wave 1", Priority = "High", Complexity = "High", PrimaryKpi = "Cycle Time", BudgetEnvelope = "$2.2M", Maturity = "Executing", SourceUpdatedAt = DateTime.UtcNow.AddDays(-1) },
-        new() { InitiativeId = "init-002", InitiativeName = "Customer Insights Platform", Description = "CDP foundation", Owner = "Data Office", Status = "Active", Type = "Technology", WaveOrPhase = "Wave 2", Priority = "Medium", Complexity = "Medium", PrimaryKpi = "NPS", BudgetEnvelope = "$1.4M", Maturity = "Planning", SourceUpdatedAt = DateTime.UtcNow.AddDays(-2) }
+        new() { InitiativeId = "init-001", InitiativeName = "Operational Excellence Wave 1", Description = "Workflow simplification", Owner = string.Empty, Status = "Active", Type = "Transformation", WaveOrPhase = "Wave 1", Priority = "High", Complexity = "High", PrimaryKpi = "Cycle Time", BudgetEnvelope = "$2.2M", Maturity = "Executing", SourceUpdatedAt = DateTime.UtcNow.AddDays(-1) },
+        new() { InitiativeId = "init-002", InitiativeName = "Customer Insights Platform", Description = "CDP foundation", Owner = string.Empty, Status = "Active", Type = "Technology", WaveOrPhase = "Wave 2", Priority = "Medium", Complexity = "Medium", PrimaryKpi = "NPS", BudgetEnvelope = "$1.4M", Maturity = "Planning", SourceUpdatedAt = DateTime.UtcNow.AddDays(-2) }
     ];
 
     public Task<IReadOnlyList<PpmInitiativeReadModel>> ListAsync(int page, int pageSize, CancellationToken cancellationToken = default)
@@ -79,8 +79,8 @@ public sealed class MockPpmProjectReadAdapter : IPpmProjectReadAdapter
 {
     private readonly List<PpmProjectReadModel> _data =
     [
-        new() { ProjectId = "prj-001", ProjectName = "ERP Upgrade", Description = "Finance and operations upgrade", OwnerPm = "PM-01", Sponsor = "CFO", Status = "Active", Phase = "Execution", DeliveryType = "Program", SuccessMetric = "Close Cycle", RiskRating = "Medium", ReadinessStatus = "Ready", BudgetSummary = "$6.8M", SourceUpdatedAt = DateTime.UtcNow.AddDays(-1) },
-        new() { ProjectId = "prj-002", ProjectName = "Sales Workflow Automation", Description = "CRM process automation", OwnerPm = "PM-02", Sponsor = "CRO", Status = "Active", Phase = "Execution", DeliveryType = "Project", SuccessMetric = "Lead Time", RiskRating = "Low", ReadinessStatus = "Ready", BudgetSummary = "$1.1M", SourceUpdatedAt = DateTime.UtcNow.AddDays(-3) }
+        new() { ProjectId = "prj-001", ProjectName = "ERP Upgrade", Description = "Finance and operations upgrade", OwnerPm = string.Empty, Sponsor = "CFO", Status = "Active", Phase = "Execution", DeliveryType = "Program", SuccessMetric = "Close Cycle", RiskRating = "Medium", ReadinessStatus = "Ready", BudgetSummary = "$6.8M", SourceUpdatedAt = DateTime.UtcNow.AddDays(-1) },
+        new() { ProjectId = "prj-002", ProjectName = "Sales Workflow Automation", Description = "CRM process automation", OwnerPm = string.Empty, Sponsor = "CRO", Status = "Active", Phase = "Execution", DeliveryType = "Project", SuccessMetric = "Lead Time", RiskRating = "Low", ReadinessStatus = "Ready", BudgetSummary = "$1.1M", SourceUpdatedAt = DateTime.UtcNow.AddDays(-3) }
     ];
 
     public Task<IReadOnlyList<PpmProjectReadModel>> ListAsync(int page, int pageSize, CancellationToken cancellationToken = default)

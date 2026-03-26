@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Diten.Application.Common.Models;
 
 namespace Diten.Application.Dtos.EnterpriseStrategy;
@@ -66,6 +67,31 @@ public sealed class StrategyTemplateDetailDto
     public string Priority { get; set; } = string.Empty;
     public Dictionary<string, string> Attributes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public IReadOnlyList<Dictionary<string, string>> Metrics { get; set; } = Array.Empty<Dictionary<string, string>>();
+    /// <summary>Populated for Goal templates: structured metrics including yearly targets.</summary>
+    public IReadOnlyList<GoalTemplateMetricSnapshotDto> GoalMetrics { get; set; } = Array.Empty<GoalTemplateMetricSnapshotDto>();
+    /// <summary>Populated for Goal templates: strategic yearly budget envelope.</summary>
+    public IReadOnlyList<GoalYearlyBudgetEnvelopeDto> GoalYearlyBudgets { get; set; } = Array.Empty<GoalYearlyBudgetEnvelopeDto>();
+    /// <summary>Populated for Goal templates: structured prefill alongside <see cref="GoalMetrics"/> / <see cref="GoalYearlyBudgets"/>.</summary>
+    public GoalTemplatePrefillDto? GoalPrefill { get; set; }
+}
+
+public sealed class GoalTemplateMetricSnapshotDto
+{
+    /// <summary>Stable id of the metric row within the Strategy Library (template metric document id).</summary>
+    public string TemplateMetricId { get; set; } = string.Empty;
+    public string MetricName { get; set; } = string.Empty;
+    public string MetricType { get; set; } = string.Empty;
+    public decimal BaselineValue { get; set; }
+    public decimal TargetValue { get; set; }
+    public string UnitOfMeasure { get; set; } = string.Empty;
+    public string AggregationMethod { get; set; } = string.Empty;
+    public bool CascadeMetric { get; set; } = true;
+    public string MetricOrigin { get; set; } = "Local";
+    public string MetricRole { get; set; } = "Strategic";
+    public string RestrictionMode { get; set; } = "GoalGovernedStructure";
+    public bool RollupEligible { get; set; } = true;
+    [JsonPropertyName("yearlyValues")]
+    public IReadOnlyList<GoalMetricYearValueDto> YearlyValues { get; set; } = Array.Empty<GoalMetricYearValueDto>();
 }
 
 public sealed class StrategyLibraryImportPayloadDto

@@ -34,7 +34,7 @@
         <div class="small text-muted mb-2">Actions</div>
         <div class="d-flex flex-wrap gap-2 align-items-center">
             <a class="btn btn-sm btn-outline-primary" href="/management-governance/enterprise-strategy-business-performance/kpis/library">Create from KPI Library</a>
-            <button id="kpi-create" class="btn btn-sm btn-primary">Create Blank KPI</button>
+            <button id="kpi-create" class="btn btn-sm btn-primary esbp-create-btn">Create</button>
             <input id="kpi-import-file" type="file" class="d-none" accept=".csv,.tsv,.xlsx,.xls" />
             <div class="dropdown">
                 <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Data Actions</button>
@@ -88,8 +88,8 @@
                     <div class="col-12 col-md-6"><label class="form-label es-required" for="kpi-category">KPI Category</label><select id="kpi-category" class="form-select"><option value="">Select category</option></select></div>
                     <div class="col-12 col-md-6"><label class="form-label es-required" for="kpi-type">KPI Type</label><select id="kpi-type" class="form-select"><option value="">Select type</option></select></div>
                     <div class="col-12"><label class="form-label" for="kpi-description">Description</label><textarea id="kpi-description" rows="2" class="form-control"></textarea></div>
-                    <div class="col-12 col-md-6"><label class="form-label es-required" for="kpi-owner">Owner</label><input id="kpi-owner" class="form-control" list="kpi-owner-list" /></div>
-                    <div class="col-12 col-md-6"><label class="form-label" for="kpi-backup-owner">Backup Owner / Steward</label><input id="kpi-backup-owner" class="form-control" list="kpi-owner-list" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label es-required" for="kpi-owner">Owner</label><select id="kpi-owner" class="form-select"><option value="">Select owner</option></select></div>
+                    <div class="col-12 col-md-6"><label class="form-label" for="kpi-backup-owner">Backup Owner / Steward</label><select id="kpi-backup-owner" class="form-select"><option value="">Select backup owner</option></select></div>
                     <div class="col-12 col-md-4"><label class="form-label es-required" for="kpi-unit">Unit of Measure</label><select id="kpi-unit" class="form-select"><option value="">Select unit</option></select></div>
                     <div class="col-12 col-md-4"><label class="form-label es-required" for="kpi-agg">Aggregation Method</label><select id="kpi-agg" class="form-select"><option value="">Select method</option></select></div>
                     <div class="col-12 col-md-4"><label class="form-label" for="kpi-frequency">Reporting Frequency</label><select id="kpi-frequency" class="form-select"><option value="">Select frequency</option><option>Weekly</option><option>Monthly</option><option>Quarterly</option><option>Semi-Annual</option><option>Annual</option></select></div>
@@ -105,7 +105,6 @@
                     <div class="col-12"><label class="form-label" for="kpi-notes">Notes</label><textarea id="kpi-notes" rows="2" class="form-control"></textarea></div>
                     <input id="kpi-version" type="hidden" />
                 </div>
-                <datalist id="kpi-owner-list"></datalist>
                 <datalist id="kpi-company-list"></datalist>
             </div>
             @{ ViewData["SaveId"] = "kpi-save"; ViewData["SaveLabel"] = "Create KPI"; }

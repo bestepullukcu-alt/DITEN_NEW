@@ -1,0 +1,134 @@
+@model Diten.WebUI.Models.EnterpriseStrategy.EnterpriseStrategyPageViewModel
+@{
+    ViewData["Title"] = "Planning Cycle Detail";
+    var cycleId = (ViewData["PlanningCycleId"]?.ToString() ?? string.Empty);
+}
+@await Html.PartialAsync("Components/_SubdomainShell", Model)
+
+<div class="row g-3">
+    <div class="col-12 col-lg-8">
+        <div class="card mb-3">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Planning Cycle @cycleId</h5>
+                <div class="btn-group btn-group-sm">
+                    <a href="/management-governance/enterprise-strategy-business-performance/planning/cycles" class="btn btn-outline-secondary">Back</a>
+                    <button id="planning-cycle-detail-edit" class="btn btn-primary" type="button">Edit</button>
+                    <button id="planning-cycle-detail-archive" class="btn btn-outline-danger" type="button">Archive</button>
+                    <button id="planning-cycle-detail-activate" class="btn btn-outline-success" type="button">Activate</button>
+                </div>
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>Core Metadata</strong>
+                <span id="planning-cycle-status-badge" class="badge bg-secondary">-</span>
+            </div>
+            <div class="card-body">
+                <div id="planning-cycle-detail-metadata" class="small text-muted">Loading...</div>
+            </div>
+        </div>
+        <div class="card esbp-table-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <strong>Linked Strategy Periods</strong>
+                    <span id="planning-cycle-linked-total" class="badge bg-label-primary">0 total</span>
+                    <span id="planning-cycle-linked-active" class="badge bg-label-success">0 active</span>
+                    <span id="planning-cycle-linked-draft" class="badge bg-label-warning">0 draft</span>
+                    <span id="planning-cycle-linked-archived" class="badge bg-label-secondary">0 archived</span>
+                </div>
+                <button id="planning-cycle-add-period" class="btn btn-primary btn-sm esbp-create-btn" type="button">Add Strategy Period</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table mb-0" id="planning-cycle-periods-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Name</th>
+                            <th>Company</th>
+                            <th>Business Unit / Function</th>
+                            <th>Region / Geography</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Review Cadence</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-4">
+        @await Html.PartialAsync("Components/_GovernanceSidePanel")
+    </div>
+</div>
+
+<div class="modal fade es-modal" id="planningCycleDetailEditorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Planning Cycle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2">
+                    <div class="col-12 col-md-6"><label class="form-label">Name</label><input id="planning-cycle-detail-name" class="form-control" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Code</label><input id="planning-cycle-detail-code" class="form-control" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Planning Cycle Type</label><select id="planning-cycle-detail-type" class="form-select"><option value="">Select</option></select></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Owner (Employee)</label><select id="planning-cycle-detail-owner" class="form-select"><option value="">Select owner</option></select></div>
+                    <div class="col-12"><label class="form-label">Description</label><textarea id="planning-cycle-detail-description" class="form-control" rows="2"></textarea></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Effective From</label><input id="planning-cycle-detail-effective-from" type="date" class="form-control" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Effective To</label><input id="planning-cycle-detail-effective-to" type="date" class="form-control" /></div>
+                </div>
+            </div>
+            <div class="modal-footer sticky-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="planning-cycle-detail-save" class="btn btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade es-modal" id="planningCycleAddPeriodModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Strategy Period</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="cycle-period-form-error" class="alert alert-danger d-none mb-3"></div>
+                <div class="row g-2">
+                    <div class="col-12 col-md-6"><label class="form-label">Name</label><input id="cycle-period-name" class="form-control" /></div>
+                    <input id="cycle-period-code" type="hidden" />
+                    <div class="col-12"><label class="form-label">Owner (Employee)</label><select id="cycle-period-owner" class="form-select"><option value="">Select owner</option></select></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Company</label><select id="cycle-period-company" class="form-select"><option value="">Select company</option></select></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Business Unit / Function</label><select id="cycle-period-bu" class="form-select"><option value="">Select business unit</option></select></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Region / Geography</label><select id="cycle-period-region" class="form-select"><option value="">Select region</option></select></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Review Cadence</label><select id="cycle-period-review" class="form-select"><option value="">Select</option></select></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Start Date</label><input id="cycle-period-start" type="date" class="form-control" /></div>
+                    <div class="col-12 col-md-6"><label class="form-label">End Date</label><input id="cycle-period-end" type="date" class="form-control" /></div>
+                    <div class="col-12">
+                        <div class="form-check mb-1">
+                            <input class="form-check-input" type="checkbox" id="cycle-period-default" />
+                            <label class="form-check-label" for="cycle-period-default">Is Default for Scope</label>
+                        </div>
+                        <div class="small text-muted">Use one active default per scope to support goal planning auto-resolution.</div>
+                    </div>
+                    <div class="col-12"><label class="form-label">Notes</label><textarea id="cycle-period-notes" class="form-control" rows="2"></textarea></div>
+                </div>
+            </div>
+            <div class="modal-footer sticky-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="cycle-period-save" class="btn btn-primary">Create</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>window.planningCycleDetailId = "@cycleId";</script>
+    <script src="~/assets/js/pages/enterprise-strategy/strategy-apis.js" asp-append-version="true"></script>
+    <script src="~/assets/js/pages/enterprise-strategy/planning-cycle-detail.js" asp-append-version="true"></script>
+}

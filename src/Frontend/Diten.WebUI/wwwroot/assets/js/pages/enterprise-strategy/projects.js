@@ -15,15 +15,17 @@
   const projectList = document.getElementById("link-project-list");
   const headerRow = document.getElementById("projects-header-row");
 
-  const state = { rows: [], filtered: [], initiatives: [], objectives: [], goals: [], selected: null };
+  const state = { rows: [], filtered: [], initiatives: [], objectives: [], goals: [], kpis: [], selected: null };
   const byId = (id) => document.getElementById(id);
   const importFileInput = byId("project-import-file");
   const importWorkbookInput = byId("project-import-workbook-file");
   const importPageActionBtn = byId("project-data-import-page");
   const importWorkbookActionBtn = byId("project-data-import-workbook");
   const ppmCreateBtn = byId("project-ppm-create");
-  const periodRegex = /^\d{4}-Q[1-4]$/;
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
   const workbook = window.enterpriseWorkbookOptions || {};
+  const resolveUserId = (value) => workbook.userId?.(value) || String(value || "").trim();
+  const resolveUserName = (value) => workbook.userDisplayName?.(value) || String(value || "").trim();
   const ppmRequiredIds = [
     "ppm-project-name",
     "ppm-parent-initiative",
@@ -31,9 +33,11 @@
     "ppm-project-sponsor",
     "ppm-project-status",
     "ppm-project-phase",
-    "ppm-project-delivery-company",
     "ppm-project-start-period",
-    "ppm-project-end-period"
+    "ppm-project-end-period",
+    "ppm-project-scope-mode",
+    "ppm-project-delivery-company",
+    "ppm-project-applicable-companies"
   ];
   const linkRequiredIds = ["link-project-id", "link-parent-initiative"];
   let ppmDirty = false;
@@ -48,6 +52,50 @@
   function getVal(id) {
     return byId(id)?.value?.trim() || "";
   }
+  function getMultiVals(id) {
+    return Array.from(byId(id)?.selectedOptions || []).map((x) => String(x.value || "").trim()).filter(Boolean);
+  }
+  function parseNumber(str) {
+    const raw = String(str || "").trim();
+    if (!raw) return null;
+    const n = parseFloat(raw.replace(/[^0-9.-]/g, ""));
+    return Number.isFinite(n) ? n : null;
+  }
+  function setVisible(el, show) {
+    if (!el) return;
+    const host = el.closest(".form-control-validation") || el.closest(".col-12") || el.parentElement;
+    if (host) host.classList.toggle("d-none", !show);
+    el.disabled = !show;
+  }
+  function applyScopeModeRules() {
+    const scopeMode = getVal("ppm-project-scope-mode");
+    const delivery = byId("ppm-project-delivery-company");
+    const applicable = byId("ppm-project-applicable-companies");
+    const isMulti = scopeMode === "MultiCompany";
+    setVisible(applicable, isMulti);
+    if (delivery) delivery.required = scopeMode === "SingleCompany" || isMulti;
+    if (applicable) applicable.required = isMulti;
+    if (!isMulti && applicable) {
+      Array.from(applicable.options || []).forEach((o) => { o.selected = false; });
+      window.enterpriseModalFormUtils?.clearFieldError?.(applicable);
+      if (window.jQuery) window.jQuery(applicable).trigger("change.select2");
+    }
+    if (scopeMode === "Enterprise" && delivery) delivery.required = false;
+  }
+  function applyBudgetTypeRules() {
+    const budgetType = getVal("ppm-project-budget-type");
+    const capex = byId("ppm-project-capex");
+    const opex = byId("ppm-project-opex");
+    if (!budgetType) { setVisible(capex, false); setVisible(opex, false); return; }
+    if (budgetType === "CapEx") { setVisible(capex, true); setVisible(opex, false); return; }
+    if (budgetType === "OpEx") { setVisible(capex, false); setVisible(opex, true); return; }
+    setVisible(capex, true); setVisible(opex, true);
+  }
+  function openSectionForField(fieldId) {
+    const el = byId(fieldId);
+    const section = el?.closest("details.es-collapsible-group");
+    if (section) section.open = true;
+  }
 
   function ensureInputDatalist(inputId, listId, values) {
     const input = byId(inputId);
@@ -60,25 +108,6 @@
       input.insertAdjacentElement("afterend", dl);
     }
     workbook.fillDatalist?.(dl, values || []);
-  }
-
-  function seededRows() {
-    return [
-      {
-        projectId: "PRJ-2027-001", parentInitiativeId: "INI-2027-001", parentObjectiveId: "OBJ-1001", parentGoalId: "G-001",
-        goal: "Grow recurring revenue", objective: "Expand digital channels", initiative: "Digital Sales Uplift", projectName: "Checkout Optimization",
-        description: "Revamp checkout funnel.", ownerPm: "S. Islam", sponsor: "CRO", status: "Planned", phase: "Build", startDate: "2027-02-01", endDate: "2028-03-31",
-        milestoneFlag: "Yes", dependencyIds: "PRJ-2027-010", deliveryType: "Product", successMetric: "Conversion rate", metricBaseline: "2.3", metricTarget: "4.2",
-        entityScope: "Regional", budgetSummary: "800k", riskRating: "Medium", readinessStatus: "Planned", decisionReference: "DEC-301", evidenceReference: "EVD-501", version: 1
-      },
-      {
-        projectId: "PRJ-2027-002", parentInitiativeId: "INI-2027-002", parentObjectiveId: "OBJ-1002", parentGoalId: "G-001",
-        goal: "Grow recurring revenue", objective: "Improve retention", initiative: "Retention Excellence", projectName: "Support Journey Redesign",
-        description: "Revise support operations.", ownerPm: "R. Ahmed", sponsor: "COO", status: "Active", phase: "Execution", startDate: "2027-05-01", endDate: "2029-01-31",
-        milestoneFlag: "No", dependencyIds: "", deliveryType: "Process", successMetric: "Churn %", metricBaseline: "12", metricTarget: "8",
-        entityScope: "Global", budgetSummary: "1.1M", riskRating: "Low", readinessStatus: "In-flight", decisionReference: "DEC-302", evidenceReference: "EVD-502", version: 2
-      }
-    ];
   }
 
   const filters = {
@@ -100,6 +129,7 @@
   let tableControls = null;
   let pager = null;
   let filterSummaryHost = null;
+  let filterDrawer = null;
   try {
     tableControls = window.enterpriseTableControls?.create({
       pageKey: "projects",
@@ -134,8 +164,8 @@
   } catch (err) {
     console.error("projects table controls init failed", err);
   }
-  const toolbarEl = byId("project-apply-filters")?.parentElement || null;
-  filterSummaryHost = window.enterpriseTablePageUtils?.ensureFilterSummaryHost?.(toolbarEl, "projects");
+  filterSummaryHost = document.getElementById("project-active-filters")
+    || window.enterpriseTablePageUtils?.ensureFilterSummaryHost?.(document.getElementById("project-open-filters")?.parentElement || null, "projects");
   pager = window.enterpriseTablePageUtils?.createPager?.({
     pageKey: "projectsTable",
     tableEl: document.getElementById("projects-table"),
@@ -152,6 +182,22 @@
     { key: "riskRating", label: "Risk Rating" }, { key: "readinessStatus", label: "Readiness Status" },
     { key: "version", label: "Version" }, { key: "actions", label: "Actions" }
   ];
+  const filterLabels = {
+    search: "Search",
+    status: "Status",
+    phase: "Stage / Phase",
+    risk: "Risk Rating",
+    parentGoal: "Parent Goal",
+    parentObjective: "Parent Objective",
+    parentInitiative: "Parent Initiative",
+    owner: "PM / Owner",
+    sponsor: "Sponsor",
+    delivery: "Delivery Type",
+    deliveryCompany: "Delivery Company",
+    fundingCompany: "Funding / Owning Company",
+    readiness: "Readiness Status",
+    scope: "Entity Scope"
+  };
 
   function deriveFromInitiative(initiativeId) {
     const ini = state.initiatives.find((x) => x.initiativeId === initiativeId);
@@ -167,7 +213,7 @@
     if (key === "initiative") return r.initiative || "-";
     if (key === "objective") return r.objective || "-";
     if (key === "goal") return r.goal || "-";
-    if (key === "ownerPm") return r.ownerPm || "-";
+    if (key === "ownerPm") return resolveUserName(r.ownerPm) || "-";
     if (key === "sponsor") return r.sponsor || "-";
     if (key === "status") return r.status || "-";
     if (key === "phase") return r.phase || "-";
@@ -197,8 +243,8 @@
     const hdr = headerRow || document.querySelector("#projects-table thead tr");
     if (hdr) {
       hdr.innerHTML = cols.map((c) => {
-      if (c.key === "actions") return `<th data-col-key="${c.key}" class="text-end es-row-actions-col">${c.label}</th>`;
-      return `<th data-col-key="${c.key}"><span class="es-col-drag-handle me-1" title="Drag to reorder">⋮⋮</span><button type="button" class="btn btn-link btn-sm p-0 text-decoration-none project-sort" data-key="${c.key}">${c.label}${tableControls?.sortIndicator?.(c.key) || ""}</button></th>`;
+      if (c.key === "actions") return `<th data-col-key="${c.key}" class="text-end es-row-actions-col"><span class="es-table-head-label">${c.label}</span></th>`;
+      return `<th data-col-key="${c.key}"><span class="es-col-drag-handle me-1" title="Drag to reorder">⋮⋮</span><button type="button" class="btn btn-link btn-sm p-0 text-decoration-none es-table-head-label project-sort" data-key="${c.key}">${c.label}${tableControls?.sortIndicator?.(c.key) || ""}</button></th>`;
     }).join("");
     }
     rows.forEach((r) => {
@@ -250,13 +296,13 @@
   function selectRow(r) {
     state.selected = r;
     detailCard.classList.remove("d-none");
-    detailContent.innerHTML = `<strong>${r.projectId}</strong> - ${r.projectName}<br/>Initiative: ${r.initiative}<br/>Status: ${r.status}<br/>PM: ${r.ownerPm}<br/>Risk: ${r.riskRating}`;
+    detailContent.innerHTML = `<strong>${r.projectId}</strong> - ${r.projectName}<br/>Initiative: ${r.initiative}<br/>Status: ${r.status}<br/>PM: ${resolveUserName(r.ownerPm) || "-"}<br/>Risk: ${r.riskRating}`;
   }
 
   function applyFilters(resetPage = true) {
     const q = String(filters.search.value || "").trim().toLowerCase();
     state.filtered = state.rows.filter((r) => {
-      const blob = [r.projectId, r.projectName, r.parentInitiativeId, r.parentObjectiveId, r.parentGoalId, r.ownerPm, r.sponsor, r.deliveryCompanyId, r.fundingCompanyId, r.status, r.phase, r.successMetric].join(" ").toLowerCase();
+      const blob = [r.projectId, r.projectName, r.parentInitiativeId, r.parentObjectiveId, r.parentGoalId, resolveUserName(r.ownerPm), resolveUserId(r.ownerPm), r.sponsor, r.deliveryCompanyId, r.fundingCompanyId, r.status, r.phase, r.successMetric].join(" ").toLowerCase();
       if (q && !blob.includes(q)) return false;
       if (filters.status.value && r.status !== filters.status.value) return false;
       if (filters.phase.value && r.phase !== filters.phase.value) return false;
@@ -264,7 +310,7 @@
       if (filters.parentGoal.value && r.parentGoalId !== filters.parentGoal.value) return false;
       if (filters.parentObjective.value && r.parentObjectiveId !== filters.parentObjective.value) return false;
       if (filters.parentInitiative.value && r.parentInitiativeId !== filters.parentInitiative.value) return false;
-      if (filters.owner.value && r.ownerPm !== filters.owner.value) return false;
+      if (filters.owner.value && resolveUserId(r.ownerPm) !== filters.owner.value) return false;
       if (filters.sponsor.value && r.sponsor !== filters.sponsor.value) return false;
       if (filters.delivery.value && r.deliveryType !== filters.delivery.value) return false;
       if (filters.deliveryCompany.value && String(r.deliveryCompanyId || "").toLowerCase() !== String(filters.deliveryCompany.value || "").toLowerCase()) return false;
@@ -289,7 +335,7 @@
       readiness: filters.readiness.value,
       scope: filters.scope.value
     });
-    window.enterpriseTablePageUtils?.renderFilterSummary?.(filterSummaryHost, tableControls?.getFilters?.() || {});
+    filterDrawer?.setAppliedState(tableControls?.getFilters?.() || {});
     state.filtered = tableControls?.sortRows?.(state.filtered, (r, key) => r[key] ?? "") || state.filtered;
     if (resetPage) pager?.resetToFirstPage?.();
     const paged = pager?.paginate?.(state.filtered) || state.filtered;
@@ -298,30 +344,98 @@
 
   function hydrateOptions() {
     const uniq = (arr) => [...new Set(arr.filter(Boolean))];
+    const companies = workbook.companies || [];
+    const companyLabel = (c) => workbook.companyLabel ? workbook.companyLabel(c) : (c.companyName || c.companyId || "");
     workbook.fillSelect?.(filters.status, workbook.lifecycleStatus || state.rows.map((x) => x.status), { placeholder: "Status" });
     workbook.fillSelect?.(filters.phase, workbook.projectStageValues || uniq(state.rows.map((x) => x.phase)), { placeholder: "Stage / Phase" });
     workbook.fillSelect?.(filters.risk, workbook.complexityRiskScale || state.rows.map((x) => x.riskRating), { placeholder: "Risk Rating" });
     workbook.fillSelect?.(filters.parentGoal, uniq(state.rows.map((x) => x.parentGoalId)), { placeholder: "Parent Goal" });
     workbook.fillSelect?.(filters.parentObjective, uniq(state.rows.map((x) => x.parentObjectiveId)), { placeholder: "Parent Objective" });
     workbook.fillSelect?.(filters.parentInitiative, uniq(state.rows.map((x) => x.parentInitiativeId)), { placeholder: "Parent Initiative" });
-    workbook.fillSelect?.(filters.owner, workbook.projectOwnerValues || uniq(state.rows.map((x) => x.ownerPm)), { placeholder: "PM / Owner" });
+    workbook.fillSelect?.(filters.owner, workbook.userOptions?.() || [], { placeholder: "PM / Owner" });
     workbook.fillSelect?.(filters.sponsor, workbook.projectSponsorValues || uniq(state.rows.map((x) => x.sponsor)), { placeholder: "Sponsor" });
     workbook.fillSelect?.(filters.delivery, workbook.projectDeliveryValues || uniq(state.rows.map((x) => x.deliveryType)), { placeholder: "Delivery Type" });
     workbook.fillSelect?.(filters.readiness, workbook.readinessValues || uniq(state.rows.map((x) => x.readinessStatus)), { placeholder: "Readiness Status" });
-    workbook.fillDatalist?.(document.getElementById("project-company-list"), (workbook.companies || []).map((c) => c.companyId));
-    initiativeList.innerHTML = state.initiatives.map((i) => `<option value="${i.initiativeId}"></option><option value="${i.initiativeId} — ${i.initiativeName || ""}"></option><option value="${i.initiativeId} - ${i.initiativeName || ""}"></option>`).join("");
-    projectList.innerHTML = state.rows.map((p) => `<option value="${p.projectId}"></option><option value="${p.projectId} - ${p.projectName || ""}"></option><option value="${p.projectId} — ${p.projectName || ""}"></option>`).join("");
-    ensureInputDatalist("ppm-project-owner", "ppm-project-owner-list", workbook.projectOwnerValues || uniq(state.rows.map((x) => x.ownerPm)));
-    ensureInputDatalist("ppm-project-sponsor", "ppm-project-sponsor-list", workbook.projectSponsorValues || uniq(state.rows.map((x) => x.sponsor)));
-    ensureInputDatalist("ppm-project-status", "ppm-project-status-list", workbook.lifecycleStatus || uniq(state.rows.map((x) => x.status)));
-    ensureInputDatalist("ppm-project-phase", "ppm-project-phase-list", workbook.projectStageValues || uniq(state.rows.map((x) => x.phase)));
-    ensureInputDatalist("ppm-project-delivery-type", "ppm-project-delivery-list", workbook.projectDeliveryValues || uniq(state.rows.map((x) => x.deliveryType)));
-    ensureInputDatalist("ppm-project-entity-scope", "ppm-project-entity-scope-list", workbook.entityScopes || uniq(state.rows.map((x) => x.entityScope)));
-    ensureInputDatalist("ppm-project-risk-rating", "ppm-project-risk-list", workbook.complexityRiskScale || uniq(state.rows.map((x) => x.riskRating)));
-    ensureInputDatalist("ppm-project-readiness", "ppm-project-readiness-list", workbook.readinessValues || uniq(state.rows.map((x) => x.readinessStatus)));
+    workbook.fillDatalist?.(document.getElementById("project-company-list"), companies.map((c) => companyLabel(c)));
+    initiativeList.innerHTML = state.initiatives.map((i) => `<option value="${i.initiativeId}"></option><option value="${i.initiativeId} — ${i.initiativeName || ""}"></option>`).join("");
+    projectList.innerHTML = state.rows.map((p) => `<option value="${p.projectId}"></option><option value="${p.projectId} — ${p.projectName || ""}"></option>`).join("");
+    workbook.fillSelect?.(byId("ppm-project-owner"), workbook.userOptions?.() || [], { placeholder: "Select owner" });
+    workbook.fillSelect?.(byId("ppm-project-sponsor"), workbook.projectSponsorValues || uniq(state.rows.map((x) => x.sponsor)), { placeholder: "" });
+    workbook.fillSelect?.(byId("ppm-project-status"), workbook.lifecycleStatus || uniq(state.rows.map((x) => x.status)), { placeholder: "" });
+    workbook.fillSelect?.(byId("ppm-project-phase"), workbook.projectStageValues || uniq(state.rows.map((x) => x.phase)), { placeholder: "" });
+    workbook.fillSelect?.(byId("ppm-project-delivery-type"), workbook.projectDeliveryValues || uniq(state.rows.map((x) => x.deliveryType)), { placeholder: "" });
+    workbook.fillSelect?.(byId("ppm-project-success-metric"), state.kpis.length ? state.kpis.map((x) => x.name || x.kpiName || x.id) : uniq(state.rows.map((x) => x.successMetric)), { placeholder: "" });
+    workbook.fillSelect?.(byId("ppm-project-entity-scope"), workbook.entityScopes || uniq(state.rows.map((x) => x.entityScope)), { placeholder: "" });
+    workbook.fillSelect?.(byId("ppm-project-priority"), workbook.priorities || ["Critical", "High", "Medium", "Low"], { placeholder: "" });
+    workbook.fillSelect?.(byId("ppm-project-risk-rating"), workbook.complexityRiskScale || uniq(state.rows.map((x) => x.riskRating)), { placeholder: "" });
+    workbook.fillSelect?.(byId("ppm-project-readiness"), workbook.readinessValues || uniq(state.rows.map((x) => x.readinessStatus)), { placeholder: "" });
+    workbook.fillSelect?.(byId("ppm-project-scope-mode"), workbook.scopeModeValues || ["Enterprise", "SingleCompany", "MultiCompany"], { placeholder: "" });
+    workbook.fillSelect?.(byId("ppm-project-currency"), workbook.currencyCodes || ["USD", "EUR", "GBP", "AED", "SAR"], { placeholder: "" });
+    workbook.fillSelect?.(byId("ppm-project-budget-type"), workbook.budgetTypeValues || ["CapEx", "OpEx", "Mixed"], { placeholder: "" });
+    workbook.fillSelect?.(byId("ppm-project-budget-basis"), workbook.budgetBasisValues || ["Top-down", "Bottom-up", "Hybrid"], { placeholder: "" });
+    const fillCompanySelect = (el) => {
+      if (!el) return;
+      const cur = el.multiple ? Array.from(el.selectedOptions || []).map((o) => o.value).filter(Boolean) : [el.value].filter(Boolean);
+      el.innerHTML = el.multiple ? "" : '<option value=""></option>';
+      companies.forEach((c) => { const opt = document.createElement("option"); opt.value = c.companyId || ""; opt.textContent = companyLabel(c); if (cur.includes(opt.value)) opt.selected = true; el.appendChild(opt); });
+    };
+    fillCompanySelect(byId("ppm-project-delivery-company"));
+    fillCompanySelect(byId("ppm-project-funding-company"));
+    fillCompanySelect(byId("ppm-project-applicable-companies"));
+    if (window.jQuery) {
+      window.jQuery("#ppm-project-delivery-company").trigger("change.select2");
+      window.jQuery("#ppm-project-funding-company").trigger("change.select2");
+      window.jQuery("#ppm-project-applicable-companies").trigger("change.select2");
+    }
     ensureInputDatalist("project-filter-scope", "project-filter-scope-list", workbook.entityScopes || uniq(state.rows.map((x) => x.entityScope)));
+    applyScopeModeRules();
+    applyBudgetTypeRules();
     const saved = tableControls?.getFilters?.() || {};
     Object.entries(saved).forEach(([k, v]) => { if (filters[k]) filters[k].value = v; });
+    filterDrawer = window.enterpriseFilterDrawer?.create?.({
+      pageKey: "projects",
+      triggerId: "project-open-filters",
+      drawerId: "projectFilterDrawer",
+      applyButtonId: "project-apply-filters",
+      cancelButtonId: "project-cancel-filters",
+      clearButtonId: "project-clear-filters",
+      chipHostId: "project-active-filters",
+      fields: {
+        search: filters.search,
+        status: filters.status,
+        phase: filters.phase,
+        risk: filters.risk,
+        parentGoal: filters.parentGoal,
+        parentObjective: filters.parentObjective,
+        parentInitiative: filters.parentInitiative,
+        owner: filters.owner,
+        sponsor: filters.sponsor,
+        delivery: filters.delivery,
+        deliveryCompany: filters.deliveryCompany,
+        fundingCompany: filters.fundingCompany,
+        readiness: filters.readiness,
+        scope: filters.scope
+      },
+      labels: filterLabels,
+      defaults: {
+        search: "",
+        status: "",
+        phase: "",
+        risk: "",
+        parentGoal: "",
+        parentObjective: "",
+        parentInitiative: "",
+        owner: "",
+        sponsor: "",
+        delivery: "",
+        deliveryCompany: "",
+        fundingCompany: "",
+        readiness: "",
+        scope: ""
+      },
+      onApply: () => applyFilters(true)
+    }) || filterDrawer;
+    filterDrawer?.setAppliedState(saved);
   }
 
   function openLinkModal(item) {
@@ -356,58 +470,56 @@
   }
 
   function validatePpmForm() {
-    const values = {
-      projectName: byId("ppm-project-name")?.value?.trim() || "",
-      parentInitiativeId: extractLeadingId(byId("ppm-parent-initiative")?.value?.trim() || ""),
-      ownerPm: byId("ppm-project-owner")?.value?.trim() || "",
-      sponsor: byId("ppm-project-sponsor")?.value?.trim() || "",
-      status: byId("ppm-project-status")?.value?.trim() || "",
-      phase: byId("ppm-project-phase")?.value?.trim() || "",
-      startPeriod: byId("ppm-project-start-period")?.value?.trim() || "",
-      endPeriod: byId("ppm-project-end-period")?.value?.trim() || ""
-    };
     const errors = [];
-    if (!values.projectName) errors.push("Project Name is required.");
-    if (!values.parentInitiativeId) errors.push("Parent Initiative is required.");
-    if (!values.ownerPm) errors.push("Project Owner / PM is required.");
-    if (!values.sponsor) errors.push("Project Sponsor is required.");
-    if (!values.status) errors.push("Project Status is required.");
-    if (!values.phase) errors.push("Stage / Phase is required.");
-    if (!getVal("ppm-project-delivery-company")) errors.push("Delivery Company is required.");
-    if (!values.startPeriod) errors.push("Start Period is required.");
-    if (!values.endPeriod) errors.push("End Period is required.");
-    if (values.startPeriod && !periodRegex.test(values.startPeriod)) errors.push("Start Period must be in YYYY-Q# format.");
-    if (values.endPeriod && !periodRegex.test(values.endPeriod)) errors.push("End Period must be in YYYY-Q# format.");
+    if (!getVal("ppm-project-name")) errors.push("Project Name is required.");
+    if (!extractLeadingId(getVal("ppm-parent-initiative"))) errors.push("Parent Initiative is required.");
+    if (!getVal("ppm-project-owner")) errors.push("Project Owner / PM is required.");
+    if (!getVal("ppm-project-sponsor")) errors.push("Project Sponsor is required.");
+    if (!getVal("ppm-project-status")) errors.push("Project Status is required.");
+    if (!getVal("ppm-project-phase")) errors.push("Stage / Phase is required.");
+    const startDate = getVal("ppm-project-start-period");
+    const endDate = getVal("ppm-project-end-period");
+    if (!startDate) errors.push("Start Date is required.");
+    if (!endDate) errors.push("End Date is required.");
+    if (startDate && !dateRegex.test(startDate)) errors.push("Start Date must be YYYY-MM-DD.");
+    if (endDate && !dateRegex.test(endDate)) errors.push("End Date must be YYYY-MM-DD.");
+    if (startDate && endDate && dateRegex.test(startDate) && dateRegex.test(endDate) && new Date(endDate) < new Date(startDate)) errors.push("End Date must be on or after Start Date.");
+    const scopeMode = getVal("ppm-project-scope-mode");
+    if (!scopeMode) errors.push("Scope Mode is required.");
+    if ((scopeMode === "SingleCompany" || scopeMode === "MultiCompany") && !getVal("ppm-project-delivery-company")) errors.push("Delivery Company is required.");
+    if (scopeMode === "MultiCompany" && !getMultiVals("ppm-project-applicable-companies").length) errors.push("Applicable Companies required for Multi-Company scope.");
+    const budgetAmt = parseNumber(byId("ppm-project-budget-amount")?.value);
+    if (budgetAmt !== null) {
+      if (!getVal("ppm-project-currency")) errors.push("Currency required when budget amount is entered.");
+      if (!getVal("ppm-project-budget-type")) errors.push("Budget Type required when budget amount is entered.");
+    }
     return errors;
   }
 
   function ppmFieldErrorMap() {
     const out = new Map();
-    const projectName = byId("ppm-project-name")?.value?.trim() || "";
-    const parentInitiativeId = extractLeadingId(byId("ppm-parent-initiative")?.value?.trim() || "");
-    const ownerPm = byId("ppm-project-owner")?.value?.trim() || "";
-    const sponsor = byId("ppm-project-sponsor")?.value?.trim() || "";
-    const status = byId("ppm-project-status")?.value?.trim() || "";
-    const phase = byId("ppm-project-phase")?.value?.trim() || "";
-    const startPeriod = byId("ppm-project-start-period")?.value?.trim() || "";
-    const endPeriod = byId("ppm-project-end-period")?.value?.trim() || "";
-    if (!projectName) out.set("ppm-project-name", "Project Name is required.");
-    if (!parentInitiativeId) out.set("ppm-parent-initiative", "Parent Initiative is required.");
-    if (!ownerPm) out.set("ppm-project-owner", "Project Owner / PM is required.");
-    if (!sponsor) out.set("ppm-project-sponsor", "Project Sponsor is required.");
-    if (!status) out.set("ppm-project-status", "Project Status is required.");
-    if (!phase) out.set("ppm-project-phase", "Stage / Phase is required.");
-    if (!getVal("ppm-project-delivery-company")) out.set("ppm-project-delivery-company", "Delivery Company is required.");
-    if (!startPeriod) out.set("ppm-project-start-period", "Start Period is required.");
-    if (!endPeriod) out.set("ppm-project-end-period", "End Period is required.");
-    if (startPeriod && !periodRegex.test(startPeriod)) out.set("ppm-project-start-period", "Start Period must be in YYYY-Q# format.");
-    if (endPeriod && !periodRegex.test(endPeriod)) out.set("ppm-project-end-period", "End Period must be in YYYY-Q# format.");
+    if (!getVal("ppm-project-name")) out.set("ppm-project-name", "Required.");
+    if (!extractLeadingId(getVal("ppm-parent-initiative"))) out.set("ppm-parent-initiative", "Required.");
+    if (!getVal("ppm-project-owner")) out.set("ppm-project-owner", "Required.");
+    if (!getVal("ppm-project-sponsor")) out.set("ppm-project-sponsor", "Required.");
+    if (!getVal("ppm-project-status")) out.set("ppm-project-status", "Required.");
+    if (!getVal("ppm-project-phase")) out.set("ppm-project-phase", "Required.");
+    const startDate = getVal("ppm-project-start-period"), endDate = getVal("ppm-project-end-period");
+    if (!startDate) out.set("ppm-project-start-period", "Required.");
+    if (!endDate) out.set("ppm-project-end-period", "Required.");
+    if (startDate && !dateRegex.test(startDate)) out.set("ppm-project-start-period", "YYYY-MM-DD format.");
+    if (endDate && !dateRegex.test(endDate)) out.set("ppm-project-end-period", "YYYY-MM-DD format.");
+    if (startDate && endDate && dateRegex.test(startDate) && dateRegex.test(endDate) && new Date(endDate) < new Date(startDate)) out.set("ppm-project-end-period", "Must be >= Start Date.");
+    const scopeMode = getVal("ppm-project-scope-mode");
+    if (!scopeMode) out.set("ppm-project-scope-mode", "Required.");
+    if ((scopeMode === "SingleCompany" || scopeMode === "MultiCompany") && !getVal("ppm-project-delivery-company")) out.set("ppm-project-delivery-company", "Required.");
+    if (scopeMode === "MultiCompany" && !getMultiVals("ppm-project-applicable-companies").length) out.set("ppm-project-applicable-companies", "Required for Multi-Company.");
     return out;
   }
 
-  function createProjectInPpm() {
-    const projectName = byId("ppm-project-name").value.trim();
-    const parentInitiativeId = extractLeadingId(byId("ppm-parent-initiative").value.trim());
+  async function createProjectInPpm() {
+    const projectName = getVal("ppm-project-name");
+    const parentInitiativeId = extractLeadingId(getVal("ppm-parent-initiative"));
     const derived = deriveFromInitiative(parentInitiativeId);
     byId("ppm-project-parent-objective").value = derived.objectiveId;
     byId("ppm-project-parent-goal").value = derived.goalId;
@@ -416,63 +528,50 @@
     ppmRequiredIds.forEach((id) => window.enterpriseModalFormUtils?.clearFieldError?.(byId(id)));
     fieldMap.forEach((msg, id) => window.enterpriseModalFormUtils?.setFieldError?.(byId(id), msg));
     if (errors.length) {
-      window.enterpriseModalFormUtils?.showValidationSummary?.(ppmErr, errors);
+      window.enterpriseModalFormUtils?.showValidationSummary?.(ppmErr, ["Please fill the required fields highlighted in red.", ...errors]);
+      Array.from(fieldMap.keys()).forEach(openSectionForField);
       window.enterpriseModalFormUtils?.focusFirstInvalid?.(ppmModalEl);
+      return;
+    }
+    if (!window.projectStrategyApi?.createStrategyLinked) {
+      window.enterpriseModalFormUtils?.showValidationSummary?.(ppmErr, ["Strategy API not available. Hard refresh and retry."]);
       return;
     }
     window.enterpriseModalFormUtils?.setSubmitting?.(ppmCreateBtn, true, "Create in PPM", "Creating...");
     try {
-      const projectId = `PRJ-${Date.now()}`;
-      state.rows.unshift({
-      projectId,
-      parentInitiativeId,
-      parentObjectiveId: derived.objectiveId,
-      parentGoalId: derived.goalId,
-      goal: derived.goalId,
-      objective: derived.objectiveId,
-      initiative: parentInitiativeId,
-      projectName,
-      description: byId("ppm-project-description").value.trim(),
-      ownerPm: byId("ppm-project-owner").value.trim(),
-      sponsor: byId("ppm-project-sponsor").value.trim(),
-      status: byId("ppm-project-status").value.trim() || "Planned",
-      phase: byId("ppm-project-phase").value.trim(),
-      startDate: byId("ppm-project-start-period").value.trim(),
-      endDate: byId("ppm-project-end-period").value.trim(),
-      milestoneFlag: "",
-      dependencyIds: "",
-      deliveryType: byId("ppm-project-delivery-type").value.trim(),
-      deliveryCompanyId: getVal("ppm-project-delivery-company"),
-      fundingCompanyId: getVal("ppm-project-funding-company"),
-      successMetric: byId("ppm-project-success-metric").value.trim(),
-      metricBaseline: byId("ppm-project-metric-baseline").value.trim(),
-      metricTarget: byId("ppm-project-metric-target").value.trim(),
-      entityScope: byId("ppm-project-entity-scope").value.trim(),
-      budgetSummary: byId("ppm-project-budget").value.trim(),
-      riskRating: byId("ppm-project-risk-rating").value.trim(),
-      readinessStatus: byId("ppm-project-readiness").value.trim(),
-      decisionReference: "",
-      evidenceReference: "",
-      version: 1
-      });
-      hydrateOptions();
-      applyFilters();
+      const applicableCompanyIds = getMultiVals("ppm-project-applicable-companies");
+      const body = {
+        project: {
+          projectName, description: getVal("ppm-project-description"),
+          ownerPm: resolveUserId(getVal("ppm-project-owner")), sponsor: getVal("ppm-project-sponsor"),
+          status: getVal("ppm-project-status") || "Planned", phase: getVal("ppm-project-phase"),
+          deliveryType: getVal("ppm-project-delivery-type"), priorityCode: getVal("ppm-project-priority"),
+          startDate: getVal("ppm-project-start-period") || null, endDate: getVal("ppm-project-end-period") || null,
+          successMetric: getVal("ppm-project-success-metric"), metricBaseline: getVal("ppm-project-metric-baseline"), metricTarget: getVal("ppm-project-metric-target"),
+          entityScopeCode: getVal("ppm-project-entity-scope"),
+          budgetAmount: parseNumber(byId("ppm-project-budget-amount")?.value), budgetTypeCode: getVal("ppm-project-budget-type"),
+          currencyCode: getVal("ppm-project-currency"), budgetBasisCode: getVal("ppm-project-budget-basis"),
+          capexAmount: parseNumber(byId("ppm-project-capex")?.value), opexAmount: parseNumber(byId("ppm-project-opex")?.value),
+          budgetSummary: getVal("ppm-project-budget-amount"),
+          riskRating: getVal("ppm-project-risk-rating"), readinessStatus: getVal("ppm-project-readiness"),
+          deliveryCompanyId: getVal("ppm-project-delivery-company"), fundingCompanyId: getVal("ppm-project-funding-company"),
+          scopeModeCode: getVal("ppm-project-scope-mode"), applicableCompanyIds, notes: getVal("ppm-project-trace-note")
+        },
+        strategyContext: {
+          parentInitiativeId, parentObjectiveId: derived.objectiveId || "", parentGoalId: derived.goalId || "",
+          scopeModeCode: getVal("ppm-project-scope-mode"), primaryStrategyCompanyId: getVal("ppm-project-delivery-company"),
+          applicableCompanyIds, strategyTraceabilityNote: getVal("ppm-project-trace-note"),
+          contributionWeight: 0, sourceTemplateId: null, sourceTemplateVersion: null,
+          createProjectTemplate: byId("ppm-create-template")?.checked === true
+        }
+      };
+      await window.projectStrategyApi.createStrategyLinked(body);
+      await load();
       ppmModal.hide();
       ppmDirty = false;
-      notify("Project created in PPM and added to strategy traceability view.");
+      notify("Project created in PPM master with strategy linkage.");
     } catch (err) {
       window.enterpriseModalFormUtils?.showValidationSummary?.(ppmErr, window.enterpriseModalFormUtils?.backendErrors?.(err, "Create in PPM failed."));
-      window.enterpriseModalFormUtils?.applyBackendFieldErrors?.(err, {
-        projectname: byId("ppm-project-name"),
-        parentinitiativeid: byId("ppm-parent-initiative"),
-        ownerpm: byId("ppm-project-owner"),
-        sponsor: byId("ppm-project-sponsor"),
-        status: byId("ppm-project-status"),
-        phase: byId("ppm-project-phase"),
-        deliverycompanyid: byId("ppm-project-delivery-company"),
-        startperiod: byId("ppm-project-start-period"),
-        endperiod: byId("ppm-project-end-period")
-      });
       window.enterpriseModalFormUtils?.focusFirstInvalid?.(ppmModalEl);
     } finally {
       window.enterpriseModalFormUtils?.setSubmitting?.(ppmCreateBtn, false, "Create in PPM");
@@ -527,7 +626,8 @@
       "Initiative": r.initiative,
       "Project": r.projectName,
       "Project Description": r.description,
-      "Project Owner / PM": r.ownerPm,
+      "Project Owner / PM": resolveUserName(r.ownerPm),
+      "Project Owner / PM ID": resolveUserId(r.ownerPm),
       "Project Sponsor": r.sponsor,
       "Project Status": r.status,
       "Stage / Phase": r.phase,
@@ -584,7 +684,7 @@
         initiative: String(r["Initiative"] || ""),
         projectName: name,
         description: String(r["Project Description"] || ""),
-        ownerPm: String(r["Project Owner / PM"] || ""),
+        ownerPm: resolveUserId(String(r["Project Owner / PM ID"] || r["Project Owner / PM"] || "")),
         sponsor: String(r["Project Sponsor"] || ""),
         status: String(r["Project Status"] || ""),
         phase: String(r["Stage / Phase"] || ""),
@@ -621,26 +721,31 @@
 
   async function load() {
     try {
-      const [projects, initiatives, objectives, goals] = await Promise.all([
+      await workbook.ensureUsersLoaded?.();
+      const [projects, initiatives, objectives, goals, kpis, companies] = await Promise.all([
         window.projectStrategyApi.list(),
-        window.initiativeStrategyApi.list(),
+        window.initiativeStrategyApi.list("page=1&pageSize=5000"),
         window.strategyObjectivesApi.list(),
-        window.strategyGoalsApi.list()
+        window.strategyGoalsApi.list(),
+        window.strategyKpisApi?.list?.() || Promise.resolve({ items: [] }),
+        window.strategyCompaniesApi?.list?.() || Promise.resolve({ items: [] })
       ]);
       state.rows = (projects?.items || []).map((x) => ({
         projectId: x.projectId, parentInitiativeId: x.parentInitiativeId, parentObjectiveId: x.parentObjectiveId, parentGoalId: x.parentGoalId,
         goal: x.parentGoalId, objective: x.parentObjectiveId, initiative: x.parentInitiativeId, projectName: x.projectName, description: x.description || "",
-        ownerPm: x.ownerPm || "", sponsor: x.sponsor || "", status: x.status || "", phase: x.phase || "", startDate: x.startDate || "", endDate: x.endDate || "",
+        ownerPm: resolveUserId(x.ownerPm || ""), sponsor: x.sponsor || "", status: x.status || "", phase: x.phase || "", startDate: x.startDate || "", endDate: x.endDate || "",
         milestoneFlag: x.milestoneFlag || "", dependencyIds: x.dependencyIds || "", deliveryType: x.deliveryType || "", deliveryCompanyId: x.deliveryCompanyId || "", fundingCompanyId: x.fundingCompanyId || "", successMetric: x.successMetric || "",
         metricBaseline: x.metricBaseline || "", metricTarget: x.metricTarget || "", entityScope: x.entityScope || "", budgetSummary: x.budgetSummary || "",
         riskRating: x.riskRating || "", readinessStatus: x.readinessStatus || "", decisionReference: x.decisionReference || "", evidenceReference: x.evidenceReference || "", version: x.version || 1
       }));
-      if (!state.rows.length) state.rows = seededRows();
       state.initiatives = initiatives?.items || [];
       state.objectives = objectives?.items || [];
       state.goals = goals?.items || [];
+      state.kpis = kpis?.items || [];
+      workbook.companies = (companies?.items || []).filter((x) => x?.companyId);
     } catch {
-      state.rows = seededRows();
+      state.rows = [];
+      workbook.companies = [];
     }
     hydrateOptions();
     applyFilters();
@@ -650,18 +755,25 @@
     window.enterpriseStrategyUi?.notify?.(m, k);
   };
 
-  window.enterpriseTablePageUtils?.ensureResetButton?.("projects", byId("project-apply-filters"), () => {
-    Object.keys(filters).forEach((key) => { if (filters[key]) filters[key].value = ""; });
-    applyFilters(true);
-  });
-  byId("project-apply-filters")?.addEventListener("click", () => applyFilters(true));
   byId("project-create-ppm")?.addEventListener("click", () => {
     ppmErr.classList.add("d-none");
-    if (!byId("ppm-project-status")?.value) byId("ppm-project-status").value = "Planned";
-    if (!byId("ppm-project-phase")?.value) byId("ppm-project-phase").value = "Build";
-    if (!byId("ppm-project-delivery-type")?.value) byId("ppm-project-delivery-type").value = "Implementation";
-    if (!byId("ppm-project-risk-rating")?.value) byId("ppm-project-risk-rating").value = "Medium";
-    if (!byId("ppm-project-readiness")?.value) byId("ppm-project-readiness").value = "Planned";
+    byId("ppm-sec-identity") && (byId("ppm-sec-identity").open = true);
+    byId("ppm-sec-strategy") && (byId("ppm-sec-strategy").open = true);
+    byId("ppm-sec-delivery") && (byId("ppm-sec-delivery").open = true);
+    byId("ppm-sec-success") && (byId("ppm-sec-success").open = false);
+    byId("ppm-sec-budget") && (byId("ppm-sec-budget").open = false);
+    byId("ppm-sec-company") && (byId("ppm-sec-company").open = false);
+    if (!getVal("ppm-project-status")) byId("ppm-project-status").value = "Planned";
+    if (!getVal("ppm-project-phase")) byId("ppm-project-phase").value = "Build";
+    if (!getVal("ppm-project-delivery-type")) byId("ppm-project-delivery-type").value = "Implementation";
+    if (!getVal("ppm-project-priority")) byId("ppm-project-priority").value = "Medium";
+    if (!getVal("ppm-project-risk-rating")) byId("ppm-project-risk-rating").value = "Medium";
+    if (!getVal("ppm-project-readiness")) byId("ppm-project-readiness").value = "Planned";
+    if (!getVal("ppm-project-scope-mode")) byId("ppm-project-scope-mode").value = "Enterprise";
+    const scheme = String(workbook.projectNumberingScheme || "").trim();
+    if (byId("ppm-project-id-preview")) byId("ppm-project-id-preview").value = scheme ? `Will be generated (${scheme})` : "Will be generated on create";
+    applyScopeModeRules();
+    applyBudgetTypeRules();
     ppmModal.show();
   });
   byId("project-link-existing")?.addEventListener("click", () => openLinkModal(state.selected));
@@ -718,11 +830,19 @@
   importWorkbookActionBtn?.addEventListener("click", () => importWorkbookInput?.click());
   byId("project-ppm-create")?.addEventListener("click", createProjectInPpm);
   byId("project-link-confirm")?.addEventListener("click", linkExistingProject);
-  byId("ppm-parent-initiative")?.addEventListener("change", () => {
-    const d = deriveFromInitiative(extractLeadingId(byId("ppm-parent-initiative").value.trim()));
+  function onParentInitiativeChange() {
+    const d = deriveFromInitiative(extractLeadingId(getVal("ppm-parent-initiative")));
     byId("ppm-project-parent-objective").value = d.objectiveId;
     byId("ppm-project-parent-goal").value = d.goalId;
-  });
+  }
+  byId("ppm-parent-initiative")?.addEventListener("change", onParentInitiativeChange);
+  byId("ppm-project-scope-mode")?.addEventListener("change", applyScopeModeRules);
+  byId("ppm-project-budget-type")?.addEventListener("change", applyBudgetTypeRules);
+  if (window.jQuery) {
+    window.jQuery("#ppm-project-scope-mode").on("change", applyScopeModeRules);
+    window.jQuery("#ppm-project-budget-type").on("change", applyBudgetTypeRules);
+    window.jQuery("#ppm-parent-initiative").on("change", onParentInitiativeChange);
+  }
   byId("link-parent-initiative")?.addEventListener("change", () => {
     const d = deriveFromInitiative(extractLeadingId(byId("link-parent-initiative").value.trim()));
     byId("link-project-parent-objective").value = d.objectiveId;

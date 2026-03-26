@@ -9,6 +9,7 @@ public static class EnterpriseStrategyRegistry
     public static IReadOnlyList<StrategyTab> Tabs => new List<StrategyTab>
     {
         new() { Key = "overview", Label = "Overview", Route = BaseRoute },
+        new() { Key = "planning", Label = "Planning & Periods", Route = $"{BaseRoute}/planning/cycles" },
         new() { Key = "goals", Label = "Goals", Route = $"{BaseRoute}/goals" },
         new() { Key = "objectives", Label = "Objectives", Route = $"{BaseRoute}/objectives" },
         new() { Key = "initiatives", Label = "Initiatives", Route = $"{BaseRoute}/initiatives" },

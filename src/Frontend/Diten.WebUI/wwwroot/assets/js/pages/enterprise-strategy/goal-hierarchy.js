@@ -10,6 +10,7 @@
   const kpiObjectives = document.getElementById("gh-kpi-objectives");
   const kpiInitiatives = document.getElementById("gh-kpi-initiatives");
   const kpiProjects = document.getElementById("gh-kpi-projects");
+  const workbook = window.enterpriseWorkbookOptions || {};
 
   const state = {
     goals: [],
@@ -60,7 +61,7 @@
           <button class="btn btn-sm btn-outline-secondary gh-toggle" data-key="${escapeHtml(goalKey)}">${goalExpanded ? "-" : "+"}</button>
           <div class="flex-grow-1">
             <strong>${escapeHtml(goal.name || goal.id)}</strong>
-            <div class="small text-muted">${escapeHtml(goal.id)} | Owner: ${escapeHtml(goal.owner || "-")} | Status: ${escapeHtml(goal.status || "-")} | Scope: ${escapeHtml(companySummary)}</div>
+            <div class="small text-muted">${escapeHtml(goal.id)} | Owner: ${escapeHtml(workbook.userDisplayName?.(goal.ownerId || goal.owner) || goal.owner || "-")} | Status: ${escapeHtml(goal.status || "-")} | Scope: ${escapeHtml(companySummary)}</div>
             <div class="small text-muted">Objectives: ${objectives.length} | Initiatives: ${Object.values(initiativeForObjective).flat().length} | Projects: ${Object.values(projectForInitiative).flat().length} | Metrics: ${metricCount}</div>
           </div>
           <div class="d-flex gap-1">

@@ -2,6 +2,8 @@ using Diten.Application.Common.Interfaces;
 using Diten.Application.Repositories;
 using Diten.Domain.Aggregates.DemandIdea;
 using Diten.Domain.Aggregates.Task;
+using Diten.Persistence.Context;
+using Diten.Persistence.EnterpriseStrategy;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Threading.Tasks;
@@ -13,6 +15,9 @@ public static class DbInitializer
     public static async Task SeedData(IServiceProvider serviceProvider)
     {
         using var scope = serviceProvider.CreateScope();
+        var mongoContext = scope.ServiceProvider.GetRequiredService<MongoDbContext>();
+        await PlanningCycleMongoMigration.EnsureAppliedAsync(mongoContext);
+
         var repository = scope.ServiceProvider.GetRequiredService<ITaskRepository>();
 
         if (!await repository.AnyAsync())

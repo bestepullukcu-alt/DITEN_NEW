@@ -10,6 +10,7 @@
     apply: document.getElementById("variance-apply"),
     table: document.getElementById("variance-table")
   };
+  const workbook = window.enterpriseWorkbookOptions || {};
 
   const num = (v) => Number(v || 0);
 
@@ -24,7 +25,7 @@
         <td>${row.goalId}</td>
         <td>${row.objectiveId}</td>
         <td>${row.kpiName}</td>
-        <td>${row.companyId || "-"}</td>
+        <td>${workbook.companyDisplayName?.(row.companyId) || row.companyId || "-"}</td>
         <td>${row.timePeriod}</td>
         <td class="text-end">${num(row.targetValue).toFixed(2)}</td>
         <td class="text-end">${num(row.currentValue).toFixed(2)}</td>

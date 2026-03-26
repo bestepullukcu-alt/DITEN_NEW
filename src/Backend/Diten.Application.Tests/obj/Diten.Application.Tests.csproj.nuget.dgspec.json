@@ -10,7 +10,7 @@
         "projectUniqueName": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application.Tests/Diten.Application.Tests.csproj",
         "projectName": "Diten.Application.Tests",
         "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application.Tests/Diten.Application.Tests.csproj",
-        "packagesPath": "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/f98f9ae823d29e0b99aa71a7d92d961e/nuget",
+        "packagesPath": "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/b023f07f1971746ba386f7e2aad6fb0e/nuget",
         "outputPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application.Tests/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
@@ -90,7 +90,7 @@
         "projectUniqueName": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application/Diten.Application.csproj",
         "projectName": "Diten.Application",
         "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application/Diten.Application.csproj",
-        "packagesPath": "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/f98f9ae823d29e0b99aa71a7d92d961e/nuget",
+        "packagesPath": "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/b023f07f1971746ba386f7e2aad6fb0e/nuget",
         "outputPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Application/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
@@ -162,7 +162,7 @@
         "projectUniqueName": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/Diten.Domain.csproj",
         "projectName": "Diten.Domain",
         "projectPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/Diten.Domain.csproj",
-        "packagesPath": "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/f98f9ae823d29e0b99aa71a7d92d961e/nuget",
+        "packagesPath": "/var/folders/f_/xfqgm56x3msgx1mh0s8j7zq40000gn/T/cursor-sandbox-cache/b023f07f1971746ba386f7e2aad6fb0e/nuget",
         "outputPath": "/Users/natig/Documents/DITEN_NEW/src/Backend/Diten.Domain/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [

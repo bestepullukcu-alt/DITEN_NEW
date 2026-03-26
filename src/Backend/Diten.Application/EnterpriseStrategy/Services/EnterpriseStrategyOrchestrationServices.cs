@@ -30,6 +30,10 @@ public interface IProjectOrchestrationService
     Task<Result<SyncResultDto>> SyncAsync(string correlationId, string actor, CancellationToken cancellationToken = default);
     Task<Result<string>> TraceabilityAsync(string projectId, CancellationToken cancellationToken = default);
     Task<Result<string>> UpstreamLineageAsync(string projectId, CancellationToken cancellationToken = default);
+    Task<Result<ProjectStrategyLinkViewDto>> CreateStrategyLinkedAsync(
+        Commands.EnterpriseStrategyCommands.CreateStrategyLinkedProjectPayloadDto project,
+        Commands.EnterpriseStrategyCommands.CreateStrategyLinkedContextDto strategyContext,
+        string actor, string correlationId, CancellationToken cancellationToken = default);
 }
 
 public sealed class InitiativeOrchestrationService : IInitiativeOrchestrationService
@@ -761,5 +765,67 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         if (project.DegradedMode)
             warnings.Add("PPM dependency unavailable; showing cached data.");
         return warnings;
+    }
+
+    public async Task<Result<ProjectStrategyLinkViewDto>> CreateStrategyLinkedAsync(
+        Commands.EnterpriseStrategyCommands.CreateStrategyLinkedProjectPayloadDto project,
+        Commands.EnterpriseStrategyCommands.CreateStrategyLinkedContextDto ctx,
+        string actor, string correlationId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(project.ProjectName))
+            return Result<ProjectStrategyLinkViewDto>.Failure("ProjectName is required.");
+        if (string.IsNullOrWhiteSpace(ctx.ParentInitiativeId))
+            return Result<ProjectStrategyLinkViewDto>.Failure("ParentInitiativeId is required.");
+
+        var projectId = $"PRJ-{DateTime.UtcNow:yyyy}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
+
+        DateTime? startDate = null, endDate = null;
+        if (DateTime.TryParse(project.StartDate, out var sd)) startDate = sd;
+        if (DateTime.TryParse(project.EndDate, out var ed)) endDate = ed;
+
+        var cacheEntry = new PpmProjectReadModelAggregate
+        {
+            ProjectId = projectId, ProjectName = project.ProjectName, Description = project.Description ?? "",
+            OwnerPm = project.OwnerPm ?? "", Sponsor = project.Sponsor ?? "",
+            Status = project.Status ?? "Planned", Phase = project.Phase ?? "",
+            StartDate = startDate, EndDate = endDate,
+            DeliveryType = project.DeliveryType ?? "", SuccessMetric = project.SuccessMetric ?? "",
+            RiskRating = project.RiskRating ?? "", ReadinessStatus = project.ReadinessStatus ?? "",
+            BudgetSummary = project.BudgetSummary ?? "", SourceSystem = "ppm-via-esbp",
+            SourceUpdatedAt = DateTime.UtcNow, CachedAt = DateTime.UtcNow
+        };
+        await _projectCache.UpsertManyAsync(new[] { cacheEntry }, cancellationToken);
+
+        var link = new ProjectStrategyLinkAggregate
+        {
+            ProjectId = projectId, SourceSystem = "ppm-via-esbp", SourceRecordId = projectId,
+            ParentInitiativeId = ctx.ParentInitiativeId, ParentObjectiveId = ctx.ParentObjectiveId ?? "",
+            ParentGoalId = ctx.ParentGoalId ?? "", StrategyLinkStatus = "Linked",
+            ContributionNote = ctx.StrategyTraceabilityNote ?? "",
+            DeliveryCompanyId = project.DeliveryCompanyId ?? "", FundingCompanyId = project.FundingCompanyId,
+            Version = 1, CreatedBy = actor, UpdatedBy = actor
+        };
+        await _projectLinks.AddOrUpdateAsync(link, cancellationToken);
+
+        await _audit.WriteAsync(new Shared.AuditEvent
+        {
+            Actor = actor, CorrelationId = correlationId, Action = "CreateStrategyLinkedProject",
+            ObjectType = "Project", ObjectId = projectId, AfterSummary = $"Created project {projectId} with strategy link"
+        }, cancellationToken);
+
+        return Result<ProjectStrategyLinkViewDto>.Success(new ProjectStrategyLinkViewDto
+        {
+            LinkId = link.Id, ProjectId = projectId, ProjectName = project.ProjectName,
+            OwnerPm = project.OwnerPm ?? "", Sponsor = project.Sponsor ?? "",
+            Status = project.Status ?? "Planned", Phase = project.Phase ?? "",
+            DeliveryType = project.DeliveryType ?? "", SuccessMetric = project.SuccessMetric ?? "",
+            RiskRating = project.RiskRating ?? "", ReadinessStatus = project.ReadinessStatus ?? "",
+            SourceSystem = "ppm-via-esbp", SourceRecordId = projectId,
+            ParentInitiativeId = ctx.ParentInitiativeId, ParentObjectiveId = ctx.ParentObjectiveId ?? "",
+            ParentGoalId = ctx.ParentGoalId ?? "", StrategyLinkStatus = "Linked",
+            ContributionNote = ctx.StrategyTraceabilityNote ?? "",
+            DeliveryCompanyId = project.DeliveryCompanyId ?? "", FundingCompanyId = project.FundingCompanyId,
+            Version = 1
+        });
     }
 }

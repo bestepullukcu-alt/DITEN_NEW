@@ -34,6 +34,11 @@ public static class EnterpriseStrategyPermissions
     public const string ProjectUnlink = "strategy.project.unlink";
     public const string ProjectSync = "strategy.project.sync";
 
+    public const string PlanningCycleView = "strategy.planning_cycle.view";
+    public const string PlanningCycleCreate = "strategy.planning_cycle.create";
+    public const string StrategyPeriodView = "strategy.strategy_period.view";
+    public const string StrategyPeriodCreate = "strategy.strategy_period.create";
+
     public const string LibraryView = "strategy.library.view";
     public const string LibraryImport = "strategy.library.import";
     public const string LibraryEdit = "strategy.library.edit";
@@ -155,8 +160,54 @@ public sealed class InMemoryCorrelationContextAccessor : ICorrelationContextAcce
 
 public sealed class DefaultEnterpriseStrategyAuthorizationService : IEnterpriseStrategyAuthorizationService
 {
+    private static readonly IReadOnlySet<string> KnownPermissions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        EnterpriseStrategyPermissions.GoalView,
+        EnterpriseStrategyPermissions.GoalCreate,
+        EnterpriseStrategyPermissions.GoalEdit,
+        EnterpriseStrategyPermissions.GoalArchive,
+        EnterpriseStrategyPermissions.GoalActivate,
+        EnterpriseStrategyPermissions.ObjectiveView,
+        EnterpriseStrategyPermissions.ObjectiveCreate,
+        EnterpriseStrategyPermissions.ObjectiveEdit,
+        EnterpriseStrategyPermissions.ObjectiveArchive,
+        EnterpriseStrategyPermissions.ObjectiveActivate,
+        EnterpriseStrategyPermissions.ConnectionView,
+        EnterpriseStrategyPermissions.ConnectionCreate,
+        EnterpriseStrategyPermissions.ConnectionEdit,
+        EnterpriseStrategyPermissions.ConnectionDelete,
+        EnterpriseStrategyPermissions.ConnectionValidate,
+        EnterpriseStrategyPermissions.InitiativeView,
+        EnterpriseStrategyPermissions.InitiativeLink,
+        EnterpriseStrategyPermissions.InitiativeUnlink,
+        EnterpriseStrategyPermissions.InitiativeSync,
+        EnterpriseStrategyPermissions.ProjectView,
+        EnterpriseStrategyPermissions.ProjectLink,
+        EnterpriseStrategyPermissions.ProjectUnlink,
+        EnterpriseStrategyPermissions.ProjectSync,
+        EnterpriseStrategyPermissions.PlanningCycleView,
+        EnterpriseStrategyPermissions.PlanningCycleCreate,
+        EnterpriseStrategyPermissions.StrategyPeriodView,
+        EnterpriseStrategyPermissions.StrategyPeriodCreate,
+        EnterpriseStrategyPermissions.LibraryView,
+        EnterpriseStrategyPermissions.LibraryImport,
+        EnterpriseStrategyPermissions.LibraryEdit,
+        EnterpriseStrategyPermissions.LibraryApprove,
+        EnterpriseStrategyPermissions.LibraryPublish,
+        EnterpriseStrategyPermissions.LibraryRetire,
+        EnterpriseStrategyPermissions.LibraryInstantiate
+    };
+
     public Task<bool> HasPermissionAsync(string permission, ClaimsPrincipal user, CancellationToken cancellationToken = default)
     {
+        // Local dev bootstrap: enables end-to-end ES&BP testing when upstream auth/permission claims
+        // are not yet wired in this environment.
+        if (IsDevelopmentPermissionBootstrapEnabled() &&
+            KnownPermissions.Contains(permission))
+        {
+            return Task.FromResult(true);
+        }
+
         if (user?.Identity?.IsAuthenticated != true)
             return Task.FromResult(false);
 
@@ -165,6 +216,21 @@ public sealed class DefaultEnterpriseStrategyAuthorizationService : IEnterpriseS
             string.Equals(x.Value, permission, StringComparison.OrdinalIgnoreCase));
 
         return Task.FromResult(hasPermissionClaim);
+    }
+
+    private static bool IsDevelopmentPermissionBootstrapEnabled()
+    {
+        var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? string.Empty;
+        if (!string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var configured = Environment.GetEnvironmentVariable("DITEN_ESBP_DEV_PERMISSION_BOOTSTRAP");
+        if (string.IsNullOrWhiteSpace(configured))
+            return true;
+
+        return string.Equals(configured, "1", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(configured, "true", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(configured, "yes", StringComparison.OrdinalIgnoreCase);
     }
 }
 

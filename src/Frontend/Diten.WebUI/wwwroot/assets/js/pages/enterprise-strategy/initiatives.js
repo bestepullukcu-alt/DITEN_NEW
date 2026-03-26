@@ -25,6 +25,8 @@
   const linkConfirmBtn = byId("initiative-link-confirm");
   const periodRegex = /^\d{4}-Q[1-4]$/;
   const workbook = window.enterpriseWorkbookOptions || {};
+  const resolveUserId = (value) => workbook.userId?.(value) || String(value || "").trim();
+  const resolveUserName = (value) => workbook.userDisplayName?.(value) || String(value || "").trim();
   const ppmRequiredIds = [
     "ppm-initiative-name",
     "ppm-parent-objective",
@@ -57,6 +59,7 @@
   let tableControls = null;
   let pager = null;
   let filterSummaryHost = null;
+  let filterDrawer = null;
   try {
     tableControls = window.enterpriseTableControls?.create({
       pageKey: "initiatives",
@@ -90,8 +93,8 @@
   } catch (err) {
     console.error("initiatives table controls init failed", err);
   }
-  const toolbarEl = byId("initiative-apply-filters")?.parentElement || null;
-  filterSummaryHost = window.enterpriseTablePageUtils?.ensureFilterSummaryHost?.(toolbarEl, "initiatives");
+  filterSummaryHost = document.getElementById("initiative-active-filters")
+    || window.enterpriseTablePageUtils?.ensureFilterSummaryHost?.(document.getElementById("initiative-open-filters")?.parentElement || null, "initiatives");
   pager = window.enterpriseTablePageUtils?.createPager?.({
     pageKey: "initiativesTable",
     tableEl: document.getElementById("initiatives-table"),
@@ -107,6 +110,22 @@
     { key: "complexity", label: "Complexity" }, { key: "sponsoringCompanyId", label: "Sponsoring Company" }, { key: "participatingCompanyIds", label: "Participating Companies" }, { key: "maturity", label: "Maturity / Readiness" },
     { key: "version", label: "Version" }, { key: "actions", label: "Actions" }
   ];
+  const filterLabels = {
+    search: "Search",
+    owner: "Owner",
+    status: "Status",
+    type: "Type",
+    parentGoal: "Parent Goal",
+    parentObjective: "Parent Objective",
+    wave: "Planning Wave / Phase",
+    priority: "Priority",
+    complexity: "Complexity",
+    sponsoringCompany: "Sponsoring Company",
+    participatingCompany: "Participating Company",
+    maturity: "Maturity / Readiness",
+    initiativeClass: "Initiative Class",
+    scope: "Entity Scope"
+  };
 
   function ensureInputDatalist(inputId, listId, values) {
     const input = byId(inputId);
@@ -119,25 +138,6 @@
       input.insertAdjacentElement("afterend", dl);
     }
     workbook.fillDatalist?.(dl, values || []);
-  }
-
-  function seededRows() {
-    return [
-      {
-        initiativeId: "INI-2027-001", parentObjectiveId: "OBJ-1001", parentGoalId: "G-001", goal: "Grow recurring revenue", objective: "Expand digital channels",
-        initiativeName: "Digital Sales Uplift", initiativeDescription: "Increase digital lead conversion.", owner: "A. Rahman", status: "Planned", type: "Growth",
-        startDate: "2027-01-01", endDate: "2028-12-31", waveOrPhase: "2027-Q1", priority: "High", complexity: "Medium", dependencyIds: "INI-2027-004",
-        primaryKpi: "Digital conversion %", baseline: "2.1", target: "4.5", entityScope: "Regional", budgetEnvelope: "2.5M", maturity: "Planned",
-        decisionReference: "DEC-100", evidenceReference: "EVD-100", version: 1, initiativeClass: "Strategic"
-      },
-      {
-        initiativeId: "INI-2027-002", parentObjectiveId: "OBJ-1002", parentGoalId: "G-001", goal: "Grow recurring revenue", objective: "Improve retention",
-        initiativeName: "Retention Excellence", initiativeDescription: "Reduce churn through service redesign.", owner: "N. Tarek", status: "Active", type: "Optimization",
-        startDate: "2027-03-01", endDate: "2029-06-30", waveOrPhase: "2027-Q2", priority: "High", complexity: "High", dependencyIds: "",
-        primaryKpi: "Churn %", baseline: "12", target: "8", entityScope: "Global", budgetEnvelope: "1.2M", maturity: "In-flight",
-        decisionReference: "DEC-110", evidenceReference: "EVD-210", version: 2, initiativeClass: "Operational"
-      }
-    ];
   }
 
   function objectiveToGoal(objectiveId) {
@@ -164,14 +164,14 @@
     if (key === "parentGoalId") return r.parentGoalId || "-";
     if (key === "goal") return r.goal || "-";
     if (key === "objective") return r.objective || "-";
-    if (key === "owner") return r.owner || "-";
+    if (key === "owner") return resolveUserName(r.owner) || "-";
     if (key === "status") return r.status || "-";
     if (key === "type") return r.type || "-";
     if (key === "waveOrPhase") return r.waveOrPhase || "-";
     if (key === "priority") return r.priority || "-";
     if (key === "complexity") return r.complexity || "-";
-    if (key === "sponsoringCompanyId") return r.sponsoringCompanyId || "-";
-    if (key === "participatingCompanyIds") return (r.participatingCompanyIds || []).join(", ") || "-";
+    if (key === "sponsoringCompanyId") return workbook.companyDisplayName?.(r.sponsoringCompanyId) || r.sponsoringCompanyId || "-";
+    if (key === "participatingCompanyIds") return (r.participatingCompanyIds || []).map((x) => workbook.companyDisplayName?.(x) || x).join(", ") || "-";
     if (key === "maturity") return r.maturity || "-";
     if (key === "startDate") return r.startDate || "-";
     if (key === "endDate") return r.endDate || "-";
@@ -203,8 +203,8 @@
     const hdr = headerRow || document.querySelector("#initiatives-table thead tr");
     if (hdr) {
       hdr.innerHTML = cols.map((c) => {
-      if (c.key === "actions") return `<th data-col-key="${c.key}" class="text-end es-row-actions-col">${c.label}</th>`;
-      return `<th data-col-key="${c.key}"><span class="es-col-drag-handle me-1" title="Drag to reorder">⋮⋮</span><button type="button" class="btn btn-link btn-sm p-0 text-decoration-none initiative-sort" data-key="${c.key}">${c.label}${tableControls?.sortIndicator?.(c.key) || ""}</button></th>`;
+      if (c.key === "actions") return `<th data-col-key="${c.key}" class="text-end es-row-actions-col"><span class="es-table-head-label">${c.label}</span></th>`;
+      return `<th data-col-key="${c.key}"><span class="es-col-drag-handle me-1" title="Drag to reorder">⋮⋮</span><button type="button" class="btn btn-link btn-sm p-0 text-decoration-none es-table-head-label initiative-sort" data-key="${c.key}">${c.label}${tableControls?.sortIndicator?.(c.key) || ""}</button></th>`;
     }).join("");
     }
     rows.forEach((r) => {
@@ -256,7 +256,7 @@
   function selectRow(r) {
     state.selected = r;
     detailCard.classList.remove("d-none");
-    detailContent.innerHTML = `<strong>${r.initiativeId}</strong> - ${r.initiativeName}<br/>Goal: ${r.goal}<br/>Objective: ${r.objective}<br/>Status: ${r.status}<br/>Owner: ${r.owner}`;
+    detailContent.innerHTML = `<strong>${r.initiativeId}</strong> - ${r.initiativeName}<br/>Goal: ${r.goal}<br/>Objective: ${r.objective}<br/>Status: ${r.status}<br/>Owner: ${resolveUserName(r.owner) || "-"}`;
   }
 
   function applyFilters(resetPage = true) {
@@ -264,7 +264,7 @@
     state.filtered = state.rows.filter((r) => {
       const blob = [r.initiativeId, r.initiativeName, r.goal, r.objective, r.owner, r.status, r.type, r.waveOrPhase].join(" ").toLowerCase();
       if (q && !blob.includes(q)) return false;
-      if (filters.owner.value && r.owner !== filters.owner.value) return false;
+      if (filters.owner.value && resolveUserId(r.owner) !== filters.owner.value) return false;
       if (filters.status.value && r.status !== filters.status.value) return false;
       if (filters.type.value && r.type !== filters.type.value) return false;
       if (filters.parentGoal.value && r.parentGoalId !== filters.parentGoal.value) return false;
@@ -299,7 +299,7 @@
       initiativeClass: filters.initiativeClass.value,
       scope: filters.scope.value
     });
-    window.enterpriseTablePageUtils?.renderFilterSummary?.(filterSummaryHost, tableControls?.getFilters?.() || {});
+    filterDrawer?.setAppliedState(tableControls?.getFilters?.() || {});
     state.filtered = tableControls?.sortRows?.(state.filtered, getSortValue) || state.filtered;
     if (resetPage) pager?.resetToFirstPage?.();
     const paged = pager?.paginate?.(state.filtered) || state.filtered;
@@ -308,7 +308,7 @@
 
   function hydrateOptions() {
     const uniq = (arr) => [...new Set(arr.filter(Boolean))];
-    workbook.fillSelect?.(filters.owner, workbook.owners || state.rows.map((x) => x.owner), { placeholder: "Owner" });
+    workbook.fillSelect?.(filters.owner, workbook.userOptions?.() || [], { placeholder: "Owner" });
     workbook.fillSelect?.(filters.status, workbook.lifecycleStatus || state.rows.map((x) => x.status), { placeholder: "Status" });
     workbook.fillSelect?.(filters.type, workbook.goalObjectiveTypes || state.rows.map((x) => x.type), { placeholder: "Type" });
     workbook.fillSelect?.(filters.parentGoal, uniq(state.rows.map((x) => x.parentGoalId)), { placeholder: "Parent Goal" });
@@ -320,19 +320,64 @@
     workbook.fillSelect?.(filters.initiativeClass, uniq(state.rows.map((x) => x.initiativeClass)), { placeholder: "Initiative Class" });
     objectiveList.innerHTML = state.objectives.map((o) => `<option value="${o.id}"></option><option value="${o.id} — ${o.name}"></option><option value="${o.id} - ${o.name}"></option>`).join("");
     initiativeList.innerHTML = state.rows.map((i) => `<option value="${i.initiativeId}"></option><option value="${i.initiativeId} - ${i.initiativeName || ""}"></option><option value="${i.initiativeId} — ${i.initiativeName || ""}"></option>`).join("");
-    ensureInputDatalist("ppm-initiative-owner", "ppm-initiative-owner-list", workbook.owners || uniq(state.rows.map((x) => x.owner)));
+    workbook.fillSelect?.(byId("ppm-initiative-owner"), workbook.userOptions?.() || [], { placeholder: "Select owner" });
     ensureInputDatalist("ppm-initiative-type", "ppm-initiative-type-list", workbook.goalObjectiveTypes || uniq(state.rows.map((x) => x.type)));
     ensureInputDatalist("ppm-wave", "ppm-wave-list", workbook.waveValues || uniq(state.rows.map((x) => x.waveOrPhase)));
     ensureInputDatalist("ppm-priority", "ppm-priority-list", workbook.priorities || uniq(state.rows.map((x) => x.priority)));
     ensureInputDatalist("ppm-complexity", "ppm-complexity-list", workbook.complexityRiskScale || uniq(state.rows.map((x) => x.complexity)));
-    ensureInputDatalist("ppm-sponsoring-company", "initiative-company-list", (workbook.companies || []).map((c) => c.companyId));
-    ensureInputDatalist("initiative-filter-sponsoring-company", "initiative-company-list", (workbook.companies || []).map((c) => c.companyId));
-    ensureInputDatalist("initiative-filter-participating-company", "initiative-company-list", (workbook.companies || []).map((c) => c.companyId));
+    const companyOptions = workbook.companyOptions?.() || [];
+    ensureInputDatalist("ppm-sponsoring-company", "initiative-company-list", companyOptions);
+    ensureInputDatalist("initiative-filter-sponsoring-company", "initiative-company-list", companyOptions);
+    ensureInputDatalist("initiative-filter-participating-company", "initiative-company-list", companyOptions);
     ensureInputDatalist("ppm-entity-scope", "ppm-entity-scope-list", workbook.entityScopes || uniq(state.rows.map((x) => x.entityScope)));
     ensureInputDatalist("ppm-readiness", "ppm-readiness-list", workbook.maturityValues || uniq(state.rows.map((x) => x.maturity)));
     ensureInputDatalist("initiative-filter-scope", "initiative-filter-scope-list", workbook.entityScopes || uniq(state.rows.map((x) => x.entityScope)));
     const saved = tableControls?.getFilters?.() || {};
     Object.entries(saved).forEach(([k, v]) => { if (filters[k]) filters[k].value = v; });
+    filterDrawer = window.enterpriseFilterDrawer?.create?.({
+      pageKey: "initiatives",
+      triggerId: "initiative-open-filters",
+      drawerId: "initiativeFilterDrawer",
+      applyButtonId: "initiative-apply-filters",
+      cancelButtonId: "initiative-cancel-filters",
+      clearButtonId: "initiative-clear-filters",
+      chipHostId: "initiative-active-filters",
+      fields: {
+        search: filters.search,
+        owner: filters.owner,
+        status: filters.status,
+        type: filters.type,
+        parentGoal: filters.parentGoal,
+        parentObjective: filters.parentObjective,
+        wave: filters.wave,
+        priority: filters.priority,
+        complexity: filters.complexity,
+        sponsoringCompany: filters.sponsoringCompany,
+        participatingCompany: filters.participatingCompany,
+        maturity: filters.maturity,
+        initiativeClass: filters.initiativeClass,
+        scope: filters.scope
+      },
+      labels: filterLabels,
+      defaults: {
+        search: "",
+        owner: "",
+        status: "",
+        type: "",
+        parentGoal: "",
+        parentObjective: "",
+        wave: "",
+        priority: "",
+        complexity: "",
+        sponsoringCompany: "",
+        participatingCompany: "",
+        maturity: "",
+        initiativeClass: "",
+        scope: ""
+      },
+      onApply: () => applyFilters(true)
+    }) || filterDrawer;
+    filterDrawer?.setAppliedState(saved);
   }
 
   function openLinkModal(item) {
@@ -371,7 +416,7 @@
     const values = {
       name: byId("ppm-initiative-name")?.value?.trim() || "",
       parentObjectiveId: extractLeadingId(byId("ppm-parent-objective")?.value?.trim() || ""),
-      owner: byId("ppm-initiative-owner")?.value?.trim() || "",
+      owner: resolveUserId(byId("ppm-initiative-owner")?.value?.trim() || ""),
       type: byId("ppm-initiative-type")?.value?.trim() || "",
       wave: byId("ppm-wave")?.value?.trim() || "",
       startPeriod: byId("ppm-start-period")?.value?.trim() || "",
@@ -395,7 +440,7 @@
     const out = new Map();
     const name = byId("ppm-initiative-name")?.value?.trim() || "";
     const parentObjective = extractLeadingId(byId("ppm-parent-objective")?.value?.trim() || "");
-    const owner = byId("ppm-initiative-owner")?.value?.trim() || "";
+    const owner = resolveUserId(byId("ppm-initiative-owner")?.value?.trim() || "");
     const type = byId("ppm-initiative-type")?.value?.trim() || "";
     const wave = byId("ppm-wave")?.value?.trim() || "";
     const startPeriod = byId("ppm-start-period")?.value?.trim() || "";
@@ -437,7 +482,7 @@
       objective: parentObjectiveId,
       initiativeName: name,
       initiativeDescription: byId("ppm-initiative-description").value.trim(),
-      owner: byId("ppm-initiative-owner").value.trim(),
+      owner: resolveUserId(byId("ppm-initiative-owner").value.trim()),
       status: "Planned",
       type: byId("ppm-initiative-type").value.trim(),
       startDate: byId("ppm-start-period").value.trim(),
@@ -530,7 +575,8 @@
       "Objective": r.objective,
       "Initiative": r.initiativeName,
       "Initiative Description": r.initiativeDescription,
-      "Initiative Owner": r.owner,
+      "Initiative Owner": resolveUserName(r.owner),
+      "Initiative Owner ID": resolveUserId(r.owner),
       "Initiative Status": r.status,
       "Initiative Type": r.type,
       "Start Date": r.startDate,
@@ -585,7 +631,7 @@
         objective: String(r["Objective"] || ""),
         initiativeName: name,
         initiativeDescription: String(r["Initiative Description"] || ""),
-        owner: String(r["Initiative Owner"] || ""),
+        owner: resolveUserId(String(r["Initiative Owner ID"] || r["Initiative Owner"] || "")),
         status: String(r["Initiative Status"] || ""),
         type: String(r["Initiative Type"] || ""),
         startDate: String(r["Start Date"] || ""),
@@ -622,6 +668,7 @@
 
   async function load() {
     try {
+      await workbook.ensureUsersLoaded?.();
       const [list, objectives, goals] = await Promise.all([
         window.initiativeStrategyApi.list(),
         window.strategyObjectivesApi.list(),
@@ -642,7 +689,7 @@
         objective: objectiveLabel,
         initiativeName: x.initiativeName,
         initiativeDescription: x.notes || "",
-        owner: x.owner || "",
+        owner: resolveUserId(x.owner || ""),
         status: x.status || "",
         type: x.type || "",
         startDate: x.startDate || "",
@@ -665,11 +712,10 @@
         initiativeClass: x.initiativeClass || ""
       };
       });
-      if (!state.rows.length) state.rows = seededRows();
       state.objectives = objectives?.items || [];
       state.goals = goals?.items || [];
     } catch {
-      state.rows = seededRows();
+      state.rows = [];
     }
     hydrateOptions();
     applyFilters();
@@ -679,11 +725,6 @@
     window.enterpriseStrategyUi?.notify?.(m, k);
   };
 
-  window.enterpriseTablePageUtils?.ensureResetButton?.("initiatives", byId("initiative-apply-filters"), () => {
-    Object.keys(filters).forEach((key) => { if (filters[key]) filters[key].value = ""; });
-    applyFilters(true);
-  });
-  byId("initiative-apply-filters")?.addEventListener("click", () => applyFilters(true));
   byId("initiative-create-ppm")?.addEventListener("click", () => {
     ppmErr.classList.add("d-none");
     if (!byId("ppm-priority")?.value) byId("ppm-priority").value = "High";

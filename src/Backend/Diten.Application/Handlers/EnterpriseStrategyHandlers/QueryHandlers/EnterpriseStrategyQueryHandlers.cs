@@ -266,3 +266,43 @@ public sealed class GetProjectUpstreamLineageQueryHandler : IRequestHandler<GetP
     public Task<Result<string>> Handle(GetProjectUpstreamLineageQuery request, CancellationToken cancellationToken) =>
         _service.UpstreamLineageAsync(request.ProjectId, cancellationToken);
 }
+
+public sealed class ListPlanningCyclesQueryHandler : IRequestHandler<ListPlanningCyclesQuery, Result<IReadOnlyList<PlanningCycleDto>>>
+{
+    private readonly IPlanningCycleService _service;
+    public ListPlanningCyclesQueryHandler(IPlanningCycleService service) => _service = service;
+    public Task<Result<IReadOnlyList<PlanningCycleDto>>> Handle(ListPlanningCyclesQuery request, CancellationToken cancellationToken) =>
+        _service.ListPlanningCyclesAsync(request.Search, request.Status, cancellationToken);
+}
+
+public sealed class GetPlanningCycleByIdQueryHandler : IRequestHandler<GetPlanningCycleByIdQuery, Result<PlanningCycleDto>>
+{
+    private readonly IPlanningCycleService _service;
+    public GetPlanningCycleByIdQueryHandler(IPlanningCycleService service) => _service = service;
+    public Task<Result<PlanningCycleDto>> Handle(GetPlanningCycleByIdQuery request, CancellationToken cancellationToken) =>
+        _service.GetPlanningCycleAsync(request.PlanningCycleId, cancellationToken);
+}
+
+public sealed class ListStrategyPeriodsQueryHandler : IRequestHandler<ListStrategyPeriodsQuery, Result<IReadOnlyList<StrategyPeriodDto>>>
+{
+    private readonly IPlanningCycleService _service;
+    public ListStrategyPeriodsQueryHandler(IPlanningCycleService service) => _service = service;
+    public Task<Result<IReadOnlyList<StrategyPeriodDto>>> Handle(ListStrategyPeriodsQuery request, CancellationToken cancellationToken) =>
+        _service.ListStrategyPeriodsAsync(request.PlanningCycleId, request.Search, request.Status, cancellationToken);
+}
+
+public sealed class GetStrategyPeriodByIdQueryHandler : IRequestHandler<GetStrategyPeriodByIdQuery, Result<StrategyPeriodDto>>
+{
+    private readonly IPlanningCycleService _service;
+    public GetStrategyPeriodByIdQueryHandler(IPlanningCycleService service) => _service = service;
+    public Task<Result<StrategyPeriodDto>> Handle(GetStrategyPeriodByIdQuery request, CancellationToken cancellationToken) =>
+        _service.GetStrategyPeriodAsync(request.StrategyPeriodId, cancellationToken);
+}
+
+public sealed class ResolveDefaultStrategyPeriodQueryHandler : IRequestHandler<ResolveDefaultStrategyPeriodQuery, Result<StrategyPeriodDto>>
+{
+    private readonly IPlanningCycleService _service;
+    public ResolveDefaultStrategyPeriodQueryHandler(IPlanningCycleService service) => _service = service;
+    public Task<Result<StrategyPeriodDto>> Handle(ResolveDefaultStrategyPeriodQuery request, CancellationToken cancellationToken) =>
+        _service.ResolveDefaultForScopeAsync(request.CompanyId, request.BusinessUnitId, request.RegionId, cancellationToken);
+}

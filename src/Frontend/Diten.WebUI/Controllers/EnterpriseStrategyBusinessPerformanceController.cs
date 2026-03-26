@@ -1,6 +1,7 @@
 using Diten.WebUI.Config;
 using Diten.WebUI.Models.EnterpriseStrategy;
 using Diten.WebUI.Services.EnterpriseStrategy;
+using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Diten.WebUI.Controllers;
@@ -9,20 +10,31 @@ namespace Diten.WebUI.Controllers;
 public sealed class EnterpriseStrategyBusinessPerformanceController : Controller
 {
     private readonly IEnterpriseStrategyFrontendAdapter _adapter;
+    private readonly bool _isGoalHierarchyUiEnabled;
 
-    public EnterpriseStrategyBusinessPerformanceController(IEnterpriseStrategyFrontendAdapter adapter)
+    public EnterpriseStrategyBusinessPerformanceController(IEnterpriseStrategyFrontendAdapter adapter, IConfiguration configuration)
     {
         _adapter = adapter;
+        _isGoalHierarchyUiEnabled = configuration.GetValue<bool>("FeatureFlags:EnableGoalHierarchyUi", false);
     }
 
     [HttpGet("")]
     public IActionResult Overview() => View("Overview", BuildVm("Overview", "Overview", "Strategy shell and performance posture."));
 
     [HttpGet("goals")]
-    public IActionResult Goals() => View("Goals", BuildVm("Goals", "Goals", "Goals are system-of-record owned in this subdomain."));
+    public IActionResult Goals() => View("Goals", BuildVm("Goals", "Goals", string.Empty));
 
     [HttpGet("goals/hierarchy")]
-    public IActionResult GoalHierarchy() => View("GoalHierarchy", BuildVm("Goal Hierarchy", "Goals", "Hierarchy view of Goal -> Objective -> Initiative -> Project alignment."));
+    public IActionResult GoalHierarchy()
+    {
+        // Keep route and placeholder for future implementation, but hide from active UX until ready.
+        if (!_isGoalHierarchyUiEnabled)
+        {
+            return RedirectToAction(nameof(Goals));
+        }
+
+        return View("GoalHierarchy", BuildVm("Goal Hierarchy", "Goals", "Hierarchy view of Goal -> Objective -> Initiative -> Project alignment."));
+    }
 
     [HttpGet("goals/{goalId}")]
     public IActionResult GoalDetail(string goalId)
@@ -138,6 +150,31 @@ public sealed class EnterpriseStrategyBusinessPerformanceController : Controller
         };
         ViewData["ProjectId"] = projectId;
         return View("ProjectDetail", model);
+    }
+
+    [HttpGet("planning")]
+    public IActionResult Planning() => RedirectToAction(nameof(PlanningCycles));
+
+    [HttpGet("planning/cycles")]
+    public IActionResult PlanningCycles() => View("PlanningCycles", BuildPlanningVm("Planning & Periods", "Planning", "MVP planning-cycle and strategy-period management with local ES&BP lookups."));
+
+    [HttpGet("planning/cycles/{cycleId}")]
+    public IActionResult PlanningCycleDetail(string cycleId)
+    {
+        var baseModel = BuildVm("Planning & Periods", "Planning", "Planning cycle metadata and linked strategy periods.");
+        ViewData["PlanningCycleId"] = cycleId;
+        return View("PlanningCycleDetail", baseModel);
+    }
+
+    [HttpGet("planning/strategy-periods")]
+    public IActionResult StrategyPeriods() => View("StrategyPeriods", BuildPlanningVm("Planning & Periods", "Planning", "MVP strategy-period management scoped to planning cycles."));
+
+    [HttpGet("planning/strategy-periods/{periodId}")]
+    public IActionResult StrategyPeriodDetail(string periodId)
+    {
+        var baseModel = BuildVm("Planning & Periods", "Planning", "Strategy period metadata, status, and lightweight usage context.");
+        ViewData["StrategyPeriodId"] = periodId;
+        return View("StrategyPeriodDetail", baseModel);
     }
 
     [HttpGet("connections")]
@@ -262,6 +299,12 @@ public sealed class EnterpriseStrategyBusinessPerformanceController : Controller
 
     private EnterpriseStrategyPageViewModel BuildVm(string title, string activeTab, string subtitle)
     {
+        var goals = _adapter.UseGoals();
+        var objectives = _adapter.UseObjectives();
+        var connections = _adapter.UseConnections();
+        var initiativeLinks = _adapter.UseInitiativeLinks();
+        var projectLinks = _adapter.UseProjectLinks();
+
         return new EnterpriseStrategyPageViewModel
         {
             Title = title,
@@ -269,15 +312,149 @@ public sealed class EnterpriseStrategyBusinessPerformanceController : Controller
             ActiveTab = activeTab.ToLowerInvariant(),
             Breadcrumbs = new[] { "Management & Governance", "Enterprise Strategy & Business Performance", title },
             Tabs = EnterpriseStrategyRegistry.Tabs,
-            Goals = _adapter.UseGoals(),
-            Objectives = _adapter.UseObjectives(),
-            Connections = _adapter.UseConnections(),
-            InitiativeLinks = _adapter.UseInitiativeLinks(),
-            ProjectLinks = _adapter.UseProjectLinks(),
-            MetricCards = _adapter.UseMetricCards(),
+            Goals = goals,
+            Objectives = objectives,
+            Connections = connections,
+            InitiativeLinks = initiativeLinks,
+            ProjectLinks = projectLinks,
+            MetricCards = BuildMetricCards(activeTab, goals, objectives, connections, initiativeLinks, projectLinks),
             IsLoading = false,
             HasError = false,
             AccessDenied = false
         };
     }
+
+    private EnterpriseStrategyPageViewModel BuildPlanningVm(string title, string activeTab, string subtitle)
+    {
+        var vm = BuildVm(title, activeTab, subtitle);
+        return new EnterpriseStrategyPageViewModel
+        {
+            Title = vm.Title,
+            Subtitle = vm.Subtitle,
+            ActiveTab = vm.ActiveTab,
+            Breadcrumbs = vm.Breadcrumbs,
+            Tabs = vm.Tabs,
+            Goals = vm.Goals,
+            Objectives = vm.Objectives,
+            Connections = vm.Connections,
+            InitiativeLinks = vm.InitiativeLinks,
+            ProjectLinks = vm.ProjectLinks,
+            MetricCards = Array.Empty<StrategyMetricSummaryCard>(),
+            IsLoading = vm.IsLoading,
+            HasError = vm.HasError,
+            ErrorMessage = vm.ErrorMessage,
+            AccessDenied = vm.AccessDenied
+        };
+    }
+
+    private static IReadOnlyList<StrategyMetricSummaryCard> BuildMetricCards(
+        string activeTab,
+        IReadOnlyList<Goal> goals,
+        IReadOnlyList<Objective> objectives,
+        IReadOnlyList<StrategyConnection> connections,
+        IReadOnlyList<InitiativeStrategyLinkView> initiativeLinks,
+        IReadOnlyList<ProjectStrategyLinkView> projectLinks)
+    {
+        var activeGoals = CountByStatus(goals.Select(g => g.Status), "Active");
+        var draftGoals = CountByStatus(goals.Select(g => g.Status), "Draft");
+        var goalMetrics = goals.Sum(g => g.Metrics?.Count ?? 0);
+
+        var activeObjectives = CountByStatus(objectives.Select(o => o.Status), "Active");
+        var draftObjectives = CountByStatus(objectives.Select(o => o.Status), "Draft");
+        var objectiveMetrics = objectives.Sum(o => o.Metrics?.Count ?? 0);
+
+        var activeConnections = CountByStatus(connections.Select(c => c.Status), "Active");
+        var draftConnections = CountByStatus(connections.Select(c => c.Status), "Draft");
+        var explicitCompanyScope = connections.Count(c => string.Equals(c.CompanyScopeMode, "Explicit", StringComparison.OrdinalIgnoreCase));
+
+        var initiativeUnderReview = initiativeLinks.Count(i => string.Equals(i.TraceabilityStatus, "Under Review", StringComparison.OrdinalIgnoreCase));
+        var projectBlocked = projectLinks.Count(p => string.Equals(p.TraceabilityStatus, "Blocked", StringComparison.OrdinalIgnoreCase));
+
+        var tab = (activeTab ?? string.Empty).Trim().ToLowerInvariant();
+        return tab switch
+        {
+            "goals" => new[]
+            {
+                Card("Active Goals", activeGoals, $"{draftGoals} draft"),
+                Card("Draft Goals", draftGoals, $"{goalMetrics} linked metrics"),
+                Card("Goal Metrics", goalMetrics, "goal-level snapshot")
+            },
+            "objectives" => new[]
+            {
+                Card("Active Objectives", activeObjectives, $"{draftObjectives} draft"),
+                Card("Draft Objectives", draftObjectives, $"{objectiveMetrics} linked metrics"),
+                Card("Objective Metrics", objectiveMetrics, "objective-level snapshot")
+            },
+            "initiatives" => new[]
+            {
+                Card("Linked Initiatives", initiativeLinks.Count, $"{initiativeUnderReview} under review"),
+                Card("Under Review", initiativeUnderReview, "traceability status"),
+                Card("Mapped Connections", activeConnections, "active lineage rows")
+            },
+            "projects" => new[]
+            {
+                Card("Linked Projects", projectLinks.Count, $"{projectBlocked} blocked"),
+                Card("Blocked Projects", projectBlocked, "traceability status"),
+                Card("Mapped Connections", activeConnections, "active lineage rows")
+            },
+            "connections" => new[]
+            {
+                Card("Active Connections", activeConnections, $"{draftConnections} draft"),
+                Card("Explicit Scope Rows", explicitCompanyScope, "company-scope mode"),
+                Card("Total Connections", connections.Count, "lineage register")
+            },
+            "kpis" => new[]
+            {
+                Card("Goal Metrics", goalMetrics, "goal definitions"),
+                Card("Objective Metrics", objectiveMetrics, "objective definitions"),
+                Card("Total Metrics", goalMetrics + objectiveMetrics, "catalog footprint")
+            },
+            "cascade" => new[]
+            {
+                Card("Active Goals", activeGoals, "cascade sources"),
+                Card("Active Objectives", activeObjectives, "allocation targets"),
+                Card("Active Connections", activeConnections, "roll-up links")
+            },
+            "reviews" => new[]
+            {
+                Card("Items Under Review", initiativeUnderReview + projectBlocked, "traceability workload"),
+                Card("Decision References", CountDecisionReferences(goals, objectives, connections), "governance evidence"),
+                Card("Active Connections", activeConnections, "reviewable lineage")
+            },
+            "library" => new[]
+            {
+                Card("Goal Templates", goals.Count, "mock library sources"),
+                Card("Objective Templates", objectives.Count, "mock library sources"),
+                Card("Blueprint Coverage", Math.Min(goals.Count + objectives.Count, 99), "sample footprint")
+            },
+            _ => new[]
+            {
+                Card("Goals", goals.Count, $"{activeGoals} active"),
+                Card("Objectives", objectives.Count, $"{activeObjectives} active"),
+                Card("Connections", connections.Count, $"{activeConnections} active")
+            }
+        };
+    }
+
+    private static int CountByStatus(IEnumerable<string?> statuses, string status) =>
+        statuses.Count(s => string.Equals(s, status, StringComparison.OrdinalIgnoreCase));
+
+    private static int CountDecisionReferences(
+        IReadOnlyList<Goal> goals,
+        IReadOnlyList<Objective> objectives,
+        IReadOnlyList<StrategyConnection> connections)
+    {
+        var goalDecisions = goals.Count(g => !string.IsNullOrWhiteSpace(g.DecisionReference));
+        var objectiveDecisions = objectives.Count(o => !string.IsNullOrWhiteSpace(o.DecisionReference));
+        var connectionDecisions = connections.Count(c => !string.IsNullOrWhiteSpace(c.DecisionReferencesJson) && c.DecisionReferencesJson != "[]");
+        return goalDecisions + objectiveDecisions + connectionDecisions;
+    }
+
+    private static StrategyMetricSummaryCard Card(string label, int value, string trend) =>
+        new()
+        {
+            Label = label,
+            Value = value.ToString(),
+            Trend = trend
+        };
 }

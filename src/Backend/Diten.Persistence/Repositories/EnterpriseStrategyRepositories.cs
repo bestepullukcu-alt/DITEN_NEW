@@ -180,3 +180,56 @@ public sealed class PpmProjectCacheRepository : IPpmProjectCacheRepository
             await _collection.ReplaceOneAsync(x => x.ProjectId == row.ProjectId, row, new ReplaceOptions { IsUpsert = true }, cancellationToken);
     }
 }
+
+public sealed class PlanningCycleRepository : IPlanningCycleRepository
+{
+    private readonly IMongoCollection<PlanningCycleAggregate> _collection;
+
+    public PlanningCycleRepository(MongoDbContext context)
+    {
+        _collection = context.GetCollection<PlanningCycleAggregate>(nameof(PlanningCycleAggregate));
+    }
+
+    public async Task<PlanningCycleAggregate?> GetByIdAsync(string id, CancellationToken cancellationToken = default) =>
+        await _collection.Find(x => x.Id == id).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<PlanningCycleAggregate?> GetByCodeAsync(string code, CancellationToken cancellationToken = default) =>
+        await _collection.Find(x => x.Code == code).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<PlanningCycleAggregate>> ListAsync(CancellationToken cancellationToken = default) =>
+        await _collection.Find(_ => true).ToListAsync(cancellationToken);
+
+    public Task AddAsync(PlanningCycleAggregate aggregate, CancellationToken cancellationToken = default) =>
+        _collection.InsertOneAsync(aggregate, cancellationToken: cancellationToken);
+
+    public Task UpdateAsync(PlanningCycleAggregate aggregate, CancellationToken cancellationToken = default) =>
+        _collection.ReplaceOneAsync(x => x.Id == aggregate.Id, aggregate, cancellationToken: cancellationToken);
+}
+
+public sealed class StrategyPeriodRepository : IStrategyPeriodRepository
+{
+    private readonly IMongoCollection<StrategyPeriodAggregate> _collection;
+
+    public StrategyPeriodRepository(MongoDbContext context)
+    {
+        _collection = context.GetCollection<StrategyPeriodAggregate>(nameof(StrategyPeriodAggregate));
+    }
+
+    public async Task<StrategyPeriodAggregate?> GetByIdAsync(string id, CancellationToken cancellationToken = default) =>
+        await _collection.Find(x => x.Id == id).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<StrategyPeriodAggregate?> GetByCodeAsync(string code, CancellationToken cancellationToken = default) =>
+        await _collection.Find(x => x.Code == code).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<StrategyPeriodAggregate>> ListAsync(CancellationToken cancellationToken = default) =>
+        await _collection.Find(_ => true).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<StrategyPeriodAggregate>> ListByPlanningCycleIdAsync(string planningCycleId, CancellationToken cancellationToken = default) =>
+        await _collection.Find(x => x.PlanningCycleId == planningCycleId).ToListAsync(cancellationToken);
+
+    public Task AddAsync(StrategyPeriodAggregate aggregate, CancellationToken cancellationToken = default) =>
+        _collection.InsertOneAsync(aggregate, cancellationToken: cancellationToken);
+
+    public Task UpdateAsync(StrategyPeriodAggregate aggregate, CancellationToken cancellationToken = default) =>
+        _collection.ReplaceOneAsync(x => x.Id == aggregate.Id, aggregate, cancellationToken: cancellationToken);
+}

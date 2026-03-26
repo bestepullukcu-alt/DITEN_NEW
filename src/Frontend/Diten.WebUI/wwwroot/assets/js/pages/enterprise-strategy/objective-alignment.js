@@ -23,6 +23,7 @@
     connections: [],
     selectedObjectiveId: ""
   };
+  const workbook = window.enterpriseWorkbookOptions || {};
 
   function escapeHtml(value) {
     return String(value || "")
@@ -79,7 +80,7 @@
 
     hosts.goal.innerHTML = goal ? `
       <div><strong>${escapeHtml(goal.name || goal.id)}</strong></div>
-      <div class="small text-muted">${escapeHtml(goal.id)} | Status: ${escapeHtml(goal.status || "-")} | Owner: ${escapeHtml(goal.owner || "-")}</div>
+      <div class="small text-muted">${escapeHtml(goal.id)} | Status: ${escapeHtml(goal.status || "-")} | Owner: ${escapeHtml(workbook.userDisplayName?.(goal.ownerId || goal.owner) || goal.owner || "-")}</div>
       <div class="mt-2"><a class="btn btn-sm btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/goals/${encodeURIComponent(goal.id)}">Open Goal Detail</a></div>
     ` : '<div class="small text-muted">Parent goal not found.</div>';
 

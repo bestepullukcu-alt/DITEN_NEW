@@ -8,6 +8,7 @@
     period: document.getElementById("scorecard-period"),
     apply: document.getElementById("scorecard-apply")
   };
+  const workbook = window.enterpriseWorkbookOptions || {};
 
   const stateEl = document.getElementById("scorecard-state");
   const cardsEl = document.getElementById("scorecard-cards");
@@ -54,7 +55,7 @@
       <td><a href="/management-governance/enterprise-strategy-business-performance/kpis/${encodeURIComponent(row.kpiId)}">${row.kpiName}</a></td>
       <td>${row.goalId || "-"}</td>
       <td>${row.objectiveId || "-"}</td>
-      <td>${row.companyId || "-"}</td>
+      <td>${workbook.companyDisplayName?.(row.companyId) || row.companyId || "-"}</td>
       <td>${row.timePeriod || "-"}</td>
       <td class="text-end">${row.currentValue ?? "-"}</td>
       <td class="text-end">${row.baselineValue ?? "-"}</td>

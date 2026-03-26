@@ -11,6 +11,7 @@
     goalMetric: document.getElementById("cascade-goal-metric"),
     table: document.getElementById("cascade-table")
   };
+  const workbook = window.enterpriseWorkbookOptions || {};
 
   function number(v) { return Number(v || 0); }
 
@@ -27,7 +28,7 @@
       <td class="text-end">${(number(r.contributionWeight) * 100).toFixed(1)}%</td>
       <td class="text-end">${number(r.allocatedTarget).toFixed(2)}</td>
       <td>${r.coverageStatus || "-"}</td>
-      <td>${r.companyId || "-"}</td>
+      <td>${workbook.companyDisplayName?.(r.companyId) || r.companyId || "-"}</td>
       <td>${r.warning || "-"}</td>
     </tr>`).join("");
     el.state.textContent = `Loaded ${rows.length} cascade rows.`;
