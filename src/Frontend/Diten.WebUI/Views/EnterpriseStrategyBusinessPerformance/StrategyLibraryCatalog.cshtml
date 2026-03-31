@@ -6,14 +6,13 @@
 @await Html.PartialAsync("Components/_SubdomainShell", Model)
 <div class="card mb-3">
     <div class="card-body d-flex flex-wrap gap-2 align-items-center">
-        <input id="library-catalog-search" class="form-control form-control-sm w-auto" style="min-width:280px;" placeholder="Search templates or packs..." />
+        <input id="library-catalog-search" class="form-control form-control-sm w-auto" style="min-width:280px;" placeholder="Search templates..." />
         <select id="library-catalog-type" class="form-select form-select-sm w-auto">
             <option value="">All Types</option>
             <option value="Goal">Goal</option>
             <option value="Objective">Objective</option>
             <option value="Initiative">Initiative</option>
             <option value="Project">Project</option>
-            <option value="BlueprintPack">Blueprint Pack</option>
         </select>
         <select id="library-catalog-status" class="form-select form-select-sm w-auto">
             <option value="">All Statuses</option>

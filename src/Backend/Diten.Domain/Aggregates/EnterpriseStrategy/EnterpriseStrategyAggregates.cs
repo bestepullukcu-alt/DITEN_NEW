@@ -1,94 +1,94 @@
 namespace Diten.Domain.Aggregates.EnterpriseStrategy;
 
-public sealed class GoalMetric
+public class StrategicGoalMetricYearlyTarget
+{
+    public string GoalMetricId { get; set; } = string.Empty;
+    public int Year { get; set; }
+    public decimal? TargetValue { get; set; }
+    public decimal? ThresholdMin { get; set; }
+    public decimal? ThresholdMax { get; set; }
+    public string? Commentary { get; set; }
+
+    // Legacy read/write aliases kept for backward compatibility.
+    public decimal? BaselineValue { get; set; }
+    public decimal? ActualValue { get; set; }
+    public decimal? ForecastValue { get; set; }
+    public string? ThresholdCommentary { get => Commentary; set => Commentary = value; }
+}
+
+public class StrategicGoalMetric
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public string MetricAssignmentId { get; set; } = string.Empty;
     public string GoalId { get; set; } = string.Empty;
-    public string MetricDefId { get; set; } = string.Empty;
+    public string MetricDefinitionId { get; set; } = string.Empty;
     public string MetricName { get; set; } = string.Empty;
     public string MetricType { get; set; } = string.Empty;
-    public decimal BaselineValue { get; set; }
-    public decimal TargetValue { get; set; }
     public string UnitOfMeasure { get; set; } = string.Empty;
     public string AggregationMethod { get; set; } = string.Empty;
-    public string PolarityCode { get; set; } = string.Empty;
-    public string ThresholdModelCode { get; set; } = string.Empty;
-    public string ReportingFrequencyCode { get; set; } = string.Empty;
-    /// <summary>ESBP: cascade Enabled when true, Disabled when false.</summary>
+    public string DirectionPolarity { get; set; } = string.Empty;
+    public string ThresholdModel { get; set; } = string.Empty;
+    public string ReportingFrequency { get; set; } = string.Empty;
+    public decimal BaselineValue { get; set; }
+    public decimal TargetValue { get; set; }
     public bool CascadeMetric { get; set; } = true;
-    /// <summary>Local | Inherited (provenance). Legacy "Strategic" is normalized to Local when read.</summary>
     public string MetricOrigin { get; set; } = "Local";
-    /// <summary>Strategic | Contribution | Benefit | Delivery | Local</summary>
     public string MetricRole { get; set; } = "Strategic";
     public string RestrictionMode { get; set; } = "GoalGovernedStructure";
     public bool RollupEligible { get; set; } = true;
-    /// <summary>ESBP spec: yearly metric values (Target, Actual, Forecast, threshold). BSON field name unchanged for persistence.</summary>
     public List<GoalMetricYearValue> YearlyTargets { get; set; } = new();
     public int SortOrder { get; set; }
     public string MetricBindingStatus { get; set; } = "Unbound";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    // Legacy aliases
+    public string MetricAssignmentId { get; set; } = string.Empty;
+    public string MetricDefId { get => MetricDefinitionId; set => MetricDefinitionId = value; }
+    public string PolarityCode { get => DirectionPolarity; set => DirectionPolarity = value; }
+    public string ThresholdModelCode { get => ThresholdModel; set => ThresholdModel = value; }
+    public string ReportingFrequencyCode { get => ReportingFrequency; set => ReportingFrequency = value; }
 }
 
-public sealed class GoalMetricYearValue
+public class StrategicGoalBudgetEnvelope
 {
-    public int Year { get; set; }
-    public decimal? BaselineValue { get; set; }
-    public decimal? TargetValue { get; set; }
-    public decimal? ActualValue { get; set; }
-    public decimal? ForecastValue { get; set; }
-    public decimal? ThresholdMin { get; set; }
-    public decimal? ThresholdMax { get; set; }
-    public string? Commentary { get; set; }
-    /// <summary>ESBP spec: ThresholdOrCommentary.</summary>
-    public string? ThresholdCommentary { get; set; }
-}
-
-/// <summary>Goal-level strategic yearly budget envelope (not project costing).</summary>
-public sealed class GoalYearlyBudgetEnvelope
-{
+    public string GoalId { get; set; } = string.Empty;
     public int Year { get; set; }
     public decimal? RevenueTarget { get; set; }
-    /// <summary>ESBP: EBITDA_Target (goal-level strategic envelope only).</summary>
     public decimal? EbitdaTarget { get; set; }
     public decimal? CapexEnvelope { get; set; }
     public decimal? OpexEnvelope { get; set; }
     public decimal? SavingsTarget { get; set; }
-    public decimal? FundingPoolEnvelope { get; set; }
+    public decimal? FundingPool { get; set; }
     public string? Commentary { get; set; }
+
+    // Legacy alias
+    public decimal? FundingPoolEnvelope { get => FundingPool; set => FundingPool = value; }
 }
 
-/// <summary>
-/// Enterprise goal root. Planning horizon is stored as <see cref="PlanningHorizonStart"/> / <see cref="PlanningHorizonEnd"/>
-/// (inclusive calendar years via Jan 1 and Dec 31). API exposes parallel startYear/endYear integers on <c>GoalDto</c>.
-/// </summary>
-public sealed class GoalAggregate
+public class StrategicGoal
 {
-    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string GoalId { get; set; } = Guid.NewGuid().ToString("N");
+    public string GoalTitle { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
-    public string Statement { get; set; } = string.Empty;
+    public string StrategicThemeId { get; set; } = string.Empty;
+    public string GoalStatement { get; set; } = string.Empty;
     public string Status { get; set; } = "Draft";
-    public string OwnerId { get; set; } = string.Empty;
-    public string Owner { get; set; } = string.Empty;
-    public string? OwnerDisplayName { get; set; }
-    public DateTime? PlanningHorizonStart { get; set; }
-    public DateTime? PlanningHorizonEnd { get; set; }
     public string Priority { get; set; } = "Medium";
-    public string EntityScope { get; set; } = string.Empty;
-    public string? EvidenceReference { get; set; }
     public string? StrategyPeriodId { get; set; }
-    public string ScopeMode { get; set; } = "Enterprise";
-    public bool AppliesToSelectedCompaniesFlag { get; set; }
-    public bool AppliesToAllCompaniesFlag { get; set; }
-    public string? PrimaryCompanyId { get; set; }
+    public DateTime? StartDate { get; set; }
+    public DateTime? EndDate { get; set; }
+    public string OwnerRole { get; set; } = string.Empty;
+    public string OwnerCompanyId { get; set; } = string.Empty;
+    public string? OwnerPersonId { get; set; }
+    public string RelatedEntityScope { get; set; } = string.Empty;
+    public string ApplicabilityMode { get; set; } = "Enterprise";
+    public bool AppliesToAllCompanies { get; set; }
     public List<string> ApplicableCompanyIds { get; set; } = new();
-    public string? RelatedEntityScopeSummary { get; set; }
-    /// <summary>System-managed optimistic concurrency version.</summary>
-    public int Version { get; set; } = 1;
-    public string? DecisionReference { get; set; }
     public string? ChangeLogRef { get; set; }
+    public string? DecisionReference { get; set; }
+    public string? EvidenceLink { get; set; }
+    public int Version { get; set; } = 1;
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? ArchivedAt { get; set; }
@@ -101,8 +101,67 @@ public sealed class GoalAggregate
     public string? InstantiationBatchId { get; set; }
     public bool CreatedFromLibrary { get; set; }
     public List<GoalMetric> Metrics { get; set; } = new();
-    /// <summary>Goal-level strategic yearly budget envelope (not objective/initiative/project detail).</summary>
     public List<GoalYearlyBudgetEnvelope> YearlyBudgets { get; set; } = new();
+
+    // Legacy read/write aliases for existing API/UI and persistence.
+    public string Id { get => GoalId; set => GoalId = value; }
+    public string Name { get => GoalTitle; set => GoalTitle = value; }
+    public string GoalTypeId { get => Category; set => Category = value; }
+    public string StrategicTheme { get => StrategicThemeId; set => StrategicThemeId = value; }
+    public string Statement { get => GoalStatement; set => GoalStatement = value; }
+    public string OwnerId { get => OwnerRole; set => OwnerRole = value; }
+    public string Owner { get => OwnerRole; set => OwnerRole = value; }
+    public string OwnerPositionId { get => OwnerRole; set => OwnerRole = value; }
+    public string? OwnerOrgId { get => OwnerCompanyId; set => OwnerCompanyId = value ?? string.Empty; }
+    public string? CurrentOwnerPersonId { get => OwnerPersonId; set => OwnerPersonId = value; }
+    public string? OwnerDisplayName { get => OwnerPersonId; set => OwnerPersonId = value; }
+    public DateTime? PlanningHorizonStart { get => StartDate; set => StartDate = value; }
+    public DateTime? PlanningHorizonEnd { get => EndDate; set => EndDate = value; }
+    public string EntityScope { get => RelatedEntityScope; set => RelatedEntityScope = value; }
+    public string? EvidenceReference { get => EvidenceLink; set => EvidenceLink = value; }
+    public string ScopeMode { get => ApplicabilityMode; set => ApplicabilityMode = value; }
+    public bool AppliesToAllCompaniesFlag { get => AppliesToAllCompanies; set => AppliesToAllCompanies = value; }
+    public bool AppliesToSelectedCompaniesFlag
+    {
+        get => !AppliesToAllCompanies && ApplicableCompanyIds.Count > 0;
+        set
+        {
+            if (!value) ApplicableCompanyIds.Clear();
+        }
+    }
+    public string? PrimaryCompanyId { get => OwnerCompanyId; set => OwnerCompanyId = value ?? string.Empty; }
+    public string? RelatedEntityScopeSummary
+    {
+        get => BuildRelatedEntityScopeSummary(RelatedEntityScope, ApplicabilityMode, AppliesToAllCompanies, ApplicableCompanyIds);
+        set { }
+    }
+
+    private static string BuildRelatedEntityScopeSummary(string scope, string mode, bool appliesToAll, IReadOnlyCollection<string> companies)
+    {
+        var trimmedScope = scope?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedScope))
+            return trimmedScope;
+
+        if (appliesToAll || string.Equals(mode, "Enterprise", StringComparison.OrdinalIgnoreCase))
+            return $"{trimmedScope} | All Companies";
+        if (companies.Count > 0)
+            return $"{trimmedScope} | {companies.Count} companies";
+        return trimmedScope;
+    }
+}
+
+// Legacy type aliases used broadly across the existing codebase.
+public sealed class GoalMetricYearValue : StrategicGoalMetricYearlyTarget
+{
+}
+public sealed class GoalMetric : StrategicGoalMetric
+{
+}
+public sealed class GoalYearlyBudgetEnvelope : StrategicGoalBudgetEnvelope
+{
+}
+public sealed class GoalAggregate : StrategicGoal
+{
 }
 
 public sealed class PlanningCycleAggregate
@@ -113,7 +172,16 @@ public sealed class PlanningCycleAggregate
     public string PlanningCycleType { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string Status { get; set; } = "Draft";
-    public string OwnerId { get; set; } = string.Empty;
+    public string OwnerCompanyId { get; set; } = string.Empty;
+    public string? OwnerPositionId { get; set; }
+    public string? CurrentOwnerPersonId { get; set; }
+    public string OwnerId
+    {
+        get => !string.IsNullOrWhiteSpace(CurrentOwnerPersonId)
+            ? CurrentOwnerPersonId!
+            : (OwnerPositionId ?? string.Empty);
+        set => CurrentOwnerPersonId = value;
+    }
     public DateTime EffectiveFrom { get; set; }
     public DateTime EffectiveTo { get; set; }
     public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
@@ -130,7 +198,17 @@ public sealed class StrategyPeriodAggregate
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string OwnerEmployeeId { get; set; } = string.Empty;
+    public string OwnerCompanyId
+    {
+        get => CompanyId;
+        set => CompanyId = value ?? string.Empty;
+    }
     public string? OwnerPositionId { get; set; }
+    public string CurrentOwnerPersonId
+    {
+        get => OwnerEmployeeId;
+        set => OwnerEmployeeId = value ?? string.Empty;
+    }
     public string CompanyId { get; set; } = string.Empty;
     public string? BusinessUnitId { get; set; }
     public string? RegionId { get; set; }
@@ -184,6 +262,12 @@ public sealed class ObjectiveMetric
 public sealed class ObjectiveMetricYearValue
 {
     public int Year { get; set; }
+    public string PeriodKey { get; set; } = string.Empty;
+    public string PeriodLabel { get; set; } = string.Empty;
+    public DateTime? PeriodStart { get; set; }
+    public DateTime? PeriodEnd { get; set; }
+    public string PeriodGranularity { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
     public decimal? TargetValue { get; set; }
     public decimal? ActualValue { get; set; }
     public decimal? ForecastValue { get; set; }
@@ -233,6 +317,9 @@ public sealed class ObjectiveAggregate
     public string? BusinessUnit { get; set; }
     public string? Region { get; set; }
     public string DependencyNotes { get; set; } = string.Empty;
+    public string OwnerCompanyId { get; set; } = string.Empty;
+    public string? OwnerPositionId { get; set; }
+    public string? CurrentOwnerPersonId { get; set; }
     public string Owner { get; set; } = string.Empty;
     public string ExecutiveSponsor { get; set; } = string.Empty;
     public string? ApproverId { get; set; }
@@ -244,6 +331,7 @@ public sealed class ObjectiveAggregate
     public string PrimaryKpiMetric { get; set; } = string.Empty;
     public string UnitOfMeasure { get; set; } = string.Empty;
     public string DirectionOfPerformance { get; set; } = string.Empty;
+    public string TargetPlanGranularity { get; set; } = "Yearly";
     public string ReportingFrequency { get; set; } = string.Empty;
     public string? ThresholdModel { get; set; }
     public string? EvidenceReference { get; set; }
@@ -308,6 +396,33 @@ public sealed class InitiativeStrategyLinkAggregate
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string InitiativeId { get; set; } = string.Empty;
+    public string InitiativeName { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string Owner { get; set; } = string.Empty;
+    public string DeliveryOwnerCompanyId { get; set; } = string.Empty;
+    public string DeliveryOwnerPositionId { get; set; } = string.Empty;
+    public string DeliveryOwnerPersonId { get; set; } = string.Empty;
+    public string ExecutiveSponsor { get; set; } = string.Empty;
+    public string AccountableSponsorRole { get; set; } = string.Empty;
+    public string Status { get; set; } = "Draft";
+    public string Type { get; set; } = string.Empty;
+    public string NormalizedType { get; set; } = string.Empty;
+    public DateTime? StartDate { get; set; }
+    public DateTime? EndDate { get; set; }
+    public string WaveOrPhase { get; set; } = string.Empty;
+    public string Priority { get; set; } = string.Empty;
+    public string Complexity { get; set; } = string.Empty;
+    public string Maturity { get; set; } = string.Empty;
+    public string PrimaryKpi { get; set; } = string.Empty;
+    public string ReportingFrequency { get; set; } = string.Empty;
+    public string ContributionMetricName { get; set; } = string.Empty;
+    public string ContributionUnitOfMeasure { get; set; } = string.Empty;
+    public string ContributionPlanGranularity { get; set; } = "InheritFromObjective";
+    public string ContributionMethod { get; set; } = string.Empty;
+    public string ContributionTiming { get; set; } = string.Empty;
+    public string BenefitHypothesis { get; set; } = string.Empty;
+    public DateTime? BenefitRealizationStart { get; set; }
+    public DateTime? BenefitRealizationEnd { get; set; }
     public string SourceSystem { get; set; } = "ppm";
     public string SourceRecordId { get; set; } = string.Empty;
     public string ParentObjectiveId { get; set; } = string.Empty;
@@ -320,6 +435,17 @@ public sealed class InitiativeStrategyLinkAggregate
     public string? EvidenceReference { get; set; }
     public string SponsoringCompanyId { get; set; } = string.Empty;
     public List<string> ParticipatingCompanyIds { get; set; } = new();
+    public string EntityScope { get; set; } = string.Empty;
+    public string InitiativeClass { get; set; } = string.Empty;
+    public string BudgetEnvelope { get; set; } = string.Empty;
+    public decimal? BudgetAmount { get; set; }
+    public string CurrencyCode { get; set; } = string.Empty;
+    public string FundingSource { get; set; } = string.Empty;
+    public string StrategyAlignmentNote { get; set; } = string.Empty;
+    public string GovernanceStage { get; set; } = string.Empty;
+    public string GovernanceNotes { get; set; } = string.Empty;
+    public bool DependencyFlag { get; set; }
+    public List<InitiativeContributionPlanValue> ContributionPlanValues { get; set; } = new();
     public string Notes { get; set; } = string.Empty;
     public int Version { get; set; } = 1;
     public DateTime? SyncedAt { get; set; }
@@ -335,15 +461,57 @@ public sealed class InitiativeStrategyLinkAggregate
     public bool CreatedFromLibrary { get; set; }
 }
 
+public sealed class InitiativeContributionPlanValue
+{
+    public string PeriodKey { get; set; } = string.Empty;
+    public string PeriodLabel { get; set; } = string.Empty;
+    public DateTime PeriodStart { get; set; }
+    public DateTime PeriodEnd { get; set; }
+    public decimal? PlannedValue { get; set; }
+    public decimal? ActualValue { get; set; }
+    public decimal? ForecastValue { get; set; }
+    public string Commentary { get; set; } = string.Empty;
+}
+
 public sealed class ProjectStrategyLinkAggregate
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string ProjectId { get; set; } = string.Empty;
+    public string ProjectName { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string OwnerPm { get; set; } = string.Empty;
+    public string Sponsor { get; set; } = string.Empty;
+    public string BusinessOwner { get; set; } = string.Empty;
+    public string Status { get; set; } = "Draft";
+    public string Phase { get; set; } = string.Empty;
+    public string DeliveryType { get; set; } = string.Empty;
+    public string DeliveryMethodology { get; set; } = string.Empty;
+    public string Priority { get; set; } = string.Empty;
+    public string ComplexitySize { get; set; } = string.Empty;
+    public DateTime? StartDate { get; set; }
+    public DateTime? EndDate { get; set; }
+    public DateTime? GoLiveDate { get; set; }
+    public string ReportingCadence { get; set; } = string.Empty;
+    public string SuccessMetric { get; set; } = string.Empty;
+    public string MetricBaseline { get; set; } = string.Empty;
+    public string MetricTarget { get; set; } = string.Empty;
+    public string RiskRating { get; set; } = string.Empty;
+    public string ReadinessStatus { get; set; } = string.Empty;
+    public string OverallHealth { get; set; } = string.Empty;
+    public string ComplianceRegulatoryImpact { get; set; } = string.Empty;
+    public bool DependencyFlag { get; set; }
+    public bool EvidenceRequiredFlag { get; set; }
     public string SourceSystem { get; set; } = "ppm";
     public string SourceRecordId { get; set; } = string.Empty;
     public string ParentInitiativeId { get; set; } = string.Empty;
+    public string ParentInitiativeName { get; set; } = string.Empty;
     public string ParentObjectiveId { get; set; } = string.Empty;
+    public string ParentObjectiveName { get; set; } = string.Empty;
     public string ParentGoalId { get; set; } = string.Empty;
+    public string ParentGoalName { get; set; } = string.Empty;
+    public string ParentType { get; set; } = string.Empty;
+    public string EntityScope { get; set; } = string.Empty;
+    public string CreationMode { get; set; } = "Blank";
     public string StrategyLinkStatus { get; set; } = "Unlinked";
     public string ContributionNote { get; set; } = string.Empty;
     public string MetricBindingsJson { get; set; } = "[]";
@@ -351,6 +519,21 @@ public sealed class ProjectStrategyLinkAggregate
     public string? EvidenceReference { get; set; }
     public string DeliveryCompanyId { get; set; } = string.Empty;
     public string? FundingCompanyId { get; set; }
+    public string OwningFunctionDepartment { get; set; } = string.Empty;
+    public string DeliveryPartnerVendor { get; set; } = string.Empty;
+    public string ScopeSummary { get; set; } = string.Empty;
+    public string OutOfScopeNote { get; set; } = string.Empty;
+    public bool? BudgetRequired { get; set; }
+    public decimal? BudgetAmount { get; set; }
+    public string CurrencyCode { get; set; } = string.Empty;
+    public string BudgetType { get; set; } = string.Empty;
+    public string BudgetBasis { get; set; } = string.Empty;
+    public string FundingSource { get; set; } = string.Empty;
+    public string CostCenter { get; set; } = string.Empty;
+    public string BudgetOwner { get; set; } = string.Empty;
+    public string ApprovalRoute { get; set; } = string.Empty;
+    public string FinancialNotes { get; set; } = string.Empty;
+    public string NoBudgetReason { get; set; } = string.Empty;
     public int Version { get; set; } = 1;
     public DateTime? SyncedAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -359,6 +542,7 @@ public sealed class ProjectStrategyLinkAggregate
     public string? UpdatedBy { get; set; }
     public string? SourceTemplateType { get; set; }
     public string? SourceTemplateId { get; set; }
+    public string? SourceTemplateName { get; set; }
     public int? SourceTemplateVersion { get; set; }
     public string? SourceBlueprintPackId { get; set; }
     public string? InstantiationBatchId { get; set; }
@@ -443,7 +627,8 @@ public sealed class GoalTemplate
 {
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
-    public string Category { get; set; } = string.Empty;
+    public string Type { get; set; } = string.Empty;
+    public string Category { get => Type; set => Type = value; }
     public string Statement { get; set; } = string.Empty;
     public string Owner { get; set; } = string.Empty;
     public string Status { get; set; } = "Draft";
@@ -529,6 +714,7 @@ public sealed class InitiativeTemplate
     public string Owner { get; set; } = string.Empty;
     public string Status { get; set; } = "Draft";
     public string Type { get; set; } = string.Empty;
+    public string NormalizedType { get; set; } = string.Empty;
     public DateTime? StartDate { get; set; }
     public DateTime? EndDate { get; set; }
     public string WaveOrPhase { get; set; } = string.Empty;
@@ -570,15 +756,25 @@ public sealed class ProjectTemplate
     public string Sponsor { get; set; } = string.Empty;
     public string Status { get; set; } = "Draft";
     public string Phase { get; set; } = string.Empty;
+    public string DeliveryMethodology { get; set; } = string.Empty;
+    public string ComplexitySize { get; set; } = string.Empty;
     public DateTime? StartDate { get; set; }
     public DateTime? EndDate { get; set; }
     public string MilestoneFlag { get; set; } = string.Empty;
     public string DependencyIds { get; set; } = string.Empty;
     public string DeliveryType { get; set; } = string.Empty;
     public string EntityScope { get; set; } = string.Empty;
+    public string NormalizedParentType { get; set; } = string.Empty;
+    public string ReportingCadence { get; set; } = string.Empty;
     public string BudgetSummary { get; set; } = string.Empty;
     public string RiskRating { get; set; } = string.Empty;
     public string ReadinessStatus { get; set; } = string.Empty;
+    public string ScopeSummaryTemplate { get; set; } = string.Empty;
+    public string ApprovalRoute { get; set; } = string.Empty;
+    public string BudgetType { get; set; } = string.Empty;
+    public string BudgetBasis { get; set; } = string.Empty;
+    public string FundingSource { get; set; } = string.Empty;
+    public string CostCenter { get; set; } = string.Empty;
     public string DecisionReference { get; set; } = string.Empty;
     public string EvidenceReference { get; set; } = string.Empty;
     public int Version { get; set; } = 1;

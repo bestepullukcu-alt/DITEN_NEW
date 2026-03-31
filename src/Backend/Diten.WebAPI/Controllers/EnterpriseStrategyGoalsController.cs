@@ -124,41 +124,50 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
             : (planning.EndYear.HasValue
                 ? DateTime.SpecifyKind(new DateTime(planning.EndYear.Value, 12, 31), DateTimeKind.Utc)
                 : (DateTime?)null);
-        var startYear = planningStart?.Year ?? planning.StartYear;
-        var endYear = planningEnd?.Year ?? planning.EndYear;
-        var scopeMode = NormalizeScopeMode(scope.ScopeModeCode);
-        var ownerDisplay = EnterpriseStrategyLookupCatalog.OwnerReferences
-            .FirstOrDefault(x => string.Equals(x.OwnerId, request.OwnerId, StringComparison.OrdinalIgnoreCase))
-            ?.DisplayName ?? request.OwnerId;
+        var scopeMode = NormalizeScopeMode(FirstNonEmpty(scope.ApplicabilityMode, scope.ScopeModeCode));
+        var goalTitle = FirstNonEmpty(request.GoalTitle, request.Goal);
+        var ownerRole = FirstNonEmpty(request.OwnerRole, request.OwnerId);
+        var applicableCompanyIds = (scope.ApplicableCompanyIds ?? new())
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => x.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var ownerCompanyId = FirstNonEmpty(
+            request.OwnerCompanyId,
+            scope.PrimaryCompanyId,
+            applicableCompanyIds.FirstOrDefault());
+        var budgetRows = request.BudgetEnvelopes is { Count: > 0 }
+            ? request.BudgetEnvelopes
+            : (request.YearlyBudgets ?? new());
+        var appliesToAllCompanies =
+            scope.AppliesToAllCompanies ||
+            scope.AppliesToAllCompaniesFlag ||
+            string.Equals(scopeMode, "Enterprise", StringComparison.OrdinalIgnoreCase);
 
         return new GoalDto
         {
-            Id = string.Empty,
-            Name = request.Goal?.Trim() ?? string.Empty,
-            Category = request.CategoryCode?.Trim() ?? string.Empty,
-            OwnerId = request.OwnerId?.Trim() ?? string.Empty,
-            Owner = ownerDisplay,
-            OwnerDisplayName = ownerDisplay,
-            Status = request.StatusCode?.Trim() ?? string.Empty,
-            Priority = request.PriorityCode?.Trim() ?? string.Empty,
-            Statement = request.GoalStatement?.Trim() ?? string.Empty,
-            PlanningHorizonStart = planningStart,
-            PlanningHorizonEnd = planningEnd,
+            GoalId = string.Empty,
+            GoalTitle = goalTitle?.Trim() ?? string.Empty,
+            Category = FirstNonEmpty(request.Category, request.CategoryCode)?.Trim() ?? string.Empty,
+            StrategicThemeId = request.StrategicThemeId?.Trim() ?? string.Empty,
+            OwnerRole = ownerRole?.Trim() ?? string.Empty,
+            OwnerCompanyId = ownerCompanyId?.Trim() ?? string.Empty,
+            OwnerPersonId = string.IsNullOrWhiteSpace(request.CurrentOwnerPersonId) ? (string.IsNullOrWhiteSpace(request.OwnerPersonId) ? null : request.OwnerPersonId.Trim()) : request.CurrentOwnerPersonId.Trim(),
+            Status = FirstNonEmpty(request.Status, request.StatusCode)?.Trim() ?? string.Empty,
+            Priority = FirstNonEmpty(request.Priority, request.PriorityCode)?.Trim() ?? string.Empty,
+            GoalStatement = request.GoalStatement?.Trim() ?? string.Empty,
+            StartDate = planningStart,
+            EndDate = planningEnd,
             StrategyPeriodId = string.IsNullOrWhiteSpace(planning.StrategyPeriodId) ? null : planning.StrategyPeriodId.Trim(),
-            StartYear = startYear,
-            EndYear = endYear,
-            EntityScope = planning.RelatedEntityScope?.Trim() ?? string.Empty,
-            RelatedEntityScopeSummary = scope.RelatedEntityScopeSummary?.Trim() ?? planning.RelatedEntityScope?.Trim(),
+            RelatedEntityScope = planning.RelatedEntityScope?.Trim() ?? string.Empty,
+            ApplicabilityMode = scopeMode,
+            AppliesToAllCompanies = appliesToAllCompanies,
+            ApplicableCompanyIds = applicableCompanyIds,
             ChangeLogRef = planning.ChangeLogRef?.Trim(),
-            ScopeMode = scopeMode,
-            AppliesToAllCompaniesFlag = scope.AppliesToAllCompaniesFlag || string.Equals(scopeMode, "Enterprise", StringComparison.OrdinalIgnoreCase),
-            AppliesToSelectedCompaniesFlag = scope.AppliesToSelectedCompaniesFlag || (scope.ApplicableCompanyIds?.Count > 0),
-            PrimaryCompanyId = string.IsNullOrWhiteSpace(scope.PrimaryCompanyId) ? null : scope.PrimaryCompanyId.Trim(),
-            ApplicableCompanyIds = (scope.ApplicableCompanyIds ?? new()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
             DecisionReference = governance.DecisionReference?.Trim(),
-            EvidenceReference = governance.EvidenceLink?.Trim(),
+            EvidenceLink = governance.EvidenceLink?.Trim(),
             Version = 1,
-            YearlyBudgets = (request.YearlyBudgets ?? new()).Select(x => new GoalYearlyBudgetEnvelopeDto
+            BudgetEnvelopes = budgetRows.Select(x => new GoalYearlyBudgetEnvelopeDto
             {
                 Year = x.Year,
                 RevenueTarget = x.RevenueTarget,
@@ -166,7 +175,7 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
                 CapexEnvelope = x.CapexEnvelope,
                 OpexEnvelope = x.OpexEnvelope,
                 SavingsTarget = x.SavingsTarget,
-                FundingPoolEnvelope = x.FundingPoolEnvelope ?? x.FundingPool,
+                FundingPool = x.FundingPool ?? x.FundingPoolEnvelope,
                 Commentary = x.Commentary
             }).ToList(),
             SourceTemplateType = string.IsNullOrWhiteSpace(request.CreationModeCode) ? null : request.CreationModeCode.Trim(),
@@ -184,16 +193,16 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
                 // This keeps create payloads deterministic across old/new clients.
                 Id = string.Empty,
                 MetricAssignmentId = string.IsNullOrWhiteSpace(m.MetricAssignmentId) ? string.Empty : m.MetricAssignmentId.Trim(),
-                MetricDefId = m.MetricDefId?.Trim() ?? string.Empty,
+                MetricDefinitionId = FirstNonEmpty(m.MetricDefinitionId, m.MetricDefId)?.Trim() ?? string.Empty,
                 MetricName = m.MetricName?.Trim() ?? string.Empty,
-                MetricType = m.MetricTypeCode?.Trim() ?? string.Empty,
+                MetricType = FirstNonEmpty(m.MetricType, m.MetricTypeCode)?.Trim() ?? string.Empty,
                 BaselineValue = ResolveBaselineValue(m),
                 TargetValue = ResolveTargetValue(m),
-                UnitOfMeasure = m.UnitOfMeasureCode?.Trim() ?? string.Empty,
-                AggregationMethod = m.AggregationMethodCode?.Trim() ?? string.Empty,
-                PolarityCode = m.PolarityCode?.Trim() ?? string.Empty,
-                ThresholdModelCode = m.ThresholdModelCode?.Trim() ?? string.Empty,
-                ReportingFrequencyCode = m.ReportingFrequencyCode?.Trim() ?? string.Empty,
+                UnitOfMeasure = FirstNonEmpty(m.UnitOfMeasure, m.UnitOfMeasureCode)?.Trim() ?? string.Empty,
+                AggregationMethod = FirstNonEmpty(m.AggregationMethod, m.AggregationMethodCode)?.Trim() ?? string.Empty,
+                DirectionPolarity = FirstNonEmpty(m.DirectionPolarity, m.PolarityCode)?.Trim() ?? string.Empty,
+                ThresholdModel = FirstNonEmpty(m.ThresholdModel, m.ThresholdModelCode)?.Trim() ?? string.Empty,
+                ReportingFrequency = FirstNonEmpty(m.ReportingFrequency, m.ReportingFrequencyCode)?.Trim() ?? string.Empty,
                 CascadeMetric = m.CascadeMetric,
                 MetricOrigin = string.IsNullOrWhiteSpace(m.MetricOrigin) ? "Local" : m.MetricOrigin.Trim(),
                 MetricRole = string.IsNullOrWhiteSpace(m.MetricRole) ? "Strategic" : m.MetricRole.Trim(),
@@ -208,8 +217,7 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
                     ForecastValue = y.ForecastValue,
                     ThresholdMin = y.ThresholdMin,
                     ThresholdMax = y.ThresholdMax,
-                    Commentary = y.Commentary,
-                    ThresholdCommentary = y.ThresholdCommentary
+                    Commentary = string.IsNullOrWhiteSpace(y.Commentary) ? y.ThresholdCommentary : y.Commentary
                 }).OrderBy(y => y.Year).ToList(),
                 SortOrder = m.SortOrder <= 0 ? i + 1 : m.SortOrder,
                 MetricBindingStatus = "Bound"
@@ -219,42 +227,42 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
 
     private static CreateGoalResponseDto ToCreateResponse(GoalDto goal)
     {
-        var startYear = goal.PlanningHorizonStart?.Year;
-        var endYear = goal.PlanningHorizonEnd?.Year;
+        var startDate = goal.StartDate?.Date ?? goal.PlanningHorizonStart?.Date;
+        var endDate = goal.EndDate?.Date ?? goal.PlanningHorizonEnd?.Date;
         return new CreateGoalResponseDto
         {
-            GoalId = goal.Id,
-            Goal = goal.Name,
+            GoalId = goal.GoalId,
+            GoalTitle = goal.GoalTitle,
             CreationModeCode = goal.SourceTemplateType,
             SourceTemplateId = goal.SourceTemplateId,
             SourceTemplateVersion = goal.SourceTemplateVersion,
             SourceBlueprintPackId = goal.SourceBlueprintPackId,
-            CategoryCode = goal.Category,
-            OwnerId = string.IsNullOrWhiteSpace(goal.OwnerId) ? goal.Owner : goal.OwnerId,
-            OwnerDisplayName = string.IsNullOrWhiteSpace(goal.OwnerDisplayName) ? goal.Owner : goal.OwnerDisplayName,
-            StatusCode = goal.Status,
-            PriorityCode = goal.Priority,
-            GoalStatement = goal.Statement,
+            Category = goal.Category,
+            StrategicThemeId = goal.StrategicThemeId,
+            OwnerRole = goal.OwnerRole,
+            OwnerCompanyId = goal.OwnerCompanyId,
+            OwnerPersonId = goal.OwnerPersonId,
+            OwnerDisplayName = goal.OwnerPersonId ?? string.Empty,
+            Status = goal.Status,
+            Priority = goal.Priority,
+            GoalStatement = goal.GoalStatement,
             Planning = new CreateGoalPlanningDto
             {
-                StartDate = goal.PlanningHorizonStart?.Date,
-                EndDate = goal.PlanningHorizonEnd?.Date,
-                StartYear = startYear,
-                EndYear = endYear,
+                StartDate = startDate,
+                EndDate = endDate,
                 StrategyPeriodId = goal.StrategyPeriodId,
-                RelatedEntityScope = goal.EntityScope,
+                RelatedEntityScope = goal.RelatedEntityScope,
                 ChangeLogRef = goal.ChangeLogRef
             },
             CompanyScope = new CreateGoalCompanyScopeDto
             {
-                ScopeModeCode = goal.ScopeMode,
-                AppliesToSelectedCompaniesFlag = goal.AppliesToSelectedCompaniesFlag,
-                AppliesToAllCompaniesFlag = goal.AppliesToAllCompaniesFlag,
-                RelatedEntityScopeSummary = goal.RelatedEntityScopeSummary,
-                PrimaryCompanyId = goal.PrimaryCompanyId,
+                ApplicabilityMode = goal.ApplicabilityMode,
+                AppliesToAllCompanies = goal.AppliesToAllCompanies,
+                RelatedEntityScopeSummary = BuildRelatedEntityScopeSummary(goal),
+                PrimaryCompanyId = goal.OwnerCompanyId,
                 ApplicableCompanyIds = goal.ApplicableCompanyIds
             },
-            YearlyBudgets = (goal.YearlyBudgets ?? new()).Select(x => new CreateGoalYearlyBudgetDto
+            BudgetEnvelopes = (goal.BudgetEnvelopes ?? new()).Select(x => new CreateGoalYearlyBudgetDto
             {
                 Year = x.Year,
                 RevenueTarget = x.RevenueTarget,
@@ -262,25 +270,24 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
                 CapexEnvelope = x.CapexEnvelope,
                 OpexEnvelope = x.OpexEnvelope,
                 SavingsTarget = x.SavingsTarget,
-                FundingPoolEnvelope = x.FundingPoolEnvelope,
-                FundingPool = x.FundingPoolEnvelope,
+                FundingPool = x.FundingPool,
                 Commentary = x.Commentary
             }).ToList(),
-            Metrics = goal.Metrics.Select((m, i) => new CreateGoalResponseMetricDto
+            Metrics = (goal.Metrics ?? new()).Select((m, i) => new CreateGoalResponseMetricDto
             {
-                MetricId = m.Id,
+                Id = m.Id,
                 MetricAssignmentId = string.IsNullOrWhiteSpace(m.MetricAssignmentId) ? m.Id : m.MetricAssignmentId,
-                GoalId = goal.Id,
-                MetricDefId = m.MetricDefId,
+                GoalId = goal.GoalId,
+                MetricDefinitionId = m.MetricDefinitionId,
                 MetricName = m.MetricName,
-                MetricTypeCode = m.MetricType,
+                MetricType = m.MetricType,
                 BaselineValue = m.BaselineValue,
                 TargetValue = m.TargetValue,
-                UnitOfMeasureCode = m.UnitOfMeasure,
-                AggregationMethodCode = m.AggregationMethod,
-                PolarityCode = m.PolarityCode,
-                ThresholdModelCode = m.ThresholdModelCode,
-                ReportingFrequencyCode = m.ReportingFrequencyCode,
+                UnitOfMeasure = m.UnitOfMeasure,
+                AggregationMethod = m.AggregationMethod,
+                DirectionPolarity = m.DirectionPolarity,
+                ThresholdModel = m.ThresholdModel,
+                ReportingFrequency = m.ReportingFrequency,
                 CascadeMetric = m.CascadeMetric,
                 MetricOrigin = m.MetricOrigin,
                 MetricRole = m.MetricRole,
@@ -303,7 +310,7 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
             Governance = new CreateGoalGovernanceDto
             {
                 DecisionReference = goal.DecisionReference,
-                EvidenceLink = goal.EvidenceReference
+                EvidenceLink = goal.EvidenceLink
             },
             Version = goal.Version,
             CreatedAtUtc = goal.CreatedAt,
@@ -318,7 +325,31 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
         if (value.Equals("SINGLE_COMPANY", StringComparison.OrdinalIgnoreCase)) return "SingleCompany";
         if (value.Equals("MULTI_COMPANY", StringComparison.OrdinalIgnoreCase)) return "MultiCompany";
         if (value.Equals("ENTERPRISE", StringComparison.OrdinalIgnoreCase)) return "Enterprise";
+        if (value.Equals("AppliesToSelectedCompanies", StringComparison.OrdinalIgnoreCase)) return "MultiCompany";
         return value;
+    }
+
+    private static string? FirstNonEmpty(params string?[] values)
+    {
+        foreach (var value in values)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+                return value;
+        }
+
+        return null;
+    }
+
+    private static string BuildRelatedEntityScopeSummary(GoalDto goal)
+    {
+        if (string.IsNullOrWhiteSpace(goal.RelatedEntityScope))
+            return string.Empty;
+        if (goal.AppliesToAllCompanies || string.Equals(goal.ApplicabilityMode, "Enterprise", StringComparison.OrdinalIgnoreCase))
+            return $"{goal.RelatedEntityScope} | All Companies";
+        var companyCount = goal.ApplicableCompanyIds?.Count ?? 0;
+        if (companyCount > 0)
+            return $"{goal.RelatedEntityScope} | {companyCount} companies";
+        return goal.RelatedEntityScope;
     }
 
     private static decimal ResolveBaselineValue(CreateGoalMetricDto metric)

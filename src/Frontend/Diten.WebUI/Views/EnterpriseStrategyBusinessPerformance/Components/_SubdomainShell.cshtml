@@ -30,7 +30,7 @@
             @if (hasMetricCards)
             {
                 <div class="@(hasTitle || hasBreadcrumbs ? "mt-3" : "")">
-                    @await Html.PartialAsync("Components/_MetricSummaryCards", Model.MetricCards)
+                    @await Html.PartialAsync("~/Views/EnterpriseStrategyBusinessPerformance/Components/_MetricSummaryCards.cshtml", Model.MetricCards)
                 </div>
             }
             @if (hasTabs)
@@ -59,7 +59,7 @@ else if (Model.HasError)
 }
 else if (Model.IsLoading)
 {
-    <div class="alert alert-info">Loading enterprise strategy data...</div>
+    <div class="alert alert-info">Loading workspace data...</div>
 }
 
 <script src="~/assets/js/pages/enterprise-strategy/strategy-apis.js" asp-append-version="true"></script>

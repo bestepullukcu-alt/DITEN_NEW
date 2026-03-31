@@ -6,6 +6,7 @@ using Diten.Persistence.Repositories;
 using Diten.Persistence.EnterpriseStrategy;
 using Diten.Application.Repositories;
 using Diten.Application.EnterpriseStrategy.Services;
+using Diten.Application.EnterpriseStrategy.Shared;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Diten.Persistence;
@@ -29,6 +30,9 @@ public static class DependencyInjection
         services.AddScoped<IStrategyLibraryRepository, StrategyLibraryRepository>();
         services.AddScoped<IGoalTemplateSnapshotWriter, GoalTemplateSnapshotWriter>();
         services.AddScoped<IKpiScorecardRepository, KpiScorecardRepository>();
+        services.AddScoped<MongoEnterpriseStrategyAuditStore>();
+        services.AddScoped<IEnterpriseStrategyAuditSink>(sp => sp.GetRequiredService<MongoEnterpriseStrategyAuditStore>());
+        services.AddScoped<IEnterpriseStrategyAuditStore>(sp => sp.GetRequiredService<MongoEnterpriseStrategyAuditStore>());
 
         return services;
     }

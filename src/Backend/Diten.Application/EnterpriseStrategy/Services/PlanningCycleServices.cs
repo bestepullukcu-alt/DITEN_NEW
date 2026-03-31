@@ -74,6 +74,9 @@ public sealed class PlanningCycleService : IPlanningCycleService
         input.EffectiveFrom = NormalizeDateOnlyUtc(input.EffectiveFrom);
         input.EffectiveTo = NormalizeDateOnlyUtc(input.EffectiveTo);
         input.Status = string.IsNullOrWhiteSpace(input.Status) ? "Draft" : input.Status.Trim();
+        input.OwnerCompanyId = input.OwnerCompanyId?.Trim() ?? string.Empty;
+        input.OwnerPositionId = string.IsNullOrWhiteSpace(input.OwnerPositionId) ? null : input.OwnerPositionId.Trim();
+        input.CurrentOwnerPersonId = string.IsNullOrWhiteSpace(input.CurrentOwnerPersonId) ? null : input.CurrentOwnerPersonId.Trim();
         var errors = ValidatePlanningCycle(input);
         if (errors.Count > 0)
             return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, errors);
@@ -92,7 +95,9 @@ public sealed class PlanningCycleService : IPlanningCycleService
             PlanningCycleType = input.PlanningCycleType.Trim(),
             Description = input.Description?.Trim() ?? string.Empty,
             Status = input.Status.Trim(),
-            OwnerId = input.OwnerId.Trim(),
+            OwnerCompanyId = input.OwnerCompanyId,
+            OwnerPositionId = input.OwnerPositionId,
+            CurrentOwnerPersonId = input.CurrentOwnerPersonId,
             EffectiveFrom = input.EffectiveFrom,
             EffectiveTo = input.EffectiveTo,
             CreatedOn = now,
@@ -114,6 +119,9 @@ public sealed class PlanningCycleService : IPlanningCycleService
         input.EffectiveFrom = NormalizeDateOnlyUtc(input.EffectiveFrom);
         input.EffectiveTo = NormalizeDateOnlyUtc(input.EffectiveTo);
         input.Status = string.IsNullOrWhiteSpace(input.Status) ? existing.Status : input.Status.Trim();
+        input.OwnerCompanyId = input.OwnerCompanyId?.Trim() ?? string.Empty;
+        input.OwnerPositionId = string.IsNullOrWhiteSpace(input.OwnerPositionId) ? null : input.OwnerPositionId.Trim();
+        input.CurrentOwnerPersonId = string.IsNullOrWhiteSpace(input.CurrentOwnerPersonId) ? null : input.CurrentOwnerPersonId.Trim();
         var errors = ValidatePlanningCycle(input);
         if (errors.Count > 0)
             return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, errors);
@@ -128,7 +136,9 @@ public sealed class PlanningCycleService : IPlanningCycleService
         existing.PlanningCycleType = input.PlanningCycleType.Trim();
         existing.Description = input.Description?.Trim() ?? string.Empty;
         existing.Status = input.Status.Trim();
-        existing.OwnerId = input.OwnerId?.Trim() ?? string.Empty;
+        existing.OwnerCompanyId = input.OwnerCompanyId;
+        existing.OwnerPositionId = input.OwnerPositionId;
+        existing.CurrentOwnerPersonId = input.CurrentOwnerPersonId;
         existing.EffectiveFrom = input.EffectiveFrom;
         existing.EffectiveTo = input.EffectiveTo;
         existing.UpdatedOn = DateTime.UtcNow;
@@ -204,6 +214,10 @@ public sealed class PlanningCycleService : IPlanningCycleService
         input.StartDate = NormalizeDateOnlyUtc(input.StartDate);
         input.EndDate = NormalizeDateOnlyUtc(input.EndDate);
         input.Status = string.IsNullOrWhiteSpace(input.Status) ? "Draft" : input.Status.Trim();
+        input.OwnerCompanyId = string.IsNullOrWhiteSpace(input.OwnerCompanyId) ? input.CompanyId?.Trim() ?? string.Empty : input.OwnerCompanyId.Trim();
+        input.CurrentOwnerPersonId = string.IsNullOrWhiteSpace(input.CurrentOwnerPersonId) ? input.OwnerEmployeeId?.Trim() ?? string.Empty : input.CurrentOwnerPersonId.Trim();
+        input.OwnerEmployeeId = input.CurrentOwnerPersonId;
+        input.OwnerPositionId = string.IsNullOrWhiteSpace(input.OwnerPositionId) ? null : input.OwnerPositionId.Trim();
         var errors = await ValidateStrategyPeriodAsync(input, cancellationToken);
         if (errors.Count > 0)
             return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, errors);
@@ -221,6 +235,7 @@ public sealed class PlanningCycleService : IPlanningCycleService
             Code = normalizedCode,
             Name = input.Name.Trim(),
             OwnerEmployeeId = input.OwnerEmployeeId.Trim(),
+            OwnerCompanyId = input.OwnerCompanyId.Trim(),
             OwnerPositionId = string.IsNullOrWhiteSpace(input.OwnerPositionId) ? null : input.OwnerPositionId.Trim(),
             CompanyId = input.CompanyId.Trim(),
             BusinessUnitId = string.IsNullOrWhiteSpace(input.BusinessUnitId) ? null : input.BusinessUnitId.Trim(),
@@ -263,6 +278,10 @@ public sealed class PlanningCycleService : IPlanningCycleService
         input.StartDate = NormalizeDateOnlyUtc(input.StartDate);
         input.EndDate = NormalizeDateOnlyUtc(input.EndDate);
         input.Status = string.IsNullOrWhiteSpace(input.Status) ? existing.Status : input.Status.Trim();
+        input.OwnerCompanyId = string.IsNullOrWhiteSpace(input.OwnerCompanyId) ? input.CompanyId?.Trim() ?? string.Empty : input.OwnerCompanyId.Trim();
+        input.CurrentOwnerPersonId = string.IsNullOrWhiteSpace(input.CurrentOwnerPersonId) ? input.OwnerEmployeeId?.Trim() ?? string.Empty : input.CurrentOwnerPersonId.Trim();
+        input.OwnerEmployeeId = input.CurrentOwnerPersonId;
+        input.OwnerPositionId = string.IsNullOrWhiteSpace(input.OwnerPositionId) ? null : input.OwnerPositionId.Trim();
         var errors = await ValidateStrategyPeriodAsync(input, cancellationToken);
         if (errors.Count > 0)
             return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, errors);
@@ -282,6 +301,7 @@ public sealed class PlanningCycleService : IPlanningCycleService
             Code = normalizedCode,
             Name = input.Name.Trim(),
             OwnerEmployeeId = input.OwnerEmployeeId.Trim(),
+            OwnerCompanyId = input.OwnerCompanyId.Trim(),
             OwnerPositionId = string.IsNullOrWhiteSpace(input.OwnerPositionId) ? null : input.OwnerPositionId.Trim(),
             CompanyId = input.CompanyId.Trim(),
             BusinessUnitId = string.IsNullOrWhiteSpace(input.BusinessUnitId) ? null : input.BusinessUnitId.Trim(),
@@ -392,7 +412,8 @@ public sealed class PlanningCycleService : IPlanningCycleService
         AddIf(errors, string.IsNullOrWhiteSpace(input.Code), "code", "Code is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(input.Name), "name", "Name is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(input.PlanningCycleType), "planningCycleType", "PlanningCycleType is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(input.OwnerId), "ownerId", "Owner is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(input.OwnerCompanyId), "ownerCompanyId", "Owner Company / Org is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(input.OwnerPositionId), "ownerPositionId", "Owner Position is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(input.Status), "status", "Status is required.");
         AddIf(errors, input.EffectiveTo < input.EffectiveFrom, "effectiveTo", "EffectiveTo must be greater than or equal to EffectiveFrom.");
 
@@ -410,7 +431,8 @@ public sealed class PlanningCycleService : IPlanningCycleService
         AddIf(errors, string.IsNullOrWhiteSpace(input.PlanningCycleId), "planningCycleId", "PlanningCycleId is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(input.Code), "code", "Code is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(input.Name), "name", "Name is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(input.OwnerEmployeeId), "ownerEmployeeId", "Owner (Employee) is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(input.OwnerCompanyId), "ownerCompanyId", "Owner Company / Org is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(input.OwnerPositionId), "ownerPositionId", "Owner Position is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(input.CompanyId), "companyId", "CompanyId is required for MVP.");
         AddIf(errors, string.IsNullOrWhiteSpace(input.ReviewCadence), "reviewCadence", "ReviewCadence is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(input.Status), "status", "Status is required.");
@@ -441,6 +463,13 @@ public sealed class PlanningCycleService : IPlanningCycleService
                     "StrategyPeriod EndDate must be on or before parent PlanningCycle EffectiveTo.");
             }
         }
+        AddIf(
+            errors,
+            !string.IsNullOrWhiteSpace(input.OwnerCompanyId) &&
+            !string.IsNullOrWhiteSpace(input.CompanyId) &&
+            !string.Equals(input.OwnerCompanyId.Trim(), input.CompanyId.Trim(), StringComparison.OrdinalIgnoreCase),
+            "ownerCompanyId",
+            "Owner Company / Org must stay within the selected scope.");
 
         return errors;
     }

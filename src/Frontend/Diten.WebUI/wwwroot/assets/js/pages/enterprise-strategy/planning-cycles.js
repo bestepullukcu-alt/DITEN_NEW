@@ -7,6 +7,16 @@
   const tableBody = document.querySelector("#planning-cycles-table tbody");
   const modalEl = document.getElementById("planningCycleEditorModal");
   const modal = modalEl ? new bootstrap.Modal(modalEl) : null;
+  const isCreatePage = String(window.planningCycleEditorMode || "").trim().toLowerCase() === "create-page";
+  const planningCyclesListUrl = "/management-governance/enterprise-strategy-business-performance/planning/cycles";
+  const planningCycleCreateUrl = "/management-governance/enterprise-strategy-business-performance/planning/cycles/create";
+
+  const readinessIndicatorEl = document.getElementById("planning-cycle-readiness-indicator");
+  const readinessTextEl = document.getElementById("planning-cycle-readiness-text");
+  const readinessMissingEl = document.getElementById("planning-cycle-readiness-missing");
+  const readinessBlockersEl = document.getElementById("planning-cycle-readiness-blockers");
+  const identityStateEl = document.getElementById("planning-cycle-sec-identity-state");
+  const horizonStateEl = document.getElementById("planning-cycle-sec-horizon-state");
 
   let lookups = {};
   let rows = [];
@@ -17,7 +27,9 @@
     "planning-cycle-name",
     "planning-cycle-code",
     "planning-cycle-type",
-    "planning-cycle-owner",
+    "planning-cycle-owner-company",
+    "planning-cycle-owner-position",
+    "planning-cycle-current-owner-person-display",
     "planning-cycle-effective-from",
     "planning-cycle-effective-to"
   ];
@@ -33,10 +45,10 @@
   function isStatus(row, value) { return text(row?.status).toLowerCase() === value.toLowerCase(); }
   function statusBadge(status) {
     const normalized = text(status).toLowerCase();
-    if (normalized === "active") return '<span class="badge bg-label-success">Active</span>';
-    if (normalized === "draft") return '<span class="badge bg-label-warning">Draft</span>';
-    if (normalized === "archived") return '<span class="badge bg-label-secondary">Archived</span>';
-    return `<span class="badge bg-light text-dark">${text(status) || "-"}</span>`;
+    if (normalized === "active") return '<span class="es-status-pill is-active">Active</span>';
+    if (normalized === "draft") return '<span class="es-status-pill is-draft">Draft</span>';
+    if (normalized === "archived") return '<span class="es-status-pill is-archived">Archived</span>';
+    return `<span class="es-status-pill is-info">${text(status) || "-"}</span>`;
   }
   function byId(id) { return document.getElementById(id); }
   function ownerLabel(ownerId) {
@@ -48,8 +60,10 @@
   }
   function ownerRoleLabel(value) {
     if (!value) return "";
+    const fromPositions = workbook.positionDisplayName?.(value);
+    if (text(fromPositions)) return text(fromPositions);
     if (typeof value === "string") return text(value);
-    return text(value.name || value.roleName || value.title || value.code || value.id || "");
+    return text(value.positionName || value.name || value.roleName || value.title || value.code || value.id || "");
   }
   function normalizeOwnerOption(row) {
     const ownerId = text(row?.ownerId || row?.value || row?.id);
@@ -78,6 +92,131 @@
         seen.add(key);
         return true;
       });
+  }
+  function selectedLabel(el) {
+    return text(el?.selectedOptions?.[0]?.textContent || el?.selectedOptions?.[0]?.label || "");
+  }
+  function companyLabel(companyId) {
+    return text(workbook.companyDisplayName?.(companyId) || companyId);
+  }
+  function positionLabel(positionId) {
+    return text(workbook.positionDisplayName?.(positionId) || positionId);
+  }
+  function ownershipSummaryText() {
+    const company = companyLabel(byId("planning-cycle-owner-company")?.value);
+    const position = positionLabel(byId("planning-cycle-owner-position")?.value);
+    const person = text(byId("planning-cycle-current-owner-person-display")?.value);
+    return [company || "-", position || "-", person || "-"].join(" -> ");
+  }
+  function syncOwnershipSummary() {
+    const summaryEl = byId("planning-cycle-accountability-summary");
+    if (summaryEl) summaryEl.value = ownershipSummaryText();
+  }
+  function setOwnershipHelp(id, message) {
+    const el = byId(id);
+    if (el) el.textContent = message;
+  }
+  function resolveCurrentOwnerState() {
+    const companyId = text(byId("planning-cycle-owner-company")?.value);
+    const positionId = text(byId("planning-cycle-owner-position")?.value);
+    const personId = text(byId("planning-cycle-current-owner-person")?.value);
+    const incumbents = companyId && positionId
+      ? (workbook.usersForOwnershipContext?.(companyId, positionId, { activeOnly: true }) || [])
+      : [];
+    const currentMatches = personId
+      ? Boolean((workbook.usersForOwnershipContext?.(companyId, positionId, { activeOnly: false }) || []).some((user) => text(user.id || user.value) === personId))
+      : false;
+    return {
+      companyId,
+      positionId,
+      personId,
+      incumbents,
+      incumbent: incumbents[0] || null,
+      currentMatches,
+      requiresNamedOwner: Boolean(positionId && incumbents.length)
+    };
+  }
+  function syncCurrentOwnerPerson() {
+    const hiddenEl = byId("planning-cycle-current-owner-person");
+    const displayEl = byId("planning-cycle-current-owner-person-display");
+    if (!hiddenEl || !displayEl) return;
+    const state = resolveCurrentOwnerState();
+    if (!state.companyId || !state.positionId) {
+      hiddenEl.value = "";
+      displayEl.value = "";
+      setOwnershipHelp("planning-cycle-current-owner-person-help", "Current Owner Person is resolved automatically from the active incumbent.");
+      syncOwnershipSummary();
+      return;
+    }
+    if (state.incumbent) {
+      hiddenEl.value = text(state.incumbent.id || state.incumbent.value);
+      displayEl.value = text(state.incumbent.fullName || state.incumbent.label);
+      setOwnershipHelp("planning-cycle-current-owner-person-help", `Active incumbent resolved for ${positionLabel(state.positionId)}.`);
+    } else {
+      hiddenEl.value = "";
+      displayEl.value = "";
+      setOwnershipHelp("planning-cycle-current-owner-person-help", "No current incumbent found.");
+    }
+    syncOwnershipSummary();
+  }
+  async function refreshOwnerPositions() {
+    const companyId = text(byId("planning-cycle-owner-company")?.value);
+    const positionEl = byId("planning-cycle-owner-position");
+    if (!positionEl) return;
+    const current = text(positionEl.value);
+    if (!companyId) {
+      workbook.fillSelect?.(positionEl, [], { placeholder: "Select owner company / org first", keepCurrent: false });
+      positionEl.value = "";
+      positionEl.disabled = true;
+      setOwnershipHelp("planning-cycle-owner-position-help", "Select Owner Company / Org to load valid positions.");
+      syncCurrentOwnerPerson();
+      return;
+    }
+    let positionState = workbook.positionLoadState?.() || { status: "idle", error: "" };
+    const hasLoadedOptions = (workbook.positionOptions?.() || []).length > 0;
+    if ((!hasLoadedOptions || positionState.status === "idle" || positionState.status === "loading") && typeof workbook.ensurePositionsLoaded === "function") {
+      positionEl.disabled = true;
+      setOwnershipHelp("planning-cycle-owner-position-help", "Loading available positions...");
+      try {
+        await workbook.ensurePositionsLoaded();
+      } catch (_) {
+      }
+      positionState = workbook.positionLoadState?.() || positionState;
+    }
+    if (positionState.status === "error") {
+      workbook.fillSelect?.(positionEl, [], { placeholder: "Position service unavailable", keepCurrent: false });
+      positionEl.value = "";
+      positionEl.disabled = true;
+      setOwnershipHelp("planning-cycle-owner-position-help", positionState.error || "Position data could not be loaded.");
+      syncCurrentOwnerPerson();
+      return;
+    }
+    setOwnershipHelp("planning-cycle-owner-position-help", "Loading available positions...");
+    const scopedOptions = workbook.positionOptionsForCompany?.(companyId) || [];
+    const options = scopedOptions.length ? scopedOptions : (workbook.positionOptions?.() || []);
+    if (current && !options.some((option) => text(option.value) === current)) {
+      options.unshift({ value: current, label: positionLabel(current) || current });
+    }
+    workbook.fillSelect?.(positionEl, options, { placeholder: options.length ? "Select owner position" : "No positions available", keepCurrent: false });
+    positionEl.disabled = options.length === 0;
+    if (current && options.some((option) => text(option.value) === current)) {
+      positionEl.value = current;
+    } else {
+      positionEl.value = "";
+    }
+    setOwnershipHelp(
+      "planning-cycle-owner-position-help",
+      options.length
+        ? (scopedOptions.length
+          ? `Owner Position is filtered by ${companyLabel(companyId)}.`
+          : `Showing API position list for ${companyLabel(companyId)}.`)
+        : `No positions available from the Position API.`
+    );
+    syncCurrentOwnerPerson();
+  }
+  function fillOwnerCompanySelects() {
+    const options = workbook.companyOptions?.() || [];
+    workbook.fillSelect?.(byId("planning-cycle-owner-company"), options, { placeholder: "Select owner company / org", keepCurrent: true });
   }
   function setSummaryCards(items) {
     const all = items || [];
@@ -173,7 +312,10 @@
     if (key.includes("name")) return "planning-cycle-name";
     if (key.includes("code")) return "planning-cycle-code";
     if (key.includes("planningcycletype") || key.includes("type")) return "planning-cycle-type";
-    if (key.includes("owner")) return "planning-cycle-owner";
+    if (key.includes("ownercompany")) return "planning-cycle-owner-company";
+    if (key.includes("ownerposition")) return "planning-cycle-owner-position";
+    if (key.includes("currentownerperson")) return "planning-cycle-current-owner-person-display";
+    if (key.includes("owner")) return "planning-cycle-current-owner-person-display";
     if (key.includes("effectivefrom")) return "planning-cycle-effective-from";
     if (key.includes("effectiveto")) return "planning-cycle-effective-to";
     return "";
@@ -185,7 +327,10 @@
       if (line.includes("name")) out.add("planning-cycle-name");
       if (line.includes("code")) out.add("planning-cycle-code");
       if (line.includes("planning cycle type") || line.includes("type is required")) out.add("planning-cycle-type");
-      if (line.includes("owner")) out.add("planning-cycle-owner");
+      if (line.includes("owner company")) out.add("planning-cycle-owner-company");
+      if (line.includes("owner position")) out.add("planning-cycle-owner-position");
+      if (line.includes("current owner person")) out.add("planning-cycle-current-owner-person-display");
+      if (line.includes("owner")) out.add("planning-cycle-current-owner-person-display");
       if (line.includes("effective from")) out.add("planning-cycle-effective-from");
       if (line.includes("effective to")) out.add("planning-cycle-effective-to");
       if (line.includes("on or after effective from")) {
@@ -255,30 +400,104 @@
       name: text(byId("planning-cycle-name")?.value),
       code: text(byId("planning-cycle-code")?.value),
       planningCycleType: text(byId("planning-cycle-type")?.value),
-      ownerId: text(byId("planning-cycle-owner")?.value),
+      status: text(byId("planning-cycle-status")?.value) || "Draft",
+      ownerCompanyId: text(byId("planning-cycle-owner-company")?.value),
+      ownerPositionId: text(byId("planning-cycle-owner-position")?.value),
+      currentOwnerPersonId: text(byId("planning-cycle-current-owner-person")?.value),
+      ownerId: text(byId("planning-cycle-current-owner-person")?.value) || text(byId("planning-cycle-owner-position")?.value),
       description: text(byId("planning-cycle-description")?.value),
       effectiveFrom: text(byId("planning-cycle-effective-from")?.value),
       effectiveTo: text(byId("planning-cycle-effective-to")?.value)
     };
   }
 
-  function fillForm(row) {
+  function setSectionState(el, ok) {
+    if (!el) return;
+    el.className = `es-status-pill ${ok ? "is-ready" : "is-blocked"}`;
+    el.textContent = ok ? "Complete" : "Blocked";
+  }
+
+  function renderReadinessList(el, items) {
+    if (!el) return;
+    const list = (items || []).filter(Boolean);
+    if (!list.length) {
+      el.innerHTML = '<li class="text-muted">None</li>';
+      return;
+    }
+    el.innerHTML = list.map((x) => `<li>${x}</li>`).join("");
+  }
+
+  function collectReadiness() {
+    const p = payloadFromForm();
+    const missing = [];
+    if (!p.name) missing.push("Name");
+    if (!p.planningCycleType) missing.push("Planning Cycle Type");
+    if (!p.ownerCompanyId) missing.push("Owner Company / Org");
+    if (!p.ownerPositionId) missing.push("Owner Position");
+    const ownerState = resolveCurrentOwnerState();
+    if (ownerState.requiresNamedOwner && !p.currentOwnerPersonId) missing.push("Current Owner Person");
+    if (!p.effectiveFrom) missing.push("Effective From");
+    if (!p.effectiveTo) missing.push("Effective To");
+
+    const blockers = [];
+    if (p.effectiveFrom && p.effectiveTo && p.effectiveTo < p.effectiveFrom) {
+      blockers.push("Effective To must be on or after Effective From.");
+    }
+    if (p.currentOwnerPersonId && !ownerState.currentMatches) {
+      blockers.push("Current Owner Person must be resolved from the selected position.");
+    }
+
+    const identityReady = Boolean(p.name && p.planningCycleType && p.ownerCompanyId && p.ownerPositionId && (!ownerState.requiresNamedOwner || p.currentOwnerPersonId));
+    const horizonReady = Boolean(p.effectiveFrom && p.effectiveTo) && !blockers.length;
+    const ready = missing.length === 0 && blockers.length === 0;
+    return { missing, blockers, ready, identityReady, horizonReady };
+  }
+
+  function updateReadiness() {
+    const snapshot = collectReadiness();
+    if (readinessIndicatorEl) {
+      readinessIndicatorEl.className = `es-status-pill ${snapshot.ready ? "is-ready" : "is-blocked"}`;
+      readinessIndicatorEl.textContent = `Readiness: ${snapshot.ready ? "Ready" : "Blocked"}`;
+    }
+    if (readinessTextEl) {
+      readinessTextEl.textContent = snapshot.ready
+        ? "Cycle can be saved and moved through lifecycle actions."
+        : "Complete required fields and resolve blockers to continue.";
+    }
+    renderReadinessList(readinessMissingEl, snapshot.missing);
+    renderReadinessList(readinessBlockersEl, snapshot.blockers);
+    setSectionState(identityStateEl, snapshot.identityReady);
+    setSectionState(horizonStateEl, snapshot.horizonReady);
+    return snapshot;
+  }
+
+  async function fillForm(row) {
     byId("planning-cycle-name").value = row?.name || "";
     byId("planning-cycle-code").value = row?.code || "";
     byId("planning-cycle-type").value = row?.planningCycleType || "";
-    byId("planning-cycle-owner").value = row?.ownerId || "";
+    byId("planning-cycle-status").value = row?.status || "Draft";
+    byId("planning-cycle-owner-company").value = row?.ownerCompanyId || "";
+    await refreshOwnerPositions();
+    byId("planning-cycle-owner-position").value = row?.ownerPositionId || "";
+    byId("planning-cycle-current-owner-person").value = row?.currentOwnerPersonId || row?.ownerId || "";
+    byId("planning-cycle-current-owner-person-display").value = workbook.userDisplayName?.(row?.currentOwnerPersonId || row?.ownerId || "") || text(row?.currentOwnerPersonId || row?.ownerId || "");
+    syncCurrentOwnerPerson();
     byId("planning-cycle-description").value = row?.description || "";
     byId("planning-cycle-effective-from").value = (row?.effectiveFrom || "").slice(0, 10);
     byId("planning-cycle-effective-to").value = (row?.effectiveTo || "").slice(0, 10);
+    updateReadiness();
   }
 
-  function resetForm() {
-    fillForm(null);
+  async function resetForm() {
+    await fillForm(null);
     editId = "";
-    byId("planning-cycle-modal-title").textContent = "Create Planning Cycle";
+    const titleEl = byId("planning-cycle-modal-title");
+    if (titleEl) titleEl.textContent = "Create Planning Cycle";
+    if (byId("planning-cycle-status")) byId("planning-cycle-status").value = "Draft";
     refreshAutoCode();
     clearFormError();
     clearFieldErrors();
+    updateReadiness();
   }
 
   function renderTable() {
@@ -287,22 +506,26 @@
       tableBody.innerHTML = `
         <tr>
           <td colspan="9" class="text-center py-4">
-            <div class="fw-semibold mb-1">No planning cycles created yet.</div>
-            <div class="text-muted small mb-2">Create your first planning cycle to start managing strategy periods.</div>
-            <button type="button" class="btn btn-sm btn-primary" id="planning-cycle-empty-cta">Create Planning Cycle</button>
+            <div class="es-empty-state-title mb-1">No planning cycles found</div>
+            <div class="es-empty-state-note mb-2">Create your first planning cycle or adjust filters to widen results.</div>
+            <a class="btn btn-sm btn-primary esbp-create-btn" href="${planningCycleCreateUrl}">Create Planning Cycle</a>
           </td>
         </tr>`;
-      byId("planning-cycle-empty-cta")?.addEventListener("click", () => { resetForm(); modal?.show(); });
       return;
     }
-    tableBody.innerHTML = rows.map((x) => `
-      ${(() => {
-        const status = String(x.status || "").toLowerCase();
-        const canOpen = status === "active" || status === "archived";
-        const canEdit = status === "draft";
-        const canActivate = status === "draft";
-        const canArchive = status === "draft" || status === "active";
-        return `
+    tableBody.innerHTML = rows.map((x) => {
+      const status = String(x.status || "").toLowerCase();
+      const canView = Boolean(x.id);
+      const canEdit = status === "draft";
+      const canActivate = status === "draft";
+      const canArchive = status === "draft" || status === "active";
+      const actionItems = [
+        canView ? { action: "view", label: "View", href: `/management-governance/enterprise-strategy-business-performance/planning/cycles/${encodeURIComponent(x.id)}` } : null,
+        canEdit ? { action: "edit", label: "Edit" } : null,
+        canActivate ? { action: "activate", label: "Activate" } : null,
+        canArchive ? { action: "archive", label: "Archive / Delete" } : null
+      ].filter(Boolean);
+      return `
       <tr>
         <td>${x.code || ""}</td>
         <td>${x.name || ""}</td>
@@ -313,17 +536,10 @@
         <td>${fmtDate(x.effectiveTo)}</td>
         <td>${fmtDate(x.updatedOn || x.updatedAt)}</td>
         <td class="text-end">
-          <div class="btn-group btn-group-sm">
-            ${canOpen ? `<a class="btn btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/planning/cycles/${encodeURIComponent(x.id)}">Open</a>` : ""}
-            ${canEdit ? `<button class="btn btn-outline-primary" data-action="edit" data-id="${x.id}">Edit</button>` : ""}
-            ${canActivate ? `<button class="btn btn-outline-success" data-action="activate" data-id="${x.id}">Activate</button>` : ""}
-            ${canArchive ? `<button class="btn btn-outline-danger" data-action="archive" data-id="${x.id}">Archive</button>` : ""}
-          </div>
+          ${window.enterpriseRowActionsMenu?.render?.(x.id, actionItems) || ""}
         </td>
-      </tr>
-      `;
-      })()}
-    `).join("");
+      </tr>`;
+    }).join("");
   }
 
   function fillOwnerSelects() {
@@ -341,13 +557,16 @@
     workbook.fillUserSelect?.(byId("planning-cycle-owner"), { placeholder: "Select owner", keepCurrent: true });
   }
 
-  function wireLookups() {
+  async function wireLookups() {
     const statuses = lookups.planningLifecycleStatuses || [];
     const types = lookups.planningCycleTypes || [];
     workbook.fillSelect?.(byId("planning-cycle-status-filter"), statuses, { placeholder: "All statuses", keepCurrent: true });
     workbook.fillSelect?.(byId("planning-cycle-type-filter"), types, { placeholder: "All planning cycle types", keepCurrent: true });
     workbook.fillSelect?.(byId("planning-cycle-type"), types, { placeholder: "Select", keepCurrent: true });
     fillOwnerSelects();
+    fillOwnerCompanySelects();
+    await refreshOwnerPositions();
+    updateReadiness();
   }
 
   function applyClientFilters(list) {
@@ -358,13 +577,20 @@
 
   function showLoadingState() {
     if (!tableBody) return;
-    tableBody.innerHTML = '<tr><td colspan="9" class="text-muted py-3">Loading planning cycles...</td></tr>';
+    tableBody.innerHTML = `
+      <tr>
+        <td colspan="9" class="text-center py-3">
+          <div class="es-empty-state-note">Loading planning cycles...</div>
+        </td>
+      </tr>`;
   }
 
   async function load() {
     showLoadingState();
     await workbook.ensureLookupsLoaded?.();
     await workbook.ensureUsersLoaded?.();
+    await workbook.ensureCompaniesLoaded?.();
+    await workbook.ensurePositionsLoaded?.();
     const search = text(byId("planning-cycle-search")?.value);
     const status = text(byId("planning-cycle-status-filter")?.value);
     const type = text(byId("planning-cycle-type-filter")?.value);
@@ -373,7 +599,7 @@
       api.listCycles(search, status).catch(() => [])
     ]);
     lookups = lookupResult.status === "fulfilled" ? (lookupResult.value || {}) : {};
-    wireLookups();
+    await wireLookups();
     const all = listResult.status === "fulfilled" && Array.isArray(listResult.value) ? listResult.value : [];
     const byType = type ? all.filter((x) => text(x.planningCycleType).toLowerCase() === type.toLowerCase()) : all;
     rows = applyClientFilters(byType);
@@ -400,9 +626,30 @@
         localErrors.push("Planning Cycle Type is required.");
         localFieldIds.add("planning-cycle-type");
       }
-      if (!payload.ownerId) {
-        localErrors.push("Owner (Employee) is required.");
-        localFieldIds.add("planning-cycle-owner");
+      if (!payload.ownerCompanyId) {
+        localErrors.push("Owner Company / Org is required.");
+        localFieldIds.add("planning-cycle-owner-company");
+      }
+      if (!payload.ownerPositionId) {
+        localErrors.push("Owner Position is required.");
+        localFieldIds.add("planning-cycle-owner-position");
+      }
+      const ownerState = resolveCurrentOwnerState();
+      if (ownerState.requiresNamedOwner && !payload.currentOwnerPersonId) {
+        localErrors.push("Current Owner Person must be resolved from the selected position.");
+        localFieldIds.add("planning-cycle-current-owner-person-display");
+      }
+      if (payload.currentOwnerPersonId && !ownerState.currentMatches) {
+        localErrors.push("Current Owner Person must be resolved from the selected position.");
+        localFieldIds.add("planning-cycle-current-owner-person-display");
+      }
+      if (!payload.effectiveFrom) {
+        localErrors.push("Effective From is required.");
+        localFieldIds.add("planning-cycle-effective-from");
+      }
+      if (!payload.effectiveTo) {
+        localErrors.push("Effective To is required.");
+        localFieldIds.add("planning-cycle-effective-to");
       }
       if (payload.effectiveFrom && payload.effectiveTo && payload.effectiveTo < payload.effectiveFrom) {
         localErrors.push("Effective To must be on or after Effective From.");
@@ -412,6 +659,7 @@
       if (localErrors.length) {
         showFormError(localErrors);
         showFieldErrors([...localFieldIds]);
+        updateReadiness();
         return;
       }
       if (editId) {
@@ -421,35 +669,44 @@
         await api.createCycle(payload);
         notify("Planning cycle created.");
       }
+      if (isCreatePage && !editId) {
+        window.location.assign(planningCyclesListUrl);
+        return;
+      }
       modal?.hide();
       await load();
     } catch (err) {
       const details = backendErrors(err, "Could not save planning cycle.");
       showFormError(details);
       showFieldErrors(backendFieldIds(err, details));
+      updateReadiness();
       showError(err, details[0] || "Could not save planning cycle.");
     }
   }
 
   async function onTableClick(event) {
-    const btn = event.target.closest("button[data-action]");
+    const btn = event.target.closest(".es-row-action-item, button[data-action]");
     if (!btn) return;
-    const id = btn.dataset.id;
+    const id = btn.dataset.id || btn.dataset.rowId;
     const action = btn.dataset.action;
     if (!id || !action) return;
     try {
+      if (action === "view") return;
       if (action === "edit") {
+        event.preventDefault();
         const row = await api.getCycle(id);
         editId = id;
         byId("planning-cycle-modal-title").textContent = "Edit Planning Cycle";
-        fillForm(row || {});
+        await fillForm(row || {});
         modal?.show();
         return;
       }
       if (action === "activate") {
+        event.preventDefault();
         await api.activateCycle(id);
         notify("Planning cycle activated.");
       } else if (action === "archive") {
+        event.preventDefault();
         await api.archiveCycle(id);
         notify("Planning cycle archived.");
       }
@@ -472,7 +729,7 @@
     }
   }
 
-  byId("planning-cycle-create")?.addEventListener("click", async () => { await load(); resetForm(); modal?.show(); });
+  byId("planning-cycle-create")?.addEventListener("click", async () => { await load(); await resetForm(); modal?.show(); });
   byId("planning-cycle-save")?.addEventListener("click", save);
   byId("planning-cycle-refresh")?.addEventListener("click", () => load().catch((e) => showError(e, "Could not refresh planning cycles.")));
   byId("planning-cycle-reset")?.addEventListener("click", () => { resetFilters(); load().catch(() => {}); });
@@ -483,15 +740,37 @@
   byId("planning-cycle-status-filter")?.addEventListener("change", () => load().catch(() => {}));
   byId("planning-cycle-type-filter")?.addEventListener("change", () => load().catch(() => {}));
   byId("planning-cycle-owner-filter")?.addEventListener("change", () => load().catch(() => {}));
-  byId("planning-cycle-name")?.addEventListener("input", refreshAutoCode);
-  byId("planning-cycle-type")?.addEventListener("change", refreshAutoCode);
+  byId("planning-cycle-name")?.addEventListener("input", () => { refreshAutoCode(); updateReadiness(); });
+  byId("planning-cycle-type")?.addEventListener("change", () => { refreshAutoCode(); updateReadiness(); });
+  byId("planning-cycle-owner-company")?.addEventListener("change", () => {
+    clearInvalidField("planning-cycle-owner-company");
+    clearInvalidField("planning-cycle-owner-position");
+    clearInvalidField("planning-cycle-current-owner-person-display");
+    refreshOwnerPositions().finally(() => updateReadiness());
+  });
+  byId("planning-cycle-owner-position")?.addEventListener("change", () => {
+    clearInvalidField("planning-cycle-owner-position");
+    clearInvalidField("planning-cycle-current-owner-person-display");
+    syncCurrentOwnerPerson();
+    updateReadiness();
+  });
   editableFieldIds.forEach((fieldId) => {
     const el = byId(fieldId);
     if (!el) return;
     const eventName = el.tagName === "SELECT" ? "change" : "input";
-    el.addEventListener(eventName, () => clearInvalidField(fieldId));
+    el.addEventListener(eventName, () => {
+      clearInvalidField(fieldId);
+      updateReadiness();
+    });
   });
   tableBody?.addEventListener("click", onTableClick);
 
-  load().catch((err) => showError(err, "Could not load planning cycles."));
+  load()
+    .then(() => {
+      if (isCreatePage) {
+        refreshAutoCode();
+        updateReadiness();
+      }
+    })
+    .catch((err) => showError(err, "Could not load planning cycles."));
 })(window, document);

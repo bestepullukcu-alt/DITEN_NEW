@@ -1,33 +1,40 @@
 {
   "format": 1,
   "restore": {
-    "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application.Tests/Diten.Application.Tests.csproj": {}
+    "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Application.Tests\\Diten.Application.Tests.csproj": {}
   },
   "projects": {
-    "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application.Tests/Diten.Application.Tests.csproj": {
+    "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Application.Tests\\Diten.Application.Tests.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application.Tests/Diten.Application.Tests.csproj",
+        "projectUniqueName": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Application.Tests\\Diten.Application.Tests.csproj",
         "projectName": "Diten.Application.Tests",
-        "projectPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application.Tests/Diten.Application.Tests.csproj",
-        "packagesPath": "/Users/natig/.nuget/packages/",
-        "outputPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application.Tests/obj/",
+        "projectPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Application.Tests\\Diten.Application.Tests.csproj",
+        "packagesPath": "C:\\Users\\user\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Application.Tests\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "/Users/natig/.nuget/NuGet/NuGet.Config"
+          "C:\\Users\\user\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net8.0"
         ],
         "sources": {
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
+          "C:\\Program Files\\dotnet\\library-packs": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
           "net8.0": {
             "targetAlias": "net8.0",
             "projectReferences": {
-              "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application/Diten.Application.csproj": {
-                "projectPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application/Diten.Application.csproj"
+              "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Application\\Diten.Application.csproj": {
+                "projectPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Application\\Diten.Application.csproj"
               }
             }
           }
@@ -41,7 +48,8 @@
           "enableAudit": "true",
           "auditLevel": "low",
           "auditMode": "direct"
-        }
+        },
+        "SdkAnalysisLevel": "10.0.100"
       },
       "frameworks": {
         "net8.0": {
@@ -80,34 +88,41 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/Users/natig/.dotnet/sdk/8.0.417/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.100-rc.2.25502.107/PortableRuntimeIdentifierGraph.json"
         }
       }
     },
-    "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application/Diten.Application.csproj": {
+    "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Application\\Diten.Application.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application/Diten.Application.csproj",
+        "projectUniqueName": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Application\\Diten.Application.csproj",
         "projectName": "Diten.Application",
-        "projectPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application/Diten.Application.csproj",
-        "packagesPath": "/Users/natig/.nuget/packages/",
-        "outputPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application/obj/",
+        "projectPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Application\\Diten.Application.csproj",
+        "packagesPath": "C:\\Users\\user\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Application\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "/Users/natig/.nuget/NuGet/NuGet.Config"
+          "C:\\Users\\user\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net8.0"
         ],
         "sources": {
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
+          "C:\\Program Files\\dotnet\\library-packs": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
           "net8.0": {
             "targetAlias": "net8.0",
             "projectReferences": {
-              "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/Diten.Domain.csproj": {
-                "projectPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/Diten.Domain.csproj"
+              "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Domain\\Diten.Domain.csproj": {
+                "projectPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Domain\\Diten.Domain.csproj"
               }
             }
           }
@@ -121,7 +136,8 @@
           "enableAudit": "true",
           "auditLevel": "low",
           "auditMode": "direct"
-        }
+        },
+        "SdkAnalysisLevel": "10.0.100"
       },
       "frameworks": {
         "net8.0": {
@@ -152,26 +168,33 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/Users/natig/.dotnet/sdk/8.0.417/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.100-rc.2.25502.107/PortableRuntimeIdentifierGraph.json"
         }
       }
     },
-    "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/Diten.Domain.csproj": {
+    "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Domain\\Diten.Domain.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/Diten.Domain.csproj",
+        "projectUniqueName": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Domain\\Diten.Domain.csproj",
         "projectName": "Diten.Domain",
-        "projectPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/Diten.Domain.csproj",
-        "packagesPath": "/Users/natig/.nuget/packages/",
-        "outputPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/obj/",
+        "projectPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Domain\\Diten.Domain.csproj",
+        "packagesPath": "C:\\Users\\user\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Domain\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "/Users/natig/.nuget/NuGet/NuGet.Config"
+          "C:\\Users\\user\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net8.0"
         ],
         "sources": {
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
+          "C:\\Program Files\\dotnet\\library-packs": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -189,7 +212,8 @@
           "enableAudit": "true",
           "auditLevel": "low",
           "auditMode": "direct"
-        }
+        },
+        "SdkAnalysisLevel": "10.0.100"
       },
       "frameworks": {
         "net8.0": {
@@ -210,7 +234,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/Users/natig/.dotnet/sdk/8.0.417/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.100-rc.2.25502.107/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

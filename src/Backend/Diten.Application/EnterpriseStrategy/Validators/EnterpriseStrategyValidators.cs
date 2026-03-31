@@ -9,7 +9,16 @@ public static class EnterpriseStrategyValidators
     public static Dictionary<string, List<string>> ValidateGoal(GoalDto goal)
     {
         var errors = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-        var ownerId = string.IsNullOrWhiteSpace(goal.OwnerId) ? goal.Owner : goal.OwnerId;
+        var ownerRole = string.IsNullOrWhiteSpace(goal.OwnerRole)
+            ? (string.IsNullOrWhiteSpace(goal.OwnerId) ? goal.Owner : goal.OwnerId)
+            : goal.OwnerRole;
+        var ownerCompanyId = string.IsNullOrWhiteSpace(goal.OwnerCompanyId)
+            ? (goal.PrimaryCompanyId ?? string.Empty)
+            : goal.OwnerCompanyId;
+        var goalTitle = string.IsNullOrWhiteSpace(goal.GoalTitle) ? goal.Name : goal.GoalTitle;
+        var goalStatement = string.IsNullOrWhiteSpace(goal.GoalStatement) ? goal.Statement : goal.GoalStatement;
+        var applicabilityMode = string.IsNullOrWhiteSpace(goal.ApplicabilityMode) ? goal.ScopeMode : goal.ApplicabilityMode;
+        var isPublish = !string.Equals(goal.Status, "Draft", StringComparison.OrdinalIgnoreCase);
         var categories = new HashSet<string>(
             EnterpriseStrategyLookupCatalog.BuildWorkbookLookups().GoalObjectiveTypes,
             StringComparer.OrdinalIgnoreCase);
@@ -30,17 +39,22 @@ public static class EnterpriseStrategyValidators
             EnterpriseStrategyLookupCatalog.BuildWorkbookLookups().GoalAggregation,
             StringComparer.OrdinalIgnoreCase);
 
-        AddIf(errors, string.IsNullOrWhiteSpace(goal.Name), "name", "Goal is required.");
+        // Draft validation (minimum required)
+        AddIf(errors, string.IsNullOrWhiteSpace(goalTitle), "name", "Goal Title is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(goalTitle), "goalTitle", "Goal Title is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(goal.Category), "category", "Category is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(goal.StrategicThemeId), "strategicThemeId", "Strategic theme is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(goal.Status), "status", "Status is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(goal.Priority), "priority", "Priority is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(goal.Statement), "statement", "Goal statement is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(ownerId), "ownerId", "Owner is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(goalStatement), "statement", "Goal statement is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(goalStatement), "goalStatement", "Goal statement is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(ownerRole), "ownerRole", "Owner Role is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(ownerRole), "ownerId", "Owner Role is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(ownerCompanyId), "ownerCompanyId", "Owner Company is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(goal.StrategyPeriodId), "strategyPeriodId", "Strategy Period is required.");
-        AddIf(errors, goal.PlanningHorizonStart is null, "planning.startDate", "Start Date is required.");
-        AddIf(errors, goal.PlanningHorizonEnd is null, "planning.endDate", "End Date is required.");
-        if (goal.PlanningHorizonStart.HasValue && goal.PlanningHorizonEnd.HasValue)
-            AddIf(errors, goal.PlanningHorizonEnd.Value.Date < goal.PlanningHorizonStart.Value.Date, "planning.endDate", "End Date must be on or after Start Date.");
+        AddIf(errors, string.IsNullOrWhiteSpace(applicabilityMode), "applicabilityMode", "Applicability Mode is required.");
+        if (goal.StartDate.HasValue && goal.EndDate.HasValue)
+            AddIf(errors, goal.EndDate.Value.Date < goal.StartDate.Value.Date, "planning.endDate", "End Date must be on or after Start Date.");
 
         if (!string.IsNullOrWhiteSpace(goal.Category))
             AddIf(errors, !categories.Contains(goal.Category), "categoryCode", "Category code is invalid.");
@@ -49,18 +63,26 @@ public static class EnterpriseStrategyValidators
         if (!string.IsNullOrWhiteSpace(goal.Priority))
             AddIf(errors, !priorities.Contains(goal.Priority), "priorityCode", "Priority code is invalid.");
 
-        if (!string.IsNullOrWhiteSpace(goal.EvidenceReference))
-            AddIf(errors, !Uri.TryCreate(goal.EvidenceReference, UriKind.Absolute, out _), "governance.evidenceLink", "Evidence Link must be a valid URL.");
+        if (!string.IsNullOrWhiteSpace(goal.EvidenceLink))
+            AddIf(errors, !Uri.TryCreate(goal.EvidenceLink, UriKind.Absolute, out _), "governance.evidenceLink", "Evidence Link must be a valid URL.");
 
-        var mode = (goal.ScopeMode ?? string.Empty).Trim();
-        var primaryCompanyId = string.IsNullOrWhiteSpace(goal.PrimaryCompanyId) ? null : goal.PrimaryCompanyId.Trim();
+        var mode = (applicabilityMode ?? string.Empty).Trim();
+        var primaryCompanyId = string.IsNullOrWhiteSpace(ownerCompanyId) ? null : ownerCompanyId.Trim();
         var applicableCompanyIds = (goal.ApplicableCompanyIds ?? new List<string>())
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Select(x => x.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        goal.OwnerRole = ownerRole;
+        goal.OwnerCompanyId = primaryCompanyId ?? string.Empty;
         goal.PrimaryCompanyId = primaryCompanyId;
+        goal.GoalTitle = goalTitle;
+        goal.Name = goalTitle;
+        goal.GoalStatement = goalStatement;
+        goal.Statement = goalStatement;
+        goal.ApplicabilityMode = mode;
+        goal.ScopeMode = mode;
         goal.ApplicableCompanyIds = applicableCompanyIds;
         AddIf(errors, string.IsNullOrWhiteSpace(mode), "companyScope.scopeModeCode", "Scope Mode is required.");
         if (!string.IsNullOrWhiteSpace(mode))
@@ -75,7 +97,6 @@ public static class EnterpriseStrategyValidators
 
             if (mode.Equals("Enterprise", StringComparison.OrdinalIgnoreCase))
             {
-                AddIf(errors, !string.IsNullOrWhiteSpace(primaryCompanyId), "companyScope.primaryCompanyId", "Primary Company must be empty for Enterprise scope metadata.");
                 AddIf(errors, applicableCompanyIds.Count > 0, "companyScope.applicableCompanyIds", "Applicable companies must be empty for Enterprise scope metadata.");
             }
             else if (mode.Equals("SingleCompany", StringComparison.OrdinalIgnoreCase))
@@ -101,19 +122,16 @@ public static class EnterpriseStrategyValidators
             }
         }
 
-        var planningStartYear = goal.PlanningHorizonStart?.Year;
-        var planningEndYear = goal.PlanningHorizonEnd?.Year;
-        var budgets = goal.YearlyBudgets ?? new List<GoalYearlyBudgetEnvelopeDto>();
+        var planningStartYear = goal.StartDate?.Year;
+        var planningEndYear = goal.EndDate?.Year;
+        var budgets = goal.BudgetEnvelopes ?? new List<GoalYearlyBudgetEnvelopeDto>();
         var budgetYears = budgets.Select(x => x.Year).ToList();
         var bdups = budgetYears.GroupBy(y => y).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
         if (bdups.Count > 0)
             AddIf(errors, true, "yearlyBudgets", $"Duplicate yearly budget rows: {string.Join(", ", bdups)}.");
-        if (planningStartYear.HasValue && planningEndYear.HasValue)
+        // Budget section is optional; only validate row bounds when rows exist.
+        if (budgets.Count > 0 && planningStartYear.HasValue && planningEndYear.HasValue)
         {
-            var expectedYears = Enumerable.Range(planningStartYear.Value, planningEndYear.Value - planningStartYear.Value + 1).ToList();
-            var missingBudgetYears = expectedYears.Where(y => !budgetYears.Contains(y)).ToList();
-            AddIf(errors, missingBudgetYears.Count > 0, "yearlyBudgets", $"Missing yearly budget row(s): {string.Join(", ", missingBudgetYears)}.");
-            AddIf(errors, budgets.Count != expectedYears.Count, "yearlyBudgets", $"Goal budget must include exactly one row per year ({planningStartYear.Value}-{planningEndYear.Value}).");
             foreach (var row in budgets)
             {
                 AddIf(
@@ -125,18 +143,30 @@ public static class EnterpriseStrategyValidators
         }
 
         var metrics = goal.Metrics ?? new List<GoalMetricDto>();
-        AddIf(errors, metrics.Count == 0, "metrics", "At least one strategic KPI metric is required.");
+        if (isPublish)
+        {
+            var activeMetrics = metrics.Where(IsActiveGoalMetric).ToList();
+            AddIf(errors, activeMetrics.Count == 0, "metrics", "At least 1 active KPI is required for publish.");
+        }
+
         for (var i = 0; i < metrics.Count; i++)
         {
             var m = metrics[i];
             var p = $"metrics[{i}]";
-            AddIf(errors, string.IsNullOrWhiteSpace(m.MetricName), $"{p}.metricName", "Goal Metric is required.");
-            AddIf(errors, string.IsNullOrWhiteSpace(m.MetricType), $"{p}.metricTypeCode", "Goal Metric Type is required.");
-            AddIf(errors, string.IsNullOrWhiteSpace(m.UnitOfMeasure), $"{p}.unitOfMeasureCode", "Unit of Measure is required.");
-            AddIf(errors, string.IsNullOrWhiteSpace(m.AggregationMethod), $"{p}.aggregationMethodCode", "Aggregation Method is required.");
-            AddIf(errors, string.IsNullOrWhiteSpace(m.PolarityCode), $"{p}.polarityCode", "Polarity is required.");
-            AddIf(errors, string.IsNullOrWhiteSpace(m.ThresholdModelCode), $"{p}.thresholdModelCode", "Threshold model is required.");
-            AddIf(errors, string.IsNullOrWhiteSpace(m.ReportingFrequencyCode), $"{p}.reportingFrequencyCode", "Reporting frequency is required.");
+            var directionPolarity = string.IsNullOrWhiteSpace(m.DirectionPolarity) ? m.PolarityCode : m.DirectionPolarity;
+            var thresholdModel = string.IsNullOrWhiteSpace(m.ThresholdModel) ? m.ThresholdModelCode : m.ThresholdModel;
+            var reportingFrequency = string.IsNullOrWhiteSpace(m.ReportingFrequency) ? m.ReportingFrequencyCode : m.ReportingFrequency;
+            if (isPublish && IsActiveGoalMetric(m))
+            {
+                AddIf(errors, string.IsNullOrWhiteSpace(m.MetricName), $"{p}.metricName", "Goal Metric is required.");
+                AddIf(errors, string.IsNullOrWhiteSpace(m.MetricType), $"{p}.metricTypeCode", "Goal Metric Type is required.");
+                AddIf(errors, string.IsNullOrWhiteSpace(m.UnitOfMeasure), $"{p}.unitOfMeasureCode", "Unit of Measure is required.");
+                AddIf(errors, string.IsNullOrWhiteSpace(m.AggregationMethod), $"{p}.aggregationMethodCode", "Aggregation Method is required.");
+                AddIf(errors, string.IsNullOrWhiteSpace(directionPolarity), $"{p}.directionPolarity", "Direction / polarity is required.");
+                AddIf(errors, string.IsNullOrWhiteSpace(thresholdModel), $"{p}.thresholdModel", "Threshold model is required.");
+                AddIf(errors, string.IsNullOrWhiteSpace(reportingFrequency), $"{p}.reportingFrequency", "Reporting frequency is required.");
+            }
+
             var origins = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Local", "Inherited" };
             AddIf(errors, !origins.Contains((m.MetricOrigin ?? string.Empty).Trim()), $"{p}.metricOrigin", "Metric Origin must be Local or Inherited.");
             var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Strategic" };
@@ -159,24 +189,28 @@ public static class EnterpriseStrategyValidators
             if (duplicates.Count > 0)
                 AddIf(errors, true, $"{p}.yearlyValues", $"Duplicate yearly entries found: {string.Join(", ", duplicates)}.");
 
-            if (planningStartYear.HasValue && planningEndYear.HasValue)
+            if (isPublish && IsActiveGoalMetric(m))
             {
-                var expectedYears = Enumerable.Range(planningStartYear.Value, planningEndYear.Value - planningStartYear.Value + 1).ToList();
-                var missingMetricYears = expectedYears.Where(y => !yearly.Any(v => v.Year == y)).ToList();
-                AddIf(errors, missingMetricYears.Count > 0, $"{p}.yearlyValues", $"Missing yearly metric row(s): {string.Join(", ", missingMetricYears)}.");
-                AddIf(errors, yearly.Count != expectedYears.Count, $"{p}.yearlyValues", $"Yearly metric grid must include exactly one row per year ({planningStartYear.Value}-{planningEndYear.Value}).");
-                foreach (var yearVal in yearly)
+                AddIf(errors, yearly.Count == 0, $"{p}.yearlyValues", "Yearly targets are required for active KPI rows.");
+                foreach (var yearVal in yearly.Where(x => x.Year > 0))
                 {
-                    AddIf(
-                        errors,
-                        yearVal.Year < planningStartYear.Value || yearVal.Year > planningEndYear.Value,
-                        $"{p}.yearlyValues",
-                        $"Year {yearVal.Year} is outside planning horizon {planningStartYear.Value}-{planningEndYear.Value}.");
                     AddIf(
                         errors,
                         yearVal.TargetValue is null,
                         $"{p}.yearlyValues",
                         $"Target Value is required for year {yearVal.Year}.");
+                }
+
+                if (planningStartYear.HasValue && planningEndYear.HasValue)
+                {
+                    foreach (var yearVal in yearly)
+                    {
+                        AddIf(
+                            errors,
+                            yearVal.Year < planningStartYear.Value || yearVal.Year > planningEndYear.Value,
+                            $"{p}.yearlyValues",
+                            $"Year {yearVal.Year} is outside planning horizon {planningStartYear.Value}-{planningEndYear.Value}.");
+                    }
                 }
             }
         }
@@ -188,6 +222,13 @@ public static class EnterpriseStrategyValidators
             creationMode.Equals("Pack", StringComparison.OrdinalIgnoreCase))
             AddIf(errors, string.IsNullOrWhiteSpace(goal.SourceBlueprintPackId), "sourceBlueprintPackId", "SourceBlueprintPackId is required when CreationModeCode is BlueprintPack.");
 
+        if (isPublish)
+        {
+            AddIf(errors, goal.Version <= 0, "version", "Version is required for publish.");
+            AddIf(errors, string.IsNullOrWhiteSpace(goal.ChangeLogRef), "changeLogRef", "ChangeLogRef is required for publish.");
+            AddIf(errors, string.IsNullOrWhiteSpace(goal.DecisionReference), "decisionReference", "DecisionReference is required for publish.");
+        }
+
         if (goal.SaveAsTemplate)
         {
             AddIf(errors, goal.TemplateSave is null, "templateSave", "TemplateSave metadata is required when SaveAsTemplate is true.");
@@ -198,115 +239,213 @@ public static class EnterpriseStrategyValidators
         return errors;
     }
 
+    private static bool IsActiveGoalMetric(GoalMetricDto metric)
+    {
+        if (metric is null) return false;
+        var status = (metric.MetricBindingStatus ?? string.Empty).Trim();
+        if (status.Equals("Inactive", StringComparison.OrdinalIgnoreCase) ||
+            status.Equals("Archived", StringComparison.OrdinalIgnoreCase) ||
+            status.Equals("Removed", StringComparison.OrdinalIgnoreCase))
+            return false;
+        return !string.IsNullOrWhiteSpace(metric.MetricName);
+    }
+
     public static Dictionary<string, List<string>> ValidateObjective(ObjectiveDto objective)
     {
         var errors = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        var lifecycleState = (objective.Status ?? string.Empty).Trim();
+        var isDraft = string.IsNullOrWhiteSpace(lifecycleState) || lifecycleState.Equals("Draft", StringComparison.OrdinalIgnoreCase);
+        var ownerCompanyId = (objective.OwnerCompanyId ?? string.Empty).Trim();
+        var ownerPositionId = (objective.OwnerPositionId ?? string.Empty).Trim();
+        var currentOwnerPersonId = string.IsNullOrWhiteSpace(objective.CurrentOwnerPersonId)
+            ? (string.IsNullOrWhiteSpace(objective.OwnerId) ? objective.Owner : objective.OwnerId)
+            : objective.CurrentOwnerPersonId;
+        var ownerId = string.IsNullOrWhiteSpace(currentOwnerPersonId) ? ownerPositionId : currentOwnerPersonId;
+        var strategicThemeId = string.IsNullOrWhiteSpace(objective.StrategicThemeId) ? objective.StrategicTheme : objective.StrategicThemeId;
+        var objectiveTypeId = string.IsNullOrWhiteSpace(objective.ObjectiveTypeId) ? objective.Type : objective.ObjectiveTypeId;
+        var inheritedStrategyPeriodId = string.IsNullOrWhiteSpace(objective.StrategyPeriodId) ? objective.PlanningCycleId : objective.StrategyPeriodId;
+        var primaryMetricId = string.IsNullOrWhiteSpace(objective.PrimaryMetricId) ? objective.PrimaryKpiMetric : objective.PrimaryMetricId;
+        var direction = string.IsNullOrWhiteSpace(objective.PerformanceDirection) ? objective.DirectionOfPerformance : objective.PerformanceDirection;
+        var unitOfMeasureId = string.IsNullOrWhiteSpace(objective.UnitOfMeasureId) ? objective.UnitOfMeasure : objective.UnitOfMeasureId;
+        var reportingFrequencyId = string.IsNullOrWhiteSpace(objective.ReportingFrequencyId) ? objective.ReportingFrequency : objective.ReportingFrequencyId;
+        var targetPlanGranularity = ObjectiveTargetPlanPeriodHelper.NormalizeGranularity(objective.TargetPlanGranularity);
+
+        objective.OwnerCompanyId = ownerCompanyId;
+        objective.OwnerPositionId = ownerPositionId;
+        objective.CurrentOwnerPersonId = currentOwnerPersonId;
+        objective.Owner = ownerId;
+        objective.OwnerId = ownerId;
+        objective.StrategicTheme = strategicThemeId;
+        objective.StrategicThemeId = strategicThemeId;
+        objective.Type = objectiveTypeId;
+        objective.ObjectiveTypeId = objectiveTypeId;
+        objective.PrimaryKpiMetric = primaryMetricId;
+        objective.PrimaryMetricId = primaryMetricId;
+        objective.PerformanceDirection = direction;
+        objective.DirectionOfPerformance = direction;
+        objective.UnitOfMeasureId = unitOfMeasureId;
+        objective.UnitOfMeasure = unitOfMeasureId;
+        objective.ReportingFrequencyId = reportingFrequencyId;
+        objective.ReportingFrequency = reportingFrequencyId;
+        objective.TargetPlanGranularity = targetPlanGranularity;
+
         AddIf(errors, string.IsNullOrWhiteSpace(objective.ParentGoalId), "parentGoalId", "Parent goal is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(objective.ParentGoalId), "goal_id", "Parent goal is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(objective.Name), "name", "Objective name is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(objective.Statement), "statement", "Objective statement is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.StrategicTheme), "strategicTheme", "Strategic theme is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.Owner), "owner", "Owner is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.ExecutiveSponsor), "executivesponsor", "Executive sponsor is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.Type), "type", "Objective type is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(strategicThemeId), "strategicTheme", "Strategic theme is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(strategicThemeId), "strategicThemeId", "StrategicThemeId is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(ownerCompanyId), "ownerCompanyId", "Owner Company / Org is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(ownerPositionId), "ownerPositionId", "Owner Position is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(objectiveTypeId), "type", "Objective type is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(objectiveTypeId), "objectiveTypeId", "ObjectiveTypeId is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(objective.Status), "status", "Lifecycle state is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.ApprovalStatus), "approvalstatus", "Approval status is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.OwnerId), "ownerId", "OwnerId is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.ExecutiveSponsorId), "executiveSponsorId", "ExecutiveSponsorId is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.ObjectiveTypeId), "objectiveTypeId", "ObjectiveTypeId is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.StrategicThemeId), "strategicThemeId", "StrategicThemeId is required.");
-        var inheritedStrategyPeriodId = string.IsNullOrWhiteSpace(objective.StrategyPeriodId) ? objective.PlanningCycleId : objective.StrategyPeriodId;
+        AddIf(errors, string.IsNullOrWhiteSpace(objective.Priority), "priority", "Priority is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(inheritedStrategyPeriodId), "planningCycleId", "StrategyPeriodId (inherited from Parent Goal) is required.");
         AddIf(errors, string.IsNullOrWhiteSpace(inheritedStrategyPeriodId), "strategyPeriodId", "StrategyPeriodId (inherited from Parent Goal) is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.ContributionTypeId), "contributionTypeId", "ContributionTypeId is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.DependencyTypeId), "dependencyTypeId", "DependencyTypeId is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.PrimaryMetricId), "primaryMetricId", "PrimaryMetricId is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.UnitOfMeasureId), "unitOfMeasureId", "UnitOfMeasureId is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.ReportingFrequencyId), "reportingFrequencyId", "ReportingFrequencyId is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.PerformanceDirection), "performanceDirection", "PerformanceDirection is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.ApprovalRouteType), "approvalRouteType", "ApprovalRouteType is required.");
-        var isIndividualApproval = string.Equals(objective.ApprovalRouteType, "IndividualApprover", StringComparison.OrdinalIgnoreCase);
-        var isGroupApproval = string.Equals(objective.ApprovalRouteType, "ApprovalGroup", StringComparison.OrdinalIgnoreCase);
-        AddIf(errors, !isIndividualApproval && !isGroupApproval, "approvalRouteType", "ApprovalRouteType must be IndividualApprover or ApprovalGroup.");
-        if (isIndividualApproval)
-            AddIf(errors, string.IsNullOrWhiteSpace(objective.ApproverId), "approverId", "ApproverId is required for Individual Approver route.");
-        if (isGroupApproval)
-            AddIf(errors, string.IsNullOrWhiteSpace(objective.ApprovalGroupId), "approvalGroupId", "ApprovalGroupId is required for Approval Group route.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.PrimaryKpiMetric), "primaryKpiMetric", "Primary KPI / Metric is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.UnitOfMeasure), "unitOfMeasure", "Unit of measure is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.DirectionOfPerformance), "directionOfPerformance", "Direction is required.");
-        AddIf(errors, string.IsNullOrWhiteSpace(objective.ReportingFrequency), "reportingFrequency", "Reporting frequency is required.");
-        AddIf(errors, !objective.TimeHorizonStart.HasValue, "timeHorizonStart", "Start year is required.");
-        AddIf(errors, !objective.TimeHorizonStart.HasValue, "start_year", "Start year is required.");
-        AddIf(errors, !objective.TimeHorizonEnd.HasValue, "timeHorizonEnd", "End year is required.");
-        AddIf(errors, !objective.TimeHorizonEnd.HasValue, "end_year", "End year is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(primaryMetricId), "primaryKpiMetric", "Primary KPI / Metric is required.");
+        AddIf(errors, string.IsNullOrWhiteSpace(primaryMetricId), "primaryMetricId", "PrimaryMetricId is required.");
+
+        AddIf(errors, !objective.TimeHorizonStart.HasValue, "timeHorizonStart", "Start Date is required.");
+        AddIf(errors, !objective.TimeHorizonStart.HasValue, "start_year", "Start Date is required.");
+        AddIf(errors, !objective.TimeHorizonEnd.HasValue, "timeHorizonEnd", "End Date is required.");
+        AddIf(errors, !objective.TimeHorizonEnd.HasValue, "end_year", "End Date is required.");
         if (objective.TimeHorizonStart.HasValue && objective.TimeHorizonEnd.HasValue)
         {
-            AddIf(errors, objective.TimeHorizonEnd.Value < objective.TimeHorizonStart.Value, "timeHorizonEnd", "End year must be greater than or equal to start year.");
-            AddIf(errors, objective.TimeHorizonEnd.Value < objective.TimeHorizonStart.Value, "end_year", "End year must be greater than or equal to start year.");
+            AddIf(errors, objective.TimeHorizonEnd.Value.Date < objective.TimeHorizonStart.Value.Date, "timeHorizonEnd", "End Date must be greater than or equal to Start Date.");
+            AddIf(errors, objective.TimeHorizonEnd.Value.Date < objective.TimeHorizonStart.Value.Date, "end_year", "End Date must be greater than or equal to Start Date.");
         }
+
         AddIf(errors, objective.ContributionWeight < 0 || objective.ContributionWeight > 100, "contributionWeight", "Contribution weight must be between 0 and 100.");
-        var contributionRequiresWeight = string.Equals(objective.ContributionTypeId, "Weighted", StringComparison.OrdinalIgnoreCase) ||
-                                         string.Equals(objective.ContributionTypeId, "WeightedContribution", StringComparison.OrdinalIgnoreCase);
-        if (contributionRequiresWeight)
-            AddIf(errors, objective.ContributionWeight <= 0, "contributionWeight", "Contribution weight is required for weighted contribution types.");
-        AddIf(
-            errors,
-            string.IsNullOrWhiteSpace(objective.PrimaryCompanyId) && (objective.ApplicableCompanyIds?.Count ?? 0) == 0,
-            "companyScope",
-            "Objective must include PrimaryCompanyId or ApplicableCompanyIds.");
-        AddIf(
-            errors,
-            string.IsNullOrWhiteSpace(objective.PrimaryCompanyId) && (objective.ApplicableCompanyIds?.Count ?? 0) == 0,
-            "company_id",
-            "Objective must include PrimaryCompanyId or ApplicableCompanyIds.");
-        if (!string.IsNullOrWhiteSpace(objective.ReviewCadenceId))
+        if (!objective.InheritCompanyScope)
         {
-            AddIf(errors, string.IsNullOrWhiteSpace(objective.ReviewOwnerId), "reviewOwnerId", "ReviewOwnerId is required when ReviewCadenceId is set.");
-            AddIf(errors, objective.NextReviewDate is null, "nextReviewDate", "NextReviewDate is required when ReviewCadenceId is set.");
+            AddIf(
+                errors,
+                string.IsNullOrWhiteSpace(objective.PrimaryCompanyId) && (objective.ApplicableCompanyIds?.Count ?? 0) == 0,
+                "companyScope",
+                "Objective must include PrimaryCompanyId or ApplicableCompanyIds when inherited scope is unlocked.");
+            AddIf(
+                errors,
+                string.IsNullOrWhiteSpace(objective.PrimaryCompanyId) && (objective.ApplicableCompanyIds?.Count ?? 0) == 0,
+                "company_id",
+                "Objective must include PrimaryCompanyId or ApplicableCompanyIds when inherited scope is unlocked.");
         }
-        if (objective.NextReviewDate.HasValue)
+
+        if (!isDraft)
         {
-            var anchor = objective.EffectiveDate ?? objective.StartDate ?? objective.TimeHorizonStart;
-            if (anchor.HasValue)
-                AddIf(errors, objective.NextReviewDate.Value.Date < anchor.Value.Date, "nextReviewDate", "NextReviewDate must be on/after the effective/start date.");
+            AddIf(errors, string.IsNullOrWhiteSpace(objective.ExecutiveSponsor), "executivesponsor", "Executive sponsor is required.");
+            AddIf(errors, string.IsNullOrWhiteSpace(objective.ExecutiveSponsorId), "executiveSponsorId", "ExecutiveSponsorId is required.");
+            AddIf(errors, string.IsNullOrWhiteSpace(objective.ApprovalStatus), "approvalstatus", "Approval status is required.");
+            AddIf(errors, string.IsNullOrWhiteSpace(objective.ContributionTypeId), "contributionTypeId", "ContributionTypeId is required.");
+            AddIf(errors, string.IsNullOrWhiteSpace(objective.DependencyTypeId), "dependencyTypeId", "DependencyTypeId is required.");
+            AddIf(errors, string.IsNullOrWhiteSpace(unitOfMeasureId), "unitOfMeasureId", "UnitOfMeasureId is required.");
+            AddIf(errors, string.IsNullOrWhiteSpace(unitOfMeasureId), "unitOfMeasure", "Unit of measure is required.");
+            AddIf(errors, string.IsNullOrWhiteSpace(direction), "performanceDirection", "PerformanceDirection is required.");
+            AddIf(errors, string.IsNullOrWhiteSpace(direction), "directionOfPerformance", "Direction is required.");
+            AddIf(errors, string.IsNullOrWhiteSpace(reportingFrequencyId), "reportingFrequencyId", "ReportingFrequencyId is required.");
+            AddIf(errors, string.IsNullOrWhiteSpace(reportingFrequencyId), "reportingFrequency", "Reporting frequency is required.");
+
+            AddIf(errors, string.IsNullOrWhiteSpace(objective.ApprovalRouteType), "approvalRouteType", "ApprovalRouteType is required.");
+            var isIndividualApproval = string.Equals(objective.ApprovalRouteType, "IndividualApprover", StringComparison.OrdinalIgnoreCase);
+            var isGroupApproval = string.Equals(objective.ApprovalRouteType, "ApprovalGroup", StringComparison.OrdinalIgnoreCase);
+            AddIf(errors, !isIndividualApproval && !isGroupApproval, "approvalRouteType", "ApprovalRouteType must be IndividualApprover or ApprovalGroup.");
+            if (isIndividualApproval)
+                AddIf(errors, string.IsNullOrWhiteSpace(objective.ApproverId), "approverId", "ApproverId is required for Individual Approver route.");
+            if (isGroupApproval)
+                AddIf(errors, string.IsNullOrWhiteSpace(objective.ApprovalGroupId), "approvalGroupId", "ApprovalGroupId is required for Approval Group route.");
+
+            var contributionRequiresWeight = string.Equals(objective.ContributionTypeId, "Weighted", StringComparison.OrdinalIgnoreCase) ||
+                                             string.Equals(objective.ContributionTypeId, "WeightedContribution", StringComparison.OrdinalIgnoreCase);
+            if (contributionRequiresWeight)
+                AddIf(errors, objective.ContributionWeight <= 0, "contributionWeight", "Contribution weight is required for weighted contribution types.");
+
+            if (!string.IsNullOrWhiteSpace(objective.ReviewCadenceId))
+            {
+                AddIf(errors, string.IsNullOrWhiteSpace(objective.ReviewOwnerId), "reviewOwnerId", "ReviewOwnerId is required when ReviewCadenceId is set.");
+                AddIf(errors, objective.NextReviewDate is null, "nextReviewDate", "NextReviewDate is required when ReviewCadenceId is set.");
+            }
+            if (objective.NextReviewDate.HasValue)
+            {
+                var anchor = objective.EffectiveDate ?? objective.StartDate ?? objective.TimeHorizonStart;
+                if (anchor.HasValue)
+                    AddIf(errors, objective.NextReviewDate.Value.Date < anchor.Value.Date, "nextReviewDate", "NextReviewDate must be on/after the effective/start date.");
+            }
         }
+
         var metricRows = objective.Metrics ?? new List<ObjectiveMetricDto>();
         var horizonStartYear = objective.TimeHorizonStart?.Year;
         var horizonEndYear = objective.TimeHorizonEnd?.Year;
-        var expectedYearCount = horizonStartYear.HasValue && horizonEndYear.HasValue
-            ? Math.Max(0, horizonEndYear.Value - horizonStartYear.Value + 1)
+        var expectedYearCount = horizonStartYear.HasValue && horizonEndYear.HasValue && horizonEndYear.Value >= horizonStartYear.Value
+            ? (horizonEndYear.Value - horizonStartYear.Value + 1)
             : 0;
-        if (!objective.AllowMultipleTargetMetrics)
-        {
-            AddIf(errors, metricRows.Any(x => !string.Equals(x.MetricId, objective.PrimaryMetricId, StringComparison.OrdinalIgnoreCase)), "metrics.metricId", "MetricId must match PrimaryMetricId when multi-metric tracking is disabled.");
-            AddIf(errors, metricRows.Any(x => !string.Equals(x.UnitOfMeasureId, objective.UnitOfMeasureId, StringComparison.OrdinalIgnoreCase)), "metrics.unitOfMeasureId", "UnitOfMeasureId must match objective UnitOfMeasureId when multi-metric tracking is disabled.");
-        }
+        var expectedPeriods = ObjectiveTargetPlanPeriodHelper.BuildPeriods(objective.TimeHorizonStart, objective.TimeHorizonEnd, targetPlanGranularity);
+        var expectedPeriodLookup = expectedPeriods.ToDictionary(x => x.PeriodKey, x => x, StringComparer.OrdinalIgnoreCase);
         AddIf(errors, metricRows.Count == 0, "metrics", "At least one objective metric assignment is required.");
+        if (!objective.AllowMultipleTargetMetrics && !string.IsNullOrWhiteSpace(primaryMetricId))
+        {
+            AddIf(errors, metricRows.Any(x => !string.IsNullOrWhiteSpace(x.MetricId) && !string.Equals(x.MetricId, primaryMetricId, StringComparison.OrdinalIgnoreCase)), "metrics.metricId", "MetricId must match PrimaryMetricId when multi-metric tracking is disabled.");
+            AddIf(errors, metricRows.Any(x => !string.IsNullOrWhiteSpace(x.UnitOfMeasureId) && !string.Equals(x.UnitOfMeasureId, unitOfMeasureId, StringComparison.OrdinalIgnoreCase)), "metrics.unitOfMeasureId", "UnitOfMeasureId must match objective UnitOfMeasureId when multi-metric tracking is disabled.");
+        }
+
         var thresholdModelRequiresValue = ThresholdModelRequiresValue(objective.ThresholdModelId);
         for (var i = 0; i < metricRows.Count; i++)
         {
             var row = metricRows[i];
             var p = $"metrics[{i}]";
-            AddIf(errors, string.IsNullOrWhiteSpace(row.MetricId), $"{p}.metricId", "MetricId is required.");
-            AddIf(errors, string.IsNullOrWhiteSpace(row.Direction), $"{p}.direction", "Direction is required.");
-            AddIf(errors, string.IsNullOrWhiteSpace(row.AggregationMethodId), $"{p}.aggregationMethodId", "AggregationMethodId is required.");
-            AddIf(errors, string.IsNullOrWhiteSpace(row.UnitOfMeasureId), $"{p}.unitOfMeasureId", "UnitOfMeasureId is required.");
-            var rowThresholdRequired = thresholdModelRequiresValue && (objective.AllowRowThresholdOverrides || i == 0);
-            AddIf(errors, rowThresholdRequired && string.IsNullOrWhiteSpace(row.ThresholdTolerance) && row.ThresholdValue is null, $"{p}.threshold", "Threshold/Tolerance is required for the selected threshold model.");
+            var rowMetricId = string.IsNullOrWhiteSpace(row.MetricId)
+                ? (string.IsNullOrWhiteSpace(row.MetricDefId) ? row.MetricName : row.MetricDefId)
+                : row.MetricId;
+            AddIf(errors, string.IsNullOrWhiteSpace(rowMetricId), $"{p}.metricId", "MetricId is required.");
+
+            if (!isDraft)
+            {
+                var rowDirection = string.IsNullOrWhiteSpace(row.Direction) ? direction : row.Direction;
+                var rowAggregation = string.IsNullOrWhiteSpace(row.AggregationMethodId) ? row.AggregationMethod : row.AggregationMethodId;
+                var rowUnitOfMeasureId = string.IsNullOrWhiteSpace(row.UnitOfMeasureId) ? unitOfMeasureId : row.UnitOfMeasureId;
+                AddIf(errors, string.IsNullOrWhiteSpace(rowDirection), $"{p}.direction", "Direction is required.");
+                AddIf(errors, string.IsNullOrWhiteSpace(rowAggregation), $"{p}.aggregationMethodId", "AggregationMethodId is required.");
+                AddIf(errors, string.IsNullOrWhiteSpace(rowUnitOfMeasureId), $"{p}.unitOfMeasureId", "UnitOfMeasureId is required.");
+                var rowThresholdRequired = thresholdModelRequiresValue && (objective.AllowRowThresholdOverrides || i == 0);
+                AddIf(errors, rowThresholdRequired && string.IsNullOrWhiteSpace(row.ThresholdTolerance) && row.ThresholdValue is null, $"{p}.threshold", "Threshold/Tolerance is required for the selected threshold model.");
+            }
 
             var metricClass = (row.MetricClass ?? string.Empty).Trim();
             var metricRole = (row.MetricRole ?? string.Empty).Trim();
             var yearlyValues = row.YearlyValues ?? new List<ObjectiveMetricYearValueDto>();
-            AddIf(errors, yearlyValues.Count != expectedYearCount, $"{p}.yearlyValues", "Yearly values must contain exactly one row per objective horizon year.");
-            var duplicateYears = yearlyValues.GroupBy(x => x.Year).Where(g => g.Key > 0 && g.Count() > 1).Select(g => g.Key).ToList();
-            AddIf(errors, duplicateYears.Count > 0, $"{p}.yearlyValues.year", "Duplicate years are not allowed in yearly values.");
-            if (horizonStartYear.HasValue && horizonEndYear.HasValue)
+            var normalizedPeriodRows = yearlyValues.Select(yearRow =>
             {
-                foreach (var yearRow in yearlyValues)
+                yearRow.PeriodGranularity = ObjectiveTargetPlanPeriodHelper.NormalizeGranularity(string.IsNullOrWhiteSpace(yearRow.PeriodGranularity) ? targetPlanGranularity : yearRow.PeriodGranularity);
+                if (string.IsNullOrWhiteSpace(yearRow.PeriodKey) && yearRow.Year > 0)
+                    yearRow.PeriodKey = yearRow.Year.ToString();
+                if (string.IsNullOrWhiteSpace(yearRow.PeriodLabel) && yearRow.Year > 0)
+                    yearRow.PeriodLabel = yearRow.Year.ToString();
+                if (!yearRow.PeriodStart.HasValue && yearRow.Year > 0 && targetPlanGranularity == ObjectiveTargetPlanPeriodHelper.GranularityYearly)
+                    yearRow.PeriodStart = new DateTime(yearRow.Year, 1, 1);
+                if (!yearRow.PeriodEnd.HasValue && yearRow.Year > 0 && targetPlanGranularity == ObjectiveTargetPlanPeriodHelper.GranularityYearly)
+                    yearRow.PeriodEnd = new DateTime(yearRow.Year, 12, 31);
+                return yearRow;
+            }).ToList();
+            var duplicatePeriodKeys = normalizedPeriodRows
+                .GroupBy(x => string.IsNullOrWhiteSpace(x.PeriodKey) ? x.Year.ToString() : x.PeriodKey, StringComparer.OrdinalIgnoreCase)
+                .Where(g => !string.IsNullOrWhiteSpace(g.Key) && g.Count() > 1)
+                .Select(g => g.Key)
+                .ToList();
+            AddIf(errors, duplicatePeriodKeys.Count > 0, $"{p}.yearlyValues.periodKey", "Duplicate target-plan periods are not allowed.");
+
+            if (expectedPeriods.Count > 0)
+            {
+                if (!isDraft)
+                    AddIf(errors, normalizedPeriodRows.Count != expectedPeriods.Count, $"{p}.yearlyValues", "Target-plan rows must contain exactly one row per objective planning period.");
+                foreach (var yearRow in normalizedPeriodRows)
                 {
-                    AddIf(errors, yearRow.Year < horizonStartYear.Value || yearRow.Year > horizonEndYear.Value, $"{p}.yearlyValues.year", $"Year {yearRow.Year} is outside objective horizon {horizonStartYear.Value}-{horizonEndYear.Value}.");
-                    AddIf(errors, yearRow.TargetValue is null, $"{p}.yearlyValues.targetValue", $"Target value is required for year {yearRow.Year}.");
+                    var rowKey = string.IsNullOrWhiteSpace(yearRow.PeriodKey) ? yearRow.Year.ToString() : yearRow.PeriodKey;
+                    AddIf(errors, !expectedPeriodLookup.ContainsKey(rowKey), $"{p}.yearlyValues.periodKey", $"Target-plan row {rowKey} is outside the objective planning horizon.");
+                    if (yearRow.PeriodStart.HasValue && objective.TimeHorizonStart.HasValue)
+                        AddIf(errors, yearRow.PeriodStart.Value.Date < objective.TimeHorizonStart.Value.Date, $"{p}.yearlyValues.periodStart", $"Target-plan period {rowKey} starts before the objective horizon.");
+                    if (yearRow.PeriodEnd.HasValue && objective.TimeHorizonEnd.HasValue)
+                        AddIf(errors, yearRow.PeriodEnd.Value.Date > objective.TimeHorizonEnd.Value.Date, $"{p}.yearlyValues.periodEnd", $"Target-plan period {rowKey} ends after the objective horizon.");
+                    if (!isDraft)
+                        AddIf(errors, yearRow.TargetValue is null, $"{p}.yearlyValues.targetValue", $"Target value is required for planning period {rowKey}.");
                 }
             }
 
@@ -314,9 +453,10 @@ public static class EnterpriseStrategyValidators
             {
                 AddIf(errors, string.IsNullOrWhiteSpace(row.ParentMetricAssignmentId), $"{p}.parentMetricAssignmentId", "Inherited metrics must preserve parent metric lineage.");
                 AddIf(errors, string.IsNullOrWhiteSpace(row.ParentMetricAssignmentId), "metricAssignments[0].parentMetricAssignmentId", "Inherited metrics must preserve parent metric lineage.");
-                AddIf(errors, !string.Equals(metricRole, "Contribution", StringComparison.OrdinalIgnoreCase), $"{p}.metricRole", "Inherited metrics must use CONTRIBUTION metric role.");
+                if (!isDraft)
+                    AddIf(errors, !string.Equals(metricRole, "Contribution", StringComparison.OrdinalIgnoreCase), $"{p}.metricRole", "Inherited metrics must use CONTRIBUTION metric role.");
             }
-            else
+            else if (!isDraft)
             {
                 AddIf(errors, !string.IsNullOrWhiteSpace(row.ParentMetricAssignmentId), $"{p}.parentMetricAssignmentId", "Local metrics cannot set parent metric assignment id.");
                 var validLocalRole = string.Equals(metricRole, "Local", StringComparison.OrdinalIgnoreCase) ||
@@ -326,19 +466,25 @@ public static class EnterpriseStrategyValidators
                 AddIf(errors, row.RollupEligibleFlag, $"{p}.rollupEligibleFlag", "Local metrics cannot roll up without approved mapping.");
             }
         }
-        AddIf(errors, metricRows.Any(x => (x.YearlyValues ?? new List<ObjectiveMetricYearValueDto>()).Count == 0), "metricAssignments[0].yearlyValues", "Yearly values are required for metric assignments.");
+
+        if (!isDraft)
+            AddIf(errors, metricRows.Any(x => (x.YearlyValues ?? new List<ObjectiveMetricYearValueDto>()).Count == 0), "metricAssignments[0].yearlyValues", "Target-plan rows are required for metric assignments.");
 
         var budgetRows = objective.YearlyBudgets ?? new List<ObjectiveYearlyBudgetDto>();
-        AddIf(errors, budgetRows.Count != expectedYearCount, "yearlyBudgets", "Objective yearly budget rows must match objective horizon.");
-        AddIf(errors, budgetRows.Count != expectedYearCount, "budgetYearlyValues", "Objective yearly budget rows must match objective horizon.");
         var budgetDuplicateYears = budgetRows.GroupBy(x => x.Year).Where(g => g.Key > 0 && g.Count() > 1).Select(g => g.Key).ToList();
         AddIf(errors, budgetDuplicateYears.Count > 0, "yearlyBudgets.year", "Duplicate years are not allowed in yearly budgets.");
         AddIf(errors, budgetDuplicateYears.Count > 0, "budgetYearlyValues", "Duplicate years are not allowed in yearly budgets.");
+        if (!isDraft)
+        {
+            AddIf(errors, budgetRows.Count != expectedYearCount, "yearlyBudgets", "Objective yearly budget rows must match objective horizon.");
+            AddIf(errors, budgetRows.Count != expectedYearCount, "budgetYearlyValues", "Objective yearly budget rows must match objective horizon.");
+        }
         if (horizonStartYear.HasValue && horizonEndYear.HasValue)
         {
             foreach (var row in budgetRows)
                 AddIf(errors, row.Year < horizonStartYear.Value || row.Year > horizonEndYear.Value, "yearlyBudgets.year", $"Budget year {row.Year} is outside objective horizon {horizonStartYear.Value}-{horizonEndYear.Value}.");
         }
+
         var dependencyRows = objective.DependencyLinks ?? new List<ObjectiveDependencyLinkDto>();
         for (var i = 0; i < dependencyRows.Count; i++)
         {

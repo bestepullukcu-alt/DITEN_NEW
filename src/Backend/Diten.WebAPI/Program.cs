@@ -10,7 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllers();
 builder.Services.AddHealthChecks()
-    .AddCheck<EnterpriseStrategyDependencyHealthCheck>("enterprise_strategy_ppm_dependency");
+    .AddCheck<DeliveryExecutionManagementDependencyHealthCheck>("delivery_execution_management_ppm_dependency");
 
 // Add Layers
 builder.Services.AddApplication();
@@ -72,7 +72,22 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/healthz");
 
-// Seed Database
-await DbInitializer.SeedData(app.Services);
+var seedTask = DbInitializer.SeedData(app.Services);
+var completed = await Task.WhenAny(seedTask, Task.Delay(TimeSpan.FromSeconds(5)));
+if (completed == seedTask)
+{
+    try
+    {
+        await seedTask;
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning(ex, "Database seed skipped during startup.");
+    }
+}
+else
+{
+    app.Logger.LogWarning("Database seed skipped due to startup timeout.");
+}
 
 app.Run();

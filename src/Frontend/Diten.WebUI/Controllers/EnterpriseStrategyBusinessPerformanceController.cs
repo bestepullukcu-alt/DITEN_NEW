@@ -19,10 +19,20 @@ public sealed class EnterpriseStrategyBusinessPerformanceController : Controller
     }
 
     [HttpGet("")]
-    public IActionResult Overview() => View("Overview", BuildVm("Overview", "Overview", "Strategy shell and performance posture."));
+    public IActionResult Overview() => View("Overview", BuildVm("Overview", "Overview", "Strategy-owned goals, objectives, and alignment with delivery-owned execution references."));
 
     [HttpGet("goals")]
     public IActionResult Goals() => View("Goals", BuildVm("Goals", "Goals", string.Empty));
+
+    [HttpGet("goals/new")]
+    public IActionResult GoalCreate() => View("GoalCreate", BuildVm("Create Goal", "Goals", "Strategic Goal workspace for draft, validation, and publish orchestration."));
+
+    [HttpGet("goals/{goalId}/edit")]
+    public IActionResult GoalEdit(string goalId)
+    {
+        ViewData["GoalEditId"] = goalId;
+        return View("GoalCreate", BuildVm("Edit Goal", "Goals", "Strategic Goal workspace for draft, validation, and publish orchestration."));
+    }
 
     [HttpGet("goals/hierarchy")]
     public IActionResult GoalHierarchy()
@@ -33,7 +43,7 @@ public sealed class EnterpriseStrategyBusinessPerformanceController : Controller
             return RedirectToAction(nameof(Goals));
         }
 
-        return View("GoalHierarchy", BuildVm("Goal Hierarchy", "Goals", "Hierarchy view of Goal -> Objective -> Initiative -> Project alignment."));
+        return View("GoalHierarchy", BuildVm("Goal Hierarchy", "Goals", "Hierarchy view of Goal -> Objective -> aligned Initiative -> aligned Project references."));
     }
 
     [HttpGet("goals/{goalId}")]
@@ -65,8 +75,18 @@ public sealed class EnterpriseStrategyBusinessPerformanceController : Controller
     [HttpGet("objectives")]
     public IActionResult Objectives() => View("Objectives", BuildVm("Objectives", "Objectives", "Objectives are system-of-record owned in this subdomain."));
 
+    [HttpGet("objectives/new")]
+    public IActionResult ObjectiveCreate() => View("ObjectiveCreate", BuildVm("Create Objective", "Objectives", "Create a draft strategic objective linked to a parent goal and measurable outcome."));
+
+    [HttpGet("objectives/{objectiveId}/edit")]
+    public IActionResult ObjectiveEdit(string objectiveId)
+    {
+        ViewData["ObjectiveEditId"] = objectiveId;
+        return View("ObjectiveCreate", BuildVm("Edit Objective", "Objectives", "Update a draft strategic objective while preserving Goal-aligned planning context."));
+    }
+
     [HttpGet("objectives/alignment")]
-    public IActionResult ObjectiveAlignment() => View("ObjectiveAlignment", BuildVm("Objective Alignment", "Objectives", "Objective-centric alignment and downstream coverage view."));
+    public IActionResult ObjectiveAlignment() => View("ObjectiveAlignment", BuildVm("Objective Alignment", "Objectives", "Objective-centric alignment and downstream delivery reference coverage view."));
 
     [HttpGet("objectives/{objectiveId}")]
     public IActionResult ObjectiveDetail(string objectiveId)
@@ -95,68 +115,32 @@ public sealed class EnterpriseStrategyBusinessPerformanceController : Controller
     }
 
     [HttpGet("initiatives")]
-    public IActionResult Initiatives() => View("Initiatives", BuildVm("Initiatives", "Initiatives", "Initiatives are orchestrated from PPM and enriched with strategy alignment."));
+    public IActionResult Initiatives() => Redirect($"{DeliveryExecutionManagementRegistry.BaseRoute}/initiatives");
+
+    [HttpGet("initiatives/new")]
+    public IActionResult InitiativeCreate([FromQuery] string? parentObjectiveId = null)
+        => Redirect($"{DeliveryExecutionManagementRegistry.BaseRoute}/initiatives/new{(string.IsNullOrWhiteSpace(parentObjectiveId) ? string.Empty : $"?parentObjectiveId={Uri.EscapeDataString(parentObjectiveId)}")}");
 
     [HttpGet("initiatives/{initiativeId}")]
-    public IActionResult InitiativeDetail(string initiativeId)
-    {
-        var baseModel = BuildVm("Initiative Detail", "Initiatives", "Initiative orchestration detail from PPM with local strategy metadata.");
-        var model = new EnterpriseStrategyPageViewModel
-        {
-            Title = baseModel.Title,
-            Subtitle = baseModel.Subtitle,
-            ActiveTab = baseModel.ActiveTab,
-            Tabs = baseModel.Tabs,
-            Goals = baseModel.Goals,
-            Objectives = baseModel.Objectives,
-            Connections = baseModel.Connections,
-            InitiativeLinks = baseModel.InitiativeLinks,
-            ProjectLinks = baseModel.ProjectLinks,
-            MetricCards = baseModel.MetricCards,
-            IsLoading = baseModel.IsLoading,
-            HasError = baseModel.HasError,
-            ErrorMessage = baseModel.ErrorMessage,
-            AccessDenied = baseModel.AccessDenied,
-            Breadcrumbs = new[] { "Management & Governance", "Enterprise Strategy & Business Performance", "Initiatives", initiativeId }
-        };
-        ViewData["InitiativeId"] = initiativeId;
-        return View("InitiativeDetail", model);
-    }
+    public IActionResult InitiativeDetail(string initiativeId) => Redirect($"{DeliveryExecutionManagementRegistry.BaseRoute}/initiatives/{Uri.EscapeDataString(initiativeId)}");
+
+    [HttpGet("initiatives/{initiativeId}/edit")]
+    public IActionResult InitiativeEdit(string initiativeId) => Redirect($"{DeliveryExecutionManagementRegistry.BaseRoute}/initiatives/{Uri.EscapeDataString(initiativeId)}/edit");
 
     [HttpGet("projects")]
-    public IActionResult Projects() => View("Projects", BuildVm("Projects", "Projects", "Projects are orchestrated from PPM and enriched with strategy traceability metadata."));
+    public IActionResult Projects() => Redirect($"{DeliveryExecutionManagementRegistry.BaseRoute}/projects");
 
     [HttpGet("projects/{projectId}")]
-    public IActionResult ProjectDetail(string projectId)
-    {
-        var baseModel = BuildVm("Project Detail", "Projects", "Project orchestration detail from PPM with local strategy traceability metadata.");
-        var model = new EnterpriseStrategyPageViewModel
-        {
-            Title = baseModel.Title,
-            Subtitle = baseModel.Subtitle,
-            ActiveTab = baseModel.ActiveTab,
-            Tabs = baseModel.Tabs,
-            Goals = baseModel.Goals,
-            Objectives = baseModel.Objectives,
-            Connections = baseModel.Connections,
-            InitiativeLinks = baseModel.InitiativeLinks,
-            ProjectLinks = baseModel.ProjectLinks,
-            MetricCards = baseModel.MetricCards,
-            IsLoading = baseModel.IsLoading,
-            HasError = baseModel.HasError,
-            ErrorMessage = baseModel.ErrorMessage,
-            AccessDenied = baseModel.AccessDenied,
-            Breadcrumbs = new[] { "Management & Governance", "Enterprise Strategy & Business Performance", "Projects", projectId }
-        };
-        ViewData["ProjectId"] = projectId;
-        return View("ProjectDetail", model);
-    }
+    public IActionResult ProjectDetail(string projectId) => Redirect($"{DeliveryExecutionManagementRegistry.BaseRoute}/projects/{Uri.EscapeDataString(projectId)}");
 
     [HttpGet("planning")]
     public IActionResult Planning() => RedirectToAction(nameof(PlanningCycles));
 
     [HttpGet("planning/cycles")]
     public IActionResult PlanningCycles() => View("PlanningCycles", BuildPlanningVm("Planning & Periods", "Planning", "MVP planning-cycle and strategy-period management with local ES&BP lookups."));
+
+    [HttpGet("planning/cycles/create")]
+    public IActionResult PlanningCycleCreate() => View("PlanningCycleCreate", BuildPlanningVm("Create Planning Cycle", "Planning", "Create a governed planning cycle with effective horizon, owner accountability, and readiness validation."));
 
     [HttpGet("planning/cycles/{cycleId}")]
     public IActionResult PlanningCycleDetail(string cycleId)
@@ -168,6 +152,17 @@ public sealed class EnterpriseStrategyBusinessPerformanceController : Controller
 
     [HttpGet("planning/strategy-periods")]
     public IActionResult StrategyPeriods() => View("StrategyPeriods", BuildPlanningVm("Planning & Periods", "Planning", "MVP strategy-period management scoped to planning cycles."));
+
+    [HttpGet("planning/strategy-periods/create")]
+    public IActionResult StrategyPeriodCreate([FromQuery] string? planningCycleId = null)
+    {
+        var model = BuildPlanningVm("Create Strategy Period", "Planning", "Create a scope-aware strategy period with parent-cycle horizon checks and readiness validation.");
+        if (!string.IsNullOrWhiteSpace(planningCycleId))
+        {
+            ViewData["PrefillPlanningCycleId"] = planningCycleId.Trim();
+        }
+        return View("StrategyPeriodCreate", model);
+    }
 
     [HttpGet("planning/strategy-periods/{periodId}")]
     public IActionResult StrategyPeriodDetail(string periodId)
@@ -181,34 +176,25 @@ public sealed class EnterpriseStrategyBusinessPerformanceController : Controller
     public IActionResult Connections() => View("Connections", BuildVm("Strategy Alignment Register", "Connections", "Lineage and strategy connections are owned in this subdomain."));
 
     [HttpGet("library/catalog")]
-    public IActionResult LibraryCatalog() => View("StrategyLibraryCatalog", BuildVm("Strategy Library Catalog", "Library", "Reusable strategy templates and blueprint packs."));
+    public IActionResult LibraryCatalog() => RedirectToAction(nameof(Goals));
 
     [HttpGet("library/projects")]
-    public IActionResult LibraryProjects() => View("StrategyLibraryProjects", BuildVm("Projects Library", "Library", "Published project templates, metrics, and lineage to goals/objectives/initiatives."));
+    public IActionResult LibraryProjects() => RedirectToAction(nameof(Goals));
 
     [HttpGet("library/blueprints/{id}")]
-    public IActionResult LibraryBlueprintDetail(string id)
-    {
-        ViewData["BlueprintId"] = id;
-        return View("StrategyLibraryBlueprintDetail", BuildVm("Blueprint Detail", "Library", "Reusable hierarchy blueprint preview with versioned governance metadata."));
-    }
+    public IActionResult LibraryBlueprintDetail(string id) => RedirectToAction(nameof(Goals));
 
     [HttpGet("library/instantiate")]
-    public IActionResult LibraryInstantiateWizard()
-    {
-        ViewData["SourceType"] = Request.Query["sourceType"].ToString();
-        ViewData["SourceId"] = Request.Query["sourceId"].ToString();
-        return View("StrategyLibraryInstantiateWizard", BuildVm("Instantiate to Live", "Library", "Controlled creation of live runtime records from published templates and blueprint packs."));
-    }
+    public IActionResult LibraryInstantiateWizard() => RedirectToAction(nameof(Goals));
 
     [HttpGet("library/import")]
-    public IActionResult LibraryImportWorkbench() => View("StrategyLibraryImportWorkbench", BuildVm("Import & Mapping Workbench", "Library", "Workbook import normalization and template ingestion controls."));
+    public IActionResult LibraryImportWorkbench() => RedirectToAction(nameof(Goals));
 
     [HttpGet("library/governance")]
-    public IActionResult LibraryGovernance() => View("StrategyLibraryGovernance", BuildVm("Library Governance", "Library", "Template lifecycle review, publish, retire, and version controls."));
+    public IActionResult LibraryGovernance() => RedirectToAction(nameof(Goals));
 
     [HttpGet("library/usage")]
-    public IActionResult LibraryUsageAnalytics() => View("StrategyLibraryUsage", BuildVm("Library Usage Analytics", "Library", "Template and blueprint utilization summary."));
+    public IActionResult LibraryUsageAnalytics() => RedirectToAction(nameof(Goals));
 
     [HttpGet("kpis")]
     public IActionResult KpiCatalog() => View("KpiCatalog", BuildVm("KPI Catalog", "Kpis", "Central strategic KPI register and scorecard metric definitions."));
@@ -387,13 +373,13 @@ public sealed class EnterpriseStrategyBusinessPerformanceController : Controller
             },
             "initiatives" => new[]
             {
-                Card("Linked Initiatives", initiativeLinks.Count, $"{initiativeUnderReview} under review"),
+                Card("Aligned Initiatives", initiativeLinks.Count, $"{initiativeUnderReview} under review"),
                 Card("Under Review", initiativeUnderReview, "traceability status"),
                 Card("Mapped Connections", activeConnections, "active lineage rows")
             },
             "projects" => new[]
             {
-                Card("Linked Projects", projectLinks.Count, $"{projectBlocked} blocked"),
+                Card("Aligned Projects", projectLinks.Count, $"{projectBlocked} blocked"),
                 Card("Blocked Projects", projectBlocked, "traceability status"),
                 Card("Mapped Connections", activeConnections, "active lineage rows")
             },

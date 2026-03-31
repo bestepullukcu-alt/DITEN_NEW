@@ -1,4 +1,5 @@
 using System.Reflection;
+using Diten.Application.DeliveryExecutionManagement.Shared;
 using Diten.Application.EnterpriseStrategy.Adapters.Ppm;
 using Diten.Application.EnterpriseStrategy.Services;
 using Diten.Application.EnterpriseStrategy.Shared;
@@ -17,7 +18,10 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
         services.AddScoped<IDecompositionService, DecompositionService>();
         services.AddScoped<IEnterpriseStrategyAuthorizationService, DefaultEnterpriseStrategyAuthorizationService>();
-        services.AddScoped<IEnterpriseStrategyAuditSink, NoOpEnterpriseStrategyAuditSink>();
+        services.AddScoped<IDeliveryExecutionManagementAuthorizationService, DefaultDeliveryExecutionManagementAuthorizationService>();
+        services.AddScoped<NoOpEnterpriseStrategyAuditStore>();
+        services.AddScoped<IEnterpriseStrategyAuditSink>(sp => sp.GetRequiredService<NoOpEnterpriseStrategyAuditStore>());
+        services.AddScoped<IEnterpriseStrategyAuditStore>(sp => sp.GetRequiredService<NoOpEnterpriseStrategyAuditStore>());
         services.AddScoped<IEnterpriseStrategyObservability, LoggerEnterpriseStrategyObservability>();
         services.AddScoped<ICorrelationContextAccessor, InMemoryCorrelationContextAccessor>();
         services.AddScoped<MockPpmInitiativeReadAdapter>();

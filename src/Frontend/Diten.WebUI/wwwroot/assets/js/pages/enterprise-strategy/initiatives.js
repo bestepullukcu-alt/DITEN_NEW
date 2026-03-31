@@ -17,6 +17,9 @@
 
   const state = { rows: [], filtered: [], goals: [], objectives: [], selected: null };
   const byId = (id) => document.getElementById(id);
+  const createUrl = "/management-governance/delivery-execution/initiatives/new";
+  const editUrl = (initiativeId) => `/management-governance/delivery-execution/initiatives/${encodeURIComponent(String(initiativeId || "").trim())}/edit`;
+  const detailUrl = (initiativeId) => `/management-governance/delivery-execution/initiatives/${encodeURIComponent(String(initiativeId || "").trim())}`;
   const importFileInput = byId("initiative-import-file");
   const importWorkbookInput = byId("initiative-import-workbook-file");
   const importPageActionBtn = byId("initiative-data-import-page");
@@ -78,11 +81,13 @@
         { key: "waveOrPhase", label: "Planning Wave / Phase", defaultVisible: true },
         { key: "priority", label: "Priority", defaultVisible: true },
         { key: "complexity", label: "Complexity", defaultVisible: true },
+        { key: "contributionPlanGranularity", label: "Contribution Plan", defaultVisible: true },
+        { key: "readinessStatus", label: "Readiness", defaultVisible: true },
         { key: "sponsoringCompanyId", label: "Sponsoring Company", defaultVisible: false },
         { key: "participatingCompanyIds", label: "Participating Companies", defaultVisible: false },
         { key: "maturity", label: "Maturity / Readiness", defaultVisible: false },
-        { key: "startDate", label: "Start Date", defaultVisible: false },
-        { key: "endDate", label: "End Date", defaultVisible: false },
+        { key: "startDate", label: "Start Date", defaultVisible: true },
+        { key: "endDate", label: "End Date", defaultVisible: true },
         { key: "entityScope", label: "Entity Scope", defaultVisible: false },
         { key: "initiativeClass", label: "Initiative Class", defaultVisible: false },
         { key: "version", label: "Version", defaultVisible: false },
@@ -107,7 +112,7 @@
     { key: "parentObjectiveId", label: "Parent Objective ID" }, { key: "parentGoalId", label: "Parent Goal ID" },
     { key: "owner", label: "Owner" }, { key: "status", label: "Status" }, { key: "type", label: "Type" },
     { key: "waveOrPhase", label: "Planning Wave / Phase" }, { key: "priority", label: "Priority" },
-    { key: "complexity", label: "Complexity" }, { key: "sponsoringCompanyId", label: "Sponsoring Company" }, { key: "participatingCompanyIds", label: "Participating Companies" }, { key: "maturity", label: "Maturity / Readiness" },
+    { key: "complexity", label: "Complexity" }, { key: "contributionPlanGranularity", label: "Contribution Plan" }, { key: "readinessStatus", label: "Readiness" }, { key: "sponsoringCompanyId", label: "Sponsoring Company" }, { key: "participatingCompanyIds", label: "Participating Companies" }, { key: "maturity", label: "Maturity / Readiness" },
     { key: "version", label: "Version" }, { key: "actions", label: "Actions" }
   ];
   const filterLabels = {
@@ -170,19 +175,21 @@
     if (key === "waveOrPhase") return r.waveOrPhase || "-";
     if (key === "priority") return r.priority || "-";
     if (key === "complexity") return r.complexity || "-";
+    if (key === "contributionPlanGranularity") return r.contributionPlanGranularity || "-";
+    if (key === "readinessStatus") return r.readinessStatus || "-";
     if (key === "sponsoringCompanyId") return workbook.companyDisplayName?.(r.sponsoringCompanyId) || r.sponsoringCompanyId || "-";
     if (key === "participatingCompanyIds") return (r.participatingCompanyIds || []).map((x) => workbook.companyDisplayName?.(x) || x).join(", ") || "-";
     if (key === "maturity") return r.maturity || "-";
-    if (key === "startDate") return r.startDate || "-";
-    if (key === "endDate") return r.endDate || "-";
+    if (key === "startDate") return String(r.startDate || "").slice(0, 10) || "-";
+    if (key === "endDate") return String(r.endDate || "").slice(0, 10) || "-";
     if (key === "entityScope") return r.entityScope || "-";
     if (key === "initiativeClass") return r.initiativeClass || "-";
     if (key === "version") return String(r.version ?? 0);
     if (key === "actions") return window.enterpriseRowActionsMenu?.render?.(r.initiativeId, [
       { action: "view", label: "View" },
-      { action: "editStrategyLink", label: "Edit strategy link" },
+      { action: "editStrategyLink", label: "Edit initiative" },
       { action: "openPpm", label: "Open in PPM" },
-      { action: "linkToggle", label: "Link existing / unlink" },
+      { action: "linkToggle", label: "Open workspace" },
       { divider: true },
       { action: "exportRow", label: "Export row" }
     ]) || "";
@@ -217,13 +224,12 @@
           e.stopPropagation();
           const action = String(el.dataset.action || "");
           if (action === "view") {
-            selectRow(r);
+            window.location.assign(detailUrl(r.initiativeId));
             return;
           }
           e.preventDefault();
           if (action === "editStrategyLink") {
-            selectRow(r);
-            openLinkModal(r);
+            window.location.assign(editUrl(r.initiativeId));
             return;
           }
           if (action === "openPpm") {
@@ -231,8 +237,7 @@
             return;
           }
           if (action === "linkToggle") {
-            selectRow(r);
-            openLinkModal(r);
+            window.location.assign(editUrl(r.initiativeId));
             return;
           }
           if (action === "exportRow") {
@@ -256,7 +261,7 @@
   function selectRow(r) {
     state.selected = r;
     detailCard.classList.remove("d-none");
-    detailContent.innerHTML = `<strong>${r.initiativeId}</strong> - ${r.initiativeName}<br/>Goal: ${r.goal}<br/>Objective: ${r.objective}<br/>Status: ${r.status}<br/>Owner: ${resolveUserName(r.owner) || "-"}`;
+    detailContent.innerHTML = `<strong>${r.initiativeId}</strong> - ${r.initiativeName}<br/>Goal: ${r.goal || r.parentGoalName || "-"}<br/>Objective: ${r.objective || r.parentObjectiveName || "-"}<br/>Status: ${r.status || "-"}<br/>Readiness: ${r.readinessStatus || "-"}<br/>Owner: ${resolveUserName(r.owner) || "-"}`;
   }
 
   function applyFilters(resetPage = true) {
@@ -687,6 +692,8 @@
         initiativeId: x.initiativeId,
         parentObjectiveId: x.parentObjectiveId,
         parentGoalId: x.parentGoalId,
+        parentObjectiveName: x.parentObjectiveName || o?.name || "",
+        parentGoalName: x.parentGoalName || g?.name || "",
         goal: goalLabel,
         objective: objectiveLabel,
         initiativeName: x.initiativeName,
@@ -699,6 +706,8 @@
         waveOrPhase: x.waveOrPhase || "",
         priority: x.priority || "",
         complexity: x.complexity || "",
+        contributionPlanGranularity: x.contributionPlanGranularity || "",
+        readinessStatus: x.readinessStatus || x.readiness?.readinessStatus || "",
         sponsoringCompanyId: x.sponsoringCompanyId || "",
         participatingCompanyIds: x.participatingCompanyIds || [],
         dependencyIds: x.dependencyIds || "",
@@ -727,15 +736,7 @@
     window.enterpriseStrategyUi?.notify?.(m, k);
   };
 
-  byId("initiative-create-ppm")?.addEventListener("click", async () => {
-    await load();
-    ppmErr.classList.add("d-none");
-    if (!byId("ppm-priority")?.value) byId("ppm-priority").value = "High";
-    if (!byId("ppm-complexity")?.value) byId("ppm-complexity").value = "Medium";
-    if (!byId("ppm-readiness")?.value) byId("ppm-readiness").value = "Emerging";
-    if (!byId("ppm-wave")?.value) byId("ppm-wave").value = "Wave 1";
-    ppmModal.show();
-  });
+  byId("initiative-create-ppm")?.addEventListener("click", () => window.location.assign(createUrl));
   byId("initiative-link-existing")?.addEventListener("click", () => openLinkModal(state.selected));
   byId("initiative-ppm-create")?.addEventListener("click", createInitiativeInPpm);
   byId("initiative-link-confirm")?.addEventListener("click", linkExistingInitiative);
@@ -792,7 +793,10 @@
   importWorkbookActionBtn?.addEventListener("click", () => importWorkbookInput?.click());
   byId("ppm-parent-objective")?.addEventListener("change", () => { byId("ppm-parent-goal").value = objectiveToGoal(extractLeadingId(byId("ppm-parent-objective").value.trim())); });
   byId("link-parent-objective")?.addEventListener("change", () => { byId("link-parent-goal").value = objectiveToGoal(extractLeadingId(byId("link-parent-objective").value.trim())); });
-  detailLinkBtn?.addEventListener("click", () => openLinkModal(state.selected));
+  detailLinkBtn?.addEventListener("click", () => {
+    if (!state.selected?.initiativeId) return;
+    window.location.assign(detailUrl(state.selected.initiativeId));
+  });
 
   ppmModalEl?.querySelectorAll("input,select,textarea").forEach((el) => {
     el.addEventListener("input", () => {

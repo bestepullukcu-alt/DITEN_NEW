@@ -3,6 +3,7 @@
 
   const apiBase = (window.APP_CONFIG?.API_BASE_URL || "").replace(/\/$/, "");
   const base = `${apiBase}/api/v1/enterprise-strategy`;
+  const deliveryBase = `${apiBase}/api/v1/delivery-execution`;
   const esbpBase = `${apiBase}/api/esbp`;
   const responseCache = new Map();
 
@@ -14,15 +15,43 @@
 
   async function fetchJson(url, options) {
     const response = await fetch(url, options);
+    const rawText = await response.text();
     let body = null;
     try {
-      body = await response.json();
+      body = rawText ? JSON.parse(rawText) : null;
     } catch {
       body = null;
     }
     if (!response.ok || (body && body.success === false)) {
-      const err = new Error("Request failed");
+      const textFallback = () => {
+        if (!rawText) return "";
+        const stripped = String(rawText).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+        if (!stripped) return "";
+        return stripped.length > 240 ? `${stripped.slice(0, 240)}…` : stripped;
+      };
+      const extractMessage = (payload) => {
+        if (!payload || typeof payload !== "object") return "";
+        if (typeof payload.message === "string" && payload.message.trim()) return payload.message.trim();
+        if (typeof payload.detail === "string" && payload.detail.trim()) return payload.detail.trim();
+        if (typeof payload.title === "string" && payload.title.trim()) return payload.title.trim();
+        const details =
+          payload?.error?.details ||
+          payload?.error?.Details ||
+          payload?.Error?.details ||
+          payload?.Error?.Details ||
+          payload?.errors ||
+          payload?.Errors;
+        if (details && typeof details === "object") {
+          for (const value of Object.values(details)) {
+            if (Array.isArray(value) && value.length && String(value[0] || "").trim()) return String(value[0]).trim();
+            if (!Array.isArray(value) && String(value || "").trim()) return String(value).trim();
+          }
+        }
+        return "";
+      };
+      const err = new Error(extractMessage(body) || textFallback() || "Request failed");
       err.payload = body;
+      err.rawText = rawText;
       err.status = response.status;
       throw err;
     }
@@ -234,87 +263,126 @@
   };
 
   window.initiativeStrategyApi = {
-    list: (query = "") => fetchGet(`${base}/initiatives${query ? `?${query}` : ""}`),
-    get: (id) => fetchGet(`${base}/initiatives/${encodeURIComponent(id)}`),
-    upsertLink: async (id, payload, expectedVersion) => {
-      const result = await fetchJson(`${base}/initiatives/${encodeURIComponent(id)}/strategy-link`, {
+    list: (query = "") => fetchGet(`${deliveryBase}/initiatives?${ensurePagedListQuery(typeof query === "object" && query !== null ? toQueryString(query) : query)}`),
+    create: async (payload) => {
+      const result = await fetchJson(`${deliveryBase}/initiatives`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      clearCache(`${deliveryBase}/initiatives`);
+      return result;
+    },
+    get: (id) => fetchGet(`${deliveryBase}/initiatives/${encodeURIComponent(id)}`),
+    update: async (id, payload, expectedVersion) => {
+      const result = await fetchJson(`${deliveryBase}/initiatives/${encodeURIComponent(id)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", "If-Match": String(expectedVersion ?? 0) },
         body: JSON.stringify(payload),
       });
-      clearCache(`${base}/initiatives`);
+      clearCache(`${deliveryBase}/initiatives`);
+      return result;
+    },
+    upsertLink: async (id, payload, expectedVersion) => {
+      const result = await fetchJson(`${deliveryBase}/initiatives/${encodeURIComponent(id)}/strategy-link`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "If-Match": String(expectedVersion ?? 0) },
+        body: JSON.stringify(payload),
+      });
+      clearCache(`${deliveryBase}/initiatives`);
       return result;
     },
     status: async (id, status, expectedVersion) => {
-      const result = await fetchJson(`${base}/initiatives/${encodeURIComponent(id)}/strategy-link/status`, {
+      const result = await fetchJson(`${deliveryBase}/initiatives/${encodeURIComponent(id)}/strategy-link/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status, expectedVersion }),
       });
-      clearCache(`${base}/initiatives`);
+      clearCache(`${deliveryBase}/initiatives`);
       return result;
     },
     unlink: async (id) => {
-      const result = await fetchJson(`${base}/initiatives/${encodeURIComponent(id)}/strategy-link`, {
+      const result = await fetchJson(`${deliveryBase}/initiatives/${encodeURIComponent(id)}/strategy-link`, {
         method: "DELETE",
       });
-      clearCache(`${base}/initiatives`);
+      clearCache(`${deliveryBase}/initiatives`);
       return result;
     },
     sync: async () => {
-      const result = await fetchJson(`${base}/initiatives/sync`, {
+      const result = await fetchJson(`${deliveryBase}/initiatives/sync`, {
         method: "POST",
       });
-      clearCache(`${base}/initiatives`);
+      clearCache(`${deliveryBase}/initiatives`);
       return result;
     },
-    projects: (id) => fetchGet(`${base}/initiatives/${encodeURIComponent(id)}/projects`),
-    traceability: (id) => fetchGet(`${base}/initiatives/${encodeURIComponent(id)}/traceability`),
+    projects: (id) => fetchGet(`${deliveryBase}/initiatives/${encodeURIComponent(id)}/projects`),
+    traceability: (id) => fetchGet(`${deliveryBase}/initiatives/${encodeURIComponent(id)}/traceability`),
   };
   window.projectStrategyApi = {
-    list: (query = "") => fetchGet(`${base}/projects?${ensurePagedListQuery(query)}`),
-    get: (id) => fetchGet(`${base}/projects/${encodeURIComponent(id)}`),
-    upsertLink: async (id, payload, expectedVersion) => {
-      const result = await fetchJson(`${base}/projects/${encodeURIComponent(id)}/strategy-link`, {
+    list: (query = "") => fetchGet(`${deliveryBase}/projects?${ensurePagedListQuery(query)}`),
+    get: (id) => fetchGet(`${deliveryBase}/projects/${encodeURIComponent(id)}`),
+    create: async (payload) => {
+      const result = await fetchJson(`${deliveryBase}/projects`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      clearCache(`${deliveryBase}/projects`);
+      return result;
+    },
+    update: async (id, payload, expectedVersion) => {
+      const result = await fetchJson(`${deliveryBase}/projects/${encodeURIComponent(id)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", "If-Match": String(expectedVersion ?? 0) },
         body: JSON.stringify(payload),
       });
-      clearCache(`${base}/projects`);
+      clearCache(`${deliveryBase}/projects`);
+      return result;
+    },
+    upsertLink: async (id, payload, expectedVersion) => {
+      const result = await fetchJson(`${deliveryBase}/projects/${encodeURIComponent(id)}/strategy-link`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "If-Match": String(expectedVersion ?? 0) },
+        body: JSON.stringify(payload),
+      });
+      clearCache(`${deliveryBase}/projects`);
       return result;
     },
     status: async (id, status, expectedVersion) => {
-      const result = await fetchJson(`${base}/projects/${encodeURIComponent(id)}/strategy-link/status`, {
+      const result = await fetchJson(`${deliveryBase}/projects/${encodeURIComponent(id)}/strategy-link/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status, expectedVersion }),
       });
-      clearCache(`${base}/projects`);
+      clearCache(`${deliveryBase}/projects`);
       return result;
     },
     unlink: async (id) => {
-      const result = await fetchJson(`${base}/projects/${encodeURIComponent(id)}/strategy-link`, {
+      const result = await fetchJson(`${deliveryBase}/projects/${encodeURIComponent(id)}/strategy-link`, {
         method: "DELETE",
       });
-      clearCache(`${base}/projects`);
+      clearCache(`${deliveryBase}/projects`);
       return result;
     },
     sync: async () => {
-      const result = await fetchJson(`${base}/projects/sync`, {
+      const result = await fetchJson(`${deliveryBase}/projects/sync`, {
         method: "POST",
       });
-      clearCache(`${base}/projects`);
+      clearCache(`${deliveryBase}/projects`);
       return result;
     },
-    traceability: (id) => fetchGet(`${base}/projects/${encodeURIComponent(id)}/traceability`),
-    upstreamLineage: (id) => fetchGet(`${base}/projects/${encodeURIComponent(id)}/upstream-lineage`),
+    compatibleTemplates: (parentType, entityScope) =>
+      fetchGet(`${deliveryBase}/projects/templates/compatible?parentType=${encodeURIComponent(parentType || "")}&entityScope=${encodeURIComponent(entityScope || "")}`),
+    auditTrail: (id) => fetchGet(`${deliveryBase}/projects/${encodeURIComponent(id)}/audit-trail`),
+    traceability: (id) => fetchGet(`${deliveryBase}/projects/${encodeURIComponent(id)}/traceability`),
+    upstreamLineage: (id) => fetchGet(`${deliveryBase}/projects/${encodeURIComponent(id)}/upstream-lineage`),
     createStrategyLinked: async (payload) => {
-      const result = await fetchJson(`${base}/projects/strategy-linked`, {
+      const result = await fetchJson(`${deliveryBase}/projects/strategy-linked`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      clearCache(`${base}/projects`);
+      clearCache(`${deliveryBase}/projects`);
       return result;
     },
   };

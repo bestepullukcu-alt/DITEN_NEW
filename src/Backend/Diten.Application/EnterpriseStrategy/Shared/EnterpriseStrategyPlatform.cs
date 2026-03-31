@@ -88,6 +88,14 @@ public static class EnterpriseStrategyEventNames
     public const string ProjectStrategyLinked = "project.strategy_linked.v1";
     public const string ProjectStrategyUpdated = "project.strategy_link_updated.v1";
     public const string ProjectStrategyUnlinked = "project.strategy_unlinked.v1";
+    public const string ProjectCreated = "project.created.v1";
+    public const string ProjectAnchorChanged = "project.anchor_changed.v1";
+    public const string ProjectTemplateApplied = "project.template_applied.v1";
+    public const string ProjectTemplateChanged = "project.template_changed.v1";
+    public const string ProjectTemplateCleared = "project.template_cleared.v1";
+    public const string ProjectTemplateReapplied = "project.template_reapplied.v1";
+    public const string ProjectStatusChanged = "project.status_changed.v1";
+    public const string ProjectBudgetChanged = "project.budget_changed.v1";
     public const string ProjectSyncCompleted = "project.sync_completed.v1";
     public const string ProjectSyncFailed = "project.sync_failed.v1";
 
@@ -111,6 +119,7 @@ public sealed class MutationEnvelope<T>
 
 public sealed class AuditEvent
 {
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Actor { get; set; } = "system";
     public DateTime TimestampUtc { get; set; } = DateTime.UtcNow;
     public string ObjectType { get; set; } = string.Empty;
@@ -144,6 +153,14 @@ public interface IEnterpriseStrategyAuthorizationService
 public interface IEnterpriseStrategyAuditSink
 {
     Task WriteAsync(AuditEvent auditEvent, CancellationToken cancellationToken = default);
+}
+
+public interface IEnterpriseStrategyAuditStore : IEnterpriseStrategyAuditSink
+{
+    Task<IReadOnlyList<AuditEvent>> ListAsync(
+        string objectType,
+        string objectId,
+        CancellationToken cancellationToken = default);
 }
 
 public interface IEnterpriseStrategyObservability
@@ -234,9 +251,18 @@ public sealed class DefaultEnterpriseStrategyAuthorizationService : IEnterpriseS
     }
 }
 
-public sealed class NoOpEnterpriseStrategyAuditSink : IEnterpriseStrategyAuditSink
+public class NoOpEnterpriseStrategyAuditStore : IEnterpriseStrategyAuditStore
 {
     public Task WriteAsync(AuditEvent auditEvent, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task<IReadOnlyList<AuditEvent>> ListAsync(
+        string objectType,
+        string objectId,
+        CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<AuditEvent>>(Array.Empty<AuditEvent>());
+}
+
+public sealed class NoOpEnterpriseStrategyAuditSink : NoOpEnterpriseStrategyAuditStore
+{
 }
 
 public sealed class LoggerEnterpriseStrategyObservability : IEnterpriseStrategyObservability

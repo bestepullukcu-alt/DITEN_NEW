@@ -15,19 +15,45 @@
 
   function backendErrors(err, fallback) {
     const output = [];
-    const details = err?.payload?.error?.details || err?.error?.details || err?.details;
+    const payload = err?.payload || null;
+    const details =
+      payload?.error?.details ||
+      payload?.error?.Details ||
+      payload?.Error?.details ||
+      payload?.Error?.Details ||
+      payload?.errors ||
+      payload?.Errors ||
+      err?.error?.details ||
+      err?.error?.Details ||
+      err?.details ||
+      err?.Details;
     if (details && typeof details === "object") {
       Object.values(details).forEach((value) => {
         if (Array.isArray(value)) value.forEach((v) => output.push(String(v)));
+        else if (value !== null && value !== undefined && String(value).trim()) output.push(String(value));
       });
     }
+    if (!output.length && payload?.message) output.push(String(payload.message));
+    if (!output.length && payload?.detail) output.push(String(payload.detail));
+    if (!output.length && payload?.title) output.push(String(payload.title));
     if (!output.length && err?.message) output.push(String(err.message));
     if (!output.length && fallback) output.push(String(fallback));
     return output;
   }
 
   function applyBackendFieldErrors(err, fieldMap) {
-    const details = err?.payload?.error?.details || err?.error?.details || err?.details;
+    const payload = err?.payload || null;
+    const details =
+      payload?.error?.details ||
+      payload?.error?.Details ||
+      payload?.Error?.details ||
+      payload?.Error?.Details ||
+      payload?.errors ||
+      payload?.Errors ||
+      err?.error?.details ||
+      err?.error?.Details ||
+      err?.details ||
+      err?.Details;
     if (!details || typeof details !== "object") return 0;
     let count = 0;
     Object.entries(details).forEach(([key, value]) => {

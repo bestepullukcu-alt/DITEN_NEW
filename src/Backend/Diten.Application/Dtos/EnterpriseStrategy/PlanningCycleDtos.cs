@@ -8,7 +8,16 @@ public sealed class PlanningCycleDto
     public string PlanningCycleType { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string Status { get; set; } = "Draft";
-    public string OwnerId { get; set; } = string.Empty;
+    public string OwnerCompanyId { get; set; } = string.Empty;
+    public string? OwnerPositionId { get; set; }
+    public string? CurrentOwnerPersonId { get; set; }
+    public string OwnerId
+    {
+        get => !string.IsNullOrWhiteSpace(CurrentOwnerPersonId)
+            ? CurrentOwnerPersonId!
+            : (OwnerPositionId ?? string.Empty);
+        set => CurrentOwnerPersonId = value;
+    }
     public DateTime EffectiveFrom { get; set; }
     public DateTime EffectiveTo { get; set; }
     public DateTime CreatedOn { get; set; }
@@ -25,7 +34,17 @@ public sealed class StrategyPeriodDto
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string OwnerEmployeeId { get; set; } = string.Empty;
+    public string OwnerCompanyId
+    {
+        get => CompanyId;
+        set => CompanyId = value ?? string.Empty;
+    }
     public string? OwnerPositionId { get; set; }
+    public string CurrentOwnerPersonId
+    {
+        get => OwnerEmployeeId;
+        set => OwnerEmployeeId = value ?? string.Empty;
+    }
     public string CompanyId { get; set; } = string.Empty;
     public string? BusinessUnitId { get; set; }
     public string? RegionId { get; set; }

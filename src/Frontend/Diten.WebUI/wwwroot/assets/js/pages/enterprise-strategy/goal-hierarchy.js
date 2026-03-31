@@ -62,7 +62,7 @@
           <div class="flex-grow-1">
             <strong>${escapeHtml(goal.name || goal.id)}</strong>
             <div class="small text-muted">${escapeHtml(goal.id)} | Owner: ${escapeHtml(workbook.userDisplayName?.(goal.ownerId || goal.owner) || goal.owner || "-")} | Status: ${escapeHtml(goal.status || "-")} | Scope: ${escapeHtml(companySummary)}</div>
-            <div class="small text-muted">Objectives: ${objectives.length} | Initiatives: ${Object.values(initiativeForObjective).flat().length} | Projects: ${Object.values(projectForInitiative).flat().length} | Metrics: ${metricCount}</div>
+            <div class="small text-muted">Objectives: ${objectives.length} | Aligned Initiatives: ${Object.values(initiativeForObjective).flat().length} | Aligned Projects: ${Object.values(projectForInitiative).flat().length} | Metrics: ${metricCount}</div>
           </div>
           <div class="d-flex gap-1">
             <a class="btn btn-sm btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/goals/${encodeURIComponent(goal.id)}">Open Goal Detail</a>
@@ -80,7 +80,7 @@
                 <div class="flex-grow-1">
                   <strong>${escapeHtml(o.name || o.id)}</strong>
                   <div class="small text-muted">${escapeHtml(o.id)} | Status: ${escapeHtml(o.status || "-")} | Type: ${escapeHtml(o.type || "-")}</div>
-                  <div class="small text-muted">Initiatives: ${initiatives.length}</div>
+                  <div class="small text-muted">Aligned Initiatives: ${initiatives.length}</div>
                 </div>
                 <a class="btn btn-sm btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/objectives/${encodeURIComponent(o.id)}">Open Objective Detail</a>
               </div>
@@ -95,9 +95,9 @@
                       <div class="flex-grow-1">
                         <strong>${escapeHtml(i.initiativeName || i.initiativeId)}</strong>
                         <div class="small text-muted">${escapeHtml(i.initiativeId)} | Status: ${escapeHtml(i.status || "-")} | Company: ${escapeHtml(i.sponsoringCompanyId || "-")}</div>
-                        <div class="small text-muted">Projects: ${projects.length}</div>
+                        <div class="small text-muted">Aligned Projects: ${projects.length}</div>
                       </div>
-                      <a class="btn btn-sm btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/initiatives/${encodeURIComponent(i.initiativeId)}">Open Initiative</a>
+                      <a class="btn btn-sm btn-outline-secondary" href="/management-governance/delivery-execution/initiatives/${encodeURIComponent(i.initiativeId)}">Open Initiative in Delivery</a>
                     </div>
                     <div class="p-2 pt-0 ${iniExpanded ? "" : "d-none"}">
                       ${projects.length ? projects.map((p) => `
@@ -106,12 +106,12 @@
                             <strong>${escapeHtml(p.projectName || p.projectId)}</strong>
                             <div class="small text-muted">${escapeHtml(p.projectId)} | Status: ${escapeHtml(p.status || "-")} | Delivery Company: ${escapeHtml(p.deliveryCompanyId || "-")}</div>
                           </div>
-                          <a class="btn btn-sm btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/projects/${encodeURIComponent(p.projectId)}">Open Project</a>
+                          <a class="btn btn-sm btn-outline-secondary" href="/management-governance/delivery-execution/projects/${encodeURIComponent(p.projectId)}">Open Project in Delivery</a>
                         </div>
-                      `).join("") : `<div class="small text-muted ms-2">No linked projects.</div>`}
+                      `).join("") : `<div class="small text-muted ms-2">No aligned projects.</div>`}
                     </div>
                   </div>`;
-                }).join("") : `<div class="small text-muted ms-2">No linked initiatives.</div>`}
+                }).join("") : `<div class="small text-muted ms-2">No aligned initiatives.</div>`}
               </div>
             </div>`;
           }).join("") : `<div class="small text-muted ms-2">No child objectives.</div>`}
@@ -131,15 +131,18 @@
   async function load() {
     try {
       stateEl.textContent = "Loading hierarchy...";
-      const [goals, objectives, initiatives, projects] = await Promise.all([
+      const [goals, objectives, projects] = await Promise.all([
         window.strategyGoalsApi.list(),
         window.strategyObjectivesApi.list(),
-        window.initiativeStrategyApi.list(),
         window.projectStrategyApi.list()
       ]);
+      const objectiveRows = objectives?.items || [];
+      const initiativeGroups = await Promise.all(
+        objectiveRows.map((objective) => window.strategyObjectivesApi.initiatives(objective.id).catch(() => []))
+      );
       state.goals = goals?.items || [];
-      state.objectives = objectives?.items || [];
-      state.initiatives = initiatives?.items || [];
+      state.objectives = objectiveRows;
+      state.initiatives = initiativeGroups.flat();
       state.projects = projects?.items || [];
       kpiGoals.textContent = String(state.goals.length);
       kpiObjectives.textContent = String(state.objectives.length);

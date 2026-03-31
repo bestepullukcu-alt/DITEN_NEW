@@ -1,0 +1,19 @@
+@{
+    var active = (ViewData["Active"]?.ToString() ?? "cycles").Trim().ToLowerInvariant();
+}
+<div class="card esbp-toolbar-card es-planning-subtabs-card">
+    <div class="card-body py-2">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <div class="small text-muted fw-semibold">Planning &amp; Periods Surface</div>
+            <span class="es-status-pill is-info">Unified Workspace</span>
+        </div>
+        <ul class="nav nav-tabs esbp-planning-subtabs mb-0">
+            <li class="nav-item">
+                <a class="nav-link @(active == "cycles" ? "active" : "")" href="/management-governance/enterprise-strategy-business-performance/planning/cycles">Planning Cycles</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(active == "periods" ? "active" : "")" href="/management-governance/enterprise-strategy-business-performance/planning/strategy-periods">Strategy Periods</a>
+            </li>
+        </ul>
+    </div>
+</div>

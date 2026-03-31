@@ -4,14 +4,38 @@
   const tableBody = document.querySelector("#goals-table tbody");
   const createBtn = document.getElementById("goal-create");
   const saveBtn = document.getElementById("goal-save");
+  const saveDraftBtn = document.getElementById("goal-save-draft");
+  const validateBtn = document.getElementById("goal-validate");
+  const workspaceCancelBtn = document.getElementById("goal-workspace-cancel");
   const addMetricBtn = document.getElementById("goal-add-metric");
   const metricHost = document.getElementById("goal-metrics-editor");
   const errorEl = document.getElementById("goal-form-error");
+  const readinessPanelEl = document.getElementById("goal-readiness-panel");
+  const publishReadinessIndicatorEl = document.getElementById("goal-publish-readiness-indicator");
+  const publishReadinessTextEl = document.getElementById("goal-publish-readiness-text");
+  const validationModeIndicatorEl = document.getElementById("goal-validation-mode-indicator");
+  const backendAlignmentIndicatorEl = document.getElementById("goal-backend-alignment-indicator");
+  const readinessKpiCountEl = document.getElementById("goal-readiness-kpi-count");
+  const readinessKpiMissingYearlyEl = document.getElementById("goal-readiness-kpi-missing-yearly");
+  const readinessBudgetEnabledEl = document.getElementById("goal-readiness-budget-enabled");
+  const readinessGovernanceMissingEl = document.getElementById("goal-readiness-governance-missing");
+  const readinessMissingRequiredEl = document.getElementById("goal-readiness-missing-required");
+  const readinessPublishBlockersEl = document.getElementById("goal-readiness-publish-blockers");
+  const workspaceRoot = document.getElementById("goal-create-workspace");
+  const isWorkspaceMode = Boolean(workspaceRoot);
+  const goalListUrl = "/management-governance/enterprise-strategy-business-performance/goals";
+  const goalCreateUrl = `${goalListUrl}/new`;
+  const goalEditUrl = (goalId) => `${goalListUrl}/${encodeURIComponent(String(goalId || "").trim())}/edit`;
+  const goalDuplicateUrl = (goalId) => `${goalCreateUrl}?duplicateFrom=${encodeURIComponent(String(goalId || "").trim())}`;
   const modalEl = document.getElementById("goalEditorModal");
-  const modal = modalEl ? new bootstrap.Modal(modalEl) : null;
-  const governanceModalEl = document.getElementById("goalGovernanceModal");
-  const governanceModal = governanceModalEl ? new bootstrap.Modal(governanceModalEl) : null;
+  const modal = modalEl && modalEl.classList.contains("modal") ? new bootstrap.Modal(modalEl) : null;
   const modalTitle = document.getElementById("goal-modal-title");
+  const modalSubtitle = document.getElementById("goal-modal-subtitle");
+  const wizardStepButtons = Array.from(document.querySelectorAll("#goal-wizard-steps .goal-wizard-step-btn"));
+  const wizardStepPanes = Array.from(document.querySelectorAll(".goal-wizard-step-pane"));
+  const wizardBackBtn = document.getElementById("goal-step-back");
+  const wizardNextBtn = document.getElementById("goal-step-next");
+  const totalWizardSteps = wizardStepButtons.length || 7;
   const headerRow = document.getElementById("goals-header-row");
   const moreFiltersPanel = document.getElementById("goal-more-filters");
   const moreFiltersToggle = document.querySelector('[data-bs-target="#goal-more-filters"]');
@@ -49,6 +73,7 @@
   let isEditMode = false;
   let isDirty = false;
   let hasSubmitAttempt = false;
+  let activeValidationMode = "draft";
   let allowModalClose = false;
   let previousStartYearRaw = "";
   let previousEndYearRaw = "";
@@ -59,50 +84,67 @@
   let pager = null;
   const selectedGoalIds = new Set();
   let applicableCompaniesPickerActiveIndex = -1;
-
   let creationModeCode = "Blank";
   let sourceTemplateId = "";
-  let sourceBlueprintPackId = "";
   let sourceTemplateVersion = null;
   let selectedSourceMeta = null;
+  let pickerCatalogRows = [];
+
   let suppressAutoFilterEvents = false;
   let metricCatalogByName = new Map();
   let activeStrategyPeriods = [];
   let strategyPeriodsById = new Map();
   let selectedStrategyPeriodContext = null;
   let initialStrategyPeriodId = "";
+  let currentWizardStep = 1;
   const goalBudgetTbody = document.getElementById("goal-budget-year-rows");
   const goalSourcePickerModalEl = document.getElementById("goalSourcePickerModal");
   const goalSourcePickerModal = goalSourcePickerModalEl && window.bootstrap?.Modal ? new window.bootstrap.Modal(goalSourcePickerModalEl) : null;
   const fieldIds = [
-    "goal-id", "goal-name", "goal-category", "goal-owner", "goal-status", "goal-priority", "goal-statement",
-    "goal-strategy-period", "goal-planning-start-year", "goal-planning-end-year", "goal-entity-scope", "goal-change-log-ref",
+    "goal-id", "goal-name", "goal-category", "goal-strategic-theme", "goal-owner-role", "goal-owner-company", "goal-owner-person", "goal-owner", "goal-status", "goal-priority", "goal-statement",
+    "goal-strategy-period", "goal-planning-start-year", "goal-planning-end-year", "goal-planning-scope-preview", "goal-entity-scope", "goal-change-log-ref",
     "goal-scope-mode", "goal-primary-company", "goal-applies-to-all-companies", "goal-applicable-companies", "goal-related-entity-scope-summary", "goal-decision-reference", "goal-evidence-reference",
-    "goal-template-save-name", "goal-budget-year-table", "goal-metrics-editor"
+    "goal-version", "goal-budget-year-table", "goal-metrics-editor", "goal-business-unit", "goal-region"
   ];
   const sectionByField = {
     "goal-id": "goal-sec-identity",
     "goal-name": "goal-sec-identity",
     "goal-category": "goal-sec-identity",
-    "goal-owner": "goal-sec-identity",
+    "goal-strategic-theme": "goal-sec-identity",
+    "goal-statement": "goal-sec-identity",
     "goal-status": "goal-sec-identity",
     "goal-priority": "goal-sec-identity",
-    "goal-statement": "goal-sec-identity",
+    "goal-owner-role": "goal-sec-ownership",
+    "goal-owner-company": "goal-sec-ownership",
+    "goal-owner-person": "goal-sec-ownership",
+    "goal-owner": "goal-sec-ownership",
     "goal-strategy-period": "goal-sec-planning",
     "goal-planning-start-year": "goal-sec-planning",
     "goal-planning-end-year": "goal-sec-planning",
-    "goal-entity-scope": "goal-sec-planning",
+    "goal-planning-scope-preview": "goal-sec-planning",
+    "goal-entity-scope": "goal-sec-company",
     "goal-change-log-ref": "goal-sec-governance",
     "goal-scope-mode": "goal-sec-company",
     "goal-primary-company": "goal-sec-company",
     "goal-applies-to-all-companies": "goal-sec-company",
     "goal-applicable-companies": "goal-sec-company",
+    "goal-business-unit": "goal-sec-company",
+    "goal-region": "goal-sec-company",
     "goal-related-entity-scope-summary": "goal-sec-company",
     "goal-decision-reference": "goal-sec-governance",
     "goal-evidence-reference": "goal-sec-governance",
-    "goal-template-save-name": "goal-sec-template-options",
+    "goal-version": "goal-sec-governance",
     "goal-budget-year-table": "goal-sec-budget",
     "goal-metrics-editor": "goal-sec-metrics"
+  };
+  const wizardStepBySection = {
+    "goal-sec-identity": 1,
+    "goal-sec-ownership": 2,
+    "goal-sec-planning": 3,
+    "goal-sec-company": 4,
+    "goal-sec-metrics": 5,
+    "goal-sec-budget": 6,
+    "goal-sec-governance": 7
   };
 
   const yearRegex = /^\d{4}$/;
@@ -128,42 +170,44 @@
     { key: "version", label: "Version" }, { key: "actions", label: "Actions" }
   ];
   let tableControls = null;
-  try {
-    tableControls = window.enterpriseTableControls?.create({
-      pageKey: "goals",
-      storageKey: "goalsTableLayout",
-      columnsButtonId: "goal-columns-btn",
-      columns: [
-        { key: "id", label: "Goal ID", defaultVisible: false },
-        { key: "name", label: "Goal", defaultVisible: true },
-        { key: "category", label: "Category", defaultVisible: true },
-        { key: "owner", label: "Owner", defaultVisible: true },
-        { key: "status", label: "Status", defaultVisible: true },
-        { key: "priority", label: "Priority", defaultVisible: true },
-        { key: "scopeMode", label: "Applicability Mode", defaultVisible: false },
-        { key: "primaryCompanyId", label: "Primary Company", defaultVisible: false },
-        { key: "applicableCompanyIds", label: "Applicable Companies", defaultVisible: false },
-        { key: "startYear", label: "Start Year", defaultVisible: true },
-        { key: "endYear", label: "End Year", defaultVisible: true },
-        { key: "metricCount", label: "Metric Count", defaultVisible: false },
-        { key: "entityScope", label: "Entity Scope", defaultVisible: false },
-        { key: "changeLogRef", label: "Change Log Ref", defaultVisible: false },
-        { key: "version", label: "Version", defaultVisible: false },
-        { key: "actions", label: "Actions", defaultVisible: true }
-      ],
-      onChange: () => renderFiltered()
-    }) || null;
-  } catch (err) {
-    console.error("goals table controls init failed", err);
+  if (tableBody) {
+    try {
+      tableControls = window.enterpriseTableControls?.create({
+        pageKey: "goals",
+        storageKey: "goalsTableLayout",
+        columnsButtonId: "goal-columns-btn",
+        columns: [
+          { key: "id", label: "Goal ID", defaultVisible: false },
+          { key: "name", label: "Goal", defaultVisible: true },
+          { key: "category", label: "Category", defaultVisible: true },
+          { key: "owner", label: "Owner", defaultVisible: true },
+          { key: "status", label: "Status", defaultVisible: true },
+          { key: "priority", label: "Priority", defaultVisible: true },
+          { key: "scopeMode", label: "Applicability Mode", defaultVisible: false },
+          { key: "primaryCompanyId", label: "Primary Company", defaultVisible: false },
+          { key: "applicableCompanyIds", label: "Applicable Companies", defaultVisible: false },
+          { key: "startYear", label: "Start Year", defaultVisible: true },
+          { key: "endYear", label: "End Year", defaultVisible: true },
+          { key: "metricCount", label: "Metric Count", defaultVisible: false },
+          { key: "entityScope", label: "Entity Scope", defaultVisible: false },
+          { key: "changeLogRef", label: "Change Log Ref", defaultVisible: false },
+          { key: "version", label: "Version", defaultVisible: false },
+          { key: "actions", label: "Actions", defaultVisible: true }
+        ],
+        onChange: () => renderFiltered()
+      }) || null;
+    } catch (err) {
+      console.error("goals table controls init failed", err);
+    }
   }
   filterSummaryHost = document.getElementById("goal-active-filters");
-  pager = window.enterpriseTablePageUtils?.createPager?.({
+  pager = tableBody ? window.enterpriseTablePageUtils?.createPager?.({
     pageKey: "goalsTable",
     tableEl: document.getElementById("goals-table"),
     tableControls,
     defaultPageSize: 25,
     onChange: () => renderFiltered(false)
-  });
+  }) : null;
   const parseYear = (v) => {
     const s = String(v ?? "").trim();
     if (!s) return null;
@@ -194,8 +238,77 @@
   const parseDecimal = (value) => {
     const text = String(value ?? "").trim();
     if (!text) return null;
-    const num = Number(text);
+    if (!/^[+\-]?[0-9.,\s]+$/.test(text)) return null;
+
+    let normalized = text.replace(/\s+/g, "");
+    const lastComma = normalized.lastIndexOf(",");
+    const lastDot = normalized.lastIndexOf(".");
+    if (lastComma >= 0 && lastDot >= 0) {
+      if (lastComma > lastDot) {
+        normalized = normalized.replace(/\./g, "").replace(",", ".");
+      } else {
+        normalized = normalized.replace(/,/g, "");
+      }
+    } else if (lastComma >= 0) {
+      normalized = normalized.replace(/\./g, "").replace(",", ".");
+    } else {
+      normalized = normalized.replace(/,/g, "");
+    }
+
+    const num = Number(normalized);
     return Number.isFinite(num) ? num : null;
+  };
+  const formatDecimalForInput = (value) => {
+    if (value === null || value === undefined || value === "") return "";
+    const num = typeof value === "number" ? value : parseDecimal(value);
+    if (!Number.isFinite(num)) return "";
+    const fixed = num.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+    return fixed;
+  };
+  const normalizeGoalRow = (row) => {
+    if (!row || typeof row !== "object") return null;
+    const planning = row.planning || {};
+    const companyScope = row.companyScope || {};
+    const governance = row.governance || {};
+    const audit = row.audit || row.traceability || {};
+    const id = String(row.id || row.goalId || row.GoalId || "").trim();
+    const applicableCompanyIdsRaw =
+      Array.isArray(row.applicableCompanyIds) ? row.applicableCompanyIds
+        : (Array.isArray(row.ApplicableCompanyIds) ? row.ApplicableCompanyIds
+          : (Array.isArray(companyScope.applicableCompanyIds) ? companyScope.applicableCompanyIds : []));
+    return {
+      ...row,
+      id,
+      name: String(row.name || row.goalTitle || row.GoalTitle || "").trim(),
+      category: String(row.category || row.goalType || row.goalTypeId || row.Category || "").trim(),
+      strategicThemeId: String(row.strategicThemeId || row.strategicTheme || row.StrategicThemeId || "").trim(),
+      statement: String(row.statement || row.goalStatement || row.GoalStatement || "").trim(),
+      ownerRole: String(row.ownerPositionId || row.ownerRole || row.OwnerRole || row.ownerId || "").trim(),
+      ownerCompanyId: String(row.ownerCompanyId || row.OwnerCompanyId || row.primaryCompanyId || companyScope.primaryCompanyId || "").trim(),
+      primaryCompanyId: String(row.primaryCompanyId || row.PrimaryCompanyId || row.ownerCompanyId || row.OwnerCompanyId || companyScope.primaryCompanyId || "").trim(),
+      ownerPersonId: String(row.currentOwnerPersonId || row.ownerPersonId || row.OwnerPersonId || "").trim(),
+      ownerDisplayName: String(row.ownerDisplayName || row.OwnerDisplayName || "").trim(),
+      status: String(row.status || row.statusCode || row.Status || "").trim(),
+      priority: String(row.priority || row.priorityCode || row.Priority || "").trim(),
+      strategyPeriodId: String(row.strategyPeriodId || planning.strategyPeriodId || row.StrategyPeriodId || "").trim(),
+      planningHorizonStart: row.planningHorizonStart || row.startDate || planning.startDate || row.StartDate || null,
+      planningHorizonEnd: row.planningHorizonEnd || row.endDate || planning.endDate || row.EndDate || null,
+      entityScope: String(row.entityScope || row.relatedEntityScope || planning.relatedEntityScope || "").trim(),
+      scopeMode: String(row.scopeMode || row.applicabilityMode || companyScope.scopeModeCode || companyScope.applicabilityMode || "").trim(),
+      appliesToAllCompaniesFlag: Boolean(
+        row.appliesToAllCompaniesFlag ??
+        row.appliesToAllCompanies ??
+        companyScope.appliesToAllCompaniesFlag ??
+        companyScope.appliesToAllCompanies
+      ),
+      applicableCompanyIds: applicableCompanyIdsRaw.map((value) => String(value || "").trim()).filter(Boolean),
+      relatedEntityScopeSummary: String(row.relatedEntityScopeSummary || companyScope.relatedEntityScopeSummary || planning.relatedEntityScopeSummary || "").trim(),
+      changeLogRef: String(row.changeLogRef || planning.changeLogRef || governance.changeLogRef || audit.changeLogRef || "").trim(),
+      decisionReference: String(row.decisionReference || governance.decisionReference || audit.decisionReference || "").trim(),
+      evidenceReference: String(row.evidenceReference || row.evidenceLink || governance.evidenceReference || governance.evidenceLink || audit.evidenceReference || audit.evidenceLink || "").trim(),
+      metrics: Array.isArray(row.metrics) ? row.metrics : [],
+      version: Number(row.version ?? row.Version ?? governance.version ?? audit.version ?? 0) || 0
+    };
   };
   const escapeHtml = (value) => String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -219,6 +332,56 @@
     }
     return null;
   };
+  const parseWorkspaceRouteContext = () => {
+    if (!isWorkspaceMode) return { mode: "list", goalId: "" };
+    const path = String(window.location.pathname || "");
+    const editMatch = path.match(/\/goals\/([^/]+)\/edit\/?$/i);
+    if (editMatch) {
+      return {
+        mode: "edit",
+        goalId: decodeURIComponent(String(editMatch[1] || "").trim())
+      };
+    }
+    const search = new URLSearchParams(window.location.search || "");
+    const duplicateId = String(search.get("duplicateFrom") || "").trim();
+    if (duplicateId) return { mode: "duplicate", goalId: duplicateId };
+    const editId = String(search.get("id") || search.get("goalId") || "").trim();
+    if (editId) return { mode: "edit", goalId: editId };
+    return { mode: "create", goalId: "" };
+  };
+  const navigateToGoalWorkspace = (mode, goalId) => {
+    const id = String(goalId || "").trim();
+    if (mode === "edit" && id) {
+      window.location.assign(goalEditUrl(id));
+      return;
+    }
+    if (mode === "duplicate" && id) {
+      window.location.assign(goalDuplicateUrl(id));
+      return;
+    }
+    window.location.assign(goalCreateUrl);
+  };
+  const normalizeValidationMode = (mode, payload) => {
+    const requested = String(mode || "").trim().toLowerCase();
+    if (requested === "draft" || requested === "publish") return requested;
+    const status = String(payload?.statusCode || getEl("goal-status")?.value || "").trim().toLowerCase();
+    return status === "draft" ? "draft" : "publish";
+  };
+  const isMetricActiveForValidation = (metric) => {
+    if (!metric) return false;
+    const status = String(metric.metricBindingStatus || "").trim().toLowerCase();
+    if (status === "inactive" || status === "disabled" || status === "archived" || status === "removed") return false;
+    return Boolean(String(metric.metricName || "").trim());
+  };
+  const pushUnique = (arr, text) => {
+    if (!text) return;
+    if (!arr.includes(text)) arr.push(text);
+  };
+  const fieldListHtml = (items) => {
+    const list = (items || []).filter(Boolean);
+    if (!list.length) return "<li class=\"text-muted\">None</li>";
+    return list.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+  };
   const getPlanningYears = () => {
     const start = planningYearFromInput("goal-planning-start-year");
     const end = planningYearFromInput("goal-planning-end-year");
@@ -240,12 +403,11 @@
   };
 
   function syncFilterUi() {
+    if (!filters.scopeMode || !filters.company) return;
     const scopeMode = String(filters.scopeMode?.value || "").trim();
     const companyEnabled = scopeMode === "AppliesToSelectedCompanies" || scopeMode === "MultiCompany" || scopeMode === "SingleCompany";
-    if (filters.company) {
-      filters.company.disabled = !companyEnabled;
-      if (!companyEnabled) filters.company.value = "";
-    }
+    filters.company.disabled = !companyEnabled;
+    if (!companyEnabled) filters.company.value = "";
   }
 
   function syncMoreFiltersPanel() {
@@ -257,7 +419,7 @@
   }
 
   function applyFiltersAuto() {
-    if (suppressAutoFilterEvents) return;
+    if (suppressAutoFilterEvents || !tableBody) return;
     renderFiltered(true);
   }
 
@@ -272,7 +434,7 @@
   function clearSelection({ rerender = true } = {}) {
     selectedGoalIds.clear();
     updateBulkActionsState();
-    if (rerender) renderFiltered(false);
+    if (rerender && tableBody) renderFiltered(false);
   }
 
   function renderActiveFilterChips(filterState) {
@@ -325,6 +487,23 @@
     // Keep owner filter as native select to avoid duplicate label/search UI.
   }
 
+  function isBudgetEnvelopeEnabled() {
+    if (!isWorkspaceMode) return true;
+    return Boolean(getEl("goal-budget-enabled")?.checked);
+  }
+
+  function syncBudgetEnvelopeUi() {
+    const enabled = isBudgetEnvelopeEnabled();
+    const content = getEl("goal-budget-content");
+    const note = getEl("goal-budget-disabled-note");
+    if (content) {
+      content.classList.toggle("is-disabled", !enabled);
+      content.setAttribute("aria-hidden", enabled ? "false" : "true");
+    }
+    if (note) note.classList.toggle("d-none", enabled);
+    syncGoalHorizonUiState();
+  }
+
   function renderBudgetYearRows(existing) {
     if (!goalBudgetTbody) return;
     const years = getPlanningYears();
@@ -335,19 +514,23 @@
       const tr = document.createElement("tr");
       tr.innerHTML =
         `<td><input class="form-control form-control-sm budget-year" value="${year}" readonly /></td>` +
-        `<td><input type="number" class="form-control form-control-sm budget-rev text-end" step="any" value="${row.revenueTarget ?? ""}" /></td>` +
-        `<td><input type="number" class="form-control form-control-sm budget-ebitda text-end" step="any" value="${row.ebitdaTarget ?? ""}" /></td>` +
-        `<td><input type="number" class="form-control form-control-sm budget-capex text-end" step="any" value="${row.capexEnvelope ?? ""}" /></td>` +
-        `<td><input type="number" class="form-control form-control-sm budget-opex text-end" step="any" value="${row.opexEnvelope ?? ""}" /></td>` +
-        `<td><input type="number" class="form-control form-control-sm budget-savings text-end" step="any" value="${row.savingsTarget ?? ""}" /></td>` +
-        `<td><input type="number" class="form-control form-control-sm budget-funding text-end" step="any" value="${row.fundingPoolEnvelope ?? row.fundingPool ?? ""}" /></td>` +
+        `<td><input type="number" class="form-control form-control-sm budget-rev text-end" step="any" inputmode="decimal" value="${formatDecimalForInput(row.revenueTarget)}" /></td>` +
+        `<td><input type="number" class="form-control form-control-sm budget-ebitda text-end" step="any" inputmode="decimal" value="${formatDecimalForInput(row.ebitdaTarget)}" /></td>` +
+        `<td><input type="number" class="form-control form-control-sm budget-capex text-end" step="any" inputmode="decimal" value="${formatDecimalForInput(row.capexEnvelope)}" /></td>` +
+        `<td><input type="number" class="form-control form-control-sm budget-opex text-end" step="any" inputmode="decimal" value="${formatDecimalForInput(row.opexEnvelope)}" /></td>` +
+        `<td><input type="number" class="form-control form-control-sm budget-savings text-end" step="any" inputmode="decimal" value="${formatDecimalForInput(row.savingsTarget)}" /></td>` +
+        `<td><input type="number" class="form-control form-control-sm budget-funding text-end" step="any" inputmode="decimal" value="${formatDecimalForInput(row.fundingPoolEnvelope ?? row.fundingPool)}" /></td>` +
         `<td><input class="form-control form-control-sm budget-commentary" maxlength="300" value="${String(row.commentary || "").replace(/"/g, "&quot;")}" /></td>`;
       tr.querySelectorAll("input").forEach((input) => {
         input.addEventListener("input", markDirty);
         input.addEventListener("change", markDirty);
+        if (input.type === "number") {
+          input.addEventListener("blur", () => normalizeMetricNumericInput(input));
+        }
       });
       goalBudgetTbody.appendChild(tr);
     });
+    syncBudgetEnvelopeUi();
   }
 
   function budgetSelectorForKey(key) {
@@ -363,7 +546,8 @@
       savings: ".budget-savings",
       savingsTarget: ".budget-savings",
       funding: ".budget-funding",
-      fundingPoolEnvelope: ".budget-funding"
+      fundingPoolEnvelope: ".budget-funding",
+      fundingPool: ".budget-funding"
     };
     return selectorByKey[String(key || "").trim()] || "";
   }
@@ -380,18 +564,20 @@
   }
 
   function fillBudgetColumn(key, value) {
+    if (!isBudgetEnvelopeEnabled()) return;
     const selector = budgetSelectorForKey(key);
     if (!selector) {
       notify("Choose a valid budget column key.", "warning");
       return;
     }
     goalBudgetTbody?.querySelectorAll(selector).forEach((input) => {
-      input.value = value ?? "";
+      input.value = formatDecimalForInput(value);
     });
     markDirty();
   }
 
   function copyBudgetColumnDown(key) {
+    if (!isBudgetEnvelopeEnabled()) return;
     const selector = budgetSelectorForKey(key);
     if (!selector) return;
     const rows = Array.from(goalBudgetTbody?.querySelectorAll("tr") || []);
@@ -405,6 +591,7 @@
   }
 
   function interpolateBudgetColumn(key) {
+    if (!isBudgetEnvelopeEnabled()) return;
     const selector = budgetSelectorForKey(key);
     if (!selector) return;
     const rows = Array.from(goalBudgetTbody?.querySelectorAll("tr") || []);
@@ -416,12 +603,13 @@
     const steps = rows.length - 1;
     rows.forEach((tr, idx) => {
       const value = steps === 0 ? startValue : startValue + ((endValue - startValue) * idx / steps);
-      tr.querySelector(selector).value = Number.isFinite(value) ? value.toFixed(2).replace(/\.00$/, "") : "";
+      tr.querySelector(selector).value = Number.isFinite(value) ? formatDecimalForInput(value) : "";
     });
     markDirty();
   }
 
   function clearBudgetColumn(key) {
+    if (!isBudgetEnvelopeEnabled()) return;
     const selector = budgetSelectorForKey(key);
     if (!selector) return;
     goalBudgetTbody?.querySelectorAll(selector).forEach((input) => {
@@ -430,7 +618,9 @@
     markDirty();
   }
 
-  function collectYearlyBudgetsFromDom() {
+  function collectYearlyBudgetsFromDom(options = {}) {
+    const { includeEmpty = false, ignoreToggle = false } = options;
+    if (!ignoreToggle && !isBudgetEnvelopeEnabled()) return [];
     return Array.from(goalBudgetTbody?.querySelectorAll("tr") || []).map((tr) => ({
       year: Number(tr.querySelector(".budget-year")?.value || 0),
       revenueTarget: parseDecimal(tr.querySelector(".budget-rev")?.value),
@@ -441,14 +631,16 @@
       fundingPoolEnvelope: parseDecimal(tr.querySelector(".budget-funding")?.value),
       fundingPool: parseDecimal(tr.querySelector(".budget-funding")?.value),
       commentary: String(tr.querySelector(".budget-commentary")?.value || "").trim() || null
-    })).filter((x) => Number.isInteger(x.year) && x.year > 0);
+    })).filter((x) => Number.isInteger(x.year) && x.year > 0)
+      .filter((x) => includeEmpty || budgetRowHasData(x));
   }
 
   function syncBudgetYearRowsWithHorizonChange(options = {}) {
     const { skipConfirm = false, skipMarkDirty = false } = options;
     const years = getPlanningYears();
-    const existing = collectYearlyBudgetsFromDom();
-    if (!skipConfirm) {
+    const enabled = isBudgetEnvelopeEnabled();
+    const existing = collectYearlyBudgetsFromDom({ includeEmpty: true, ignoreToggle: true });
+    if (enabled && !skipConfirm) {
       const removedRowsWithData = existing.some((row) => !years.includes(Number(row.year)) && budgetRowHasData(row));
       if (removedRowsWithData) {
         const ok = window.confirm("Changing planning horizon will remove yearly budget values outside the new horizon. Continue?");
@@ -463,30 +655,285 @@
   function updateSourceSummary() {
     const host = document.getElementById("goal-source-summary");
     if (!host) return;
-    if (creationModeCode === "Blank") {
+    if (creationModeCode !== "Template") {
       host.className = "goal-source-summary-card is-empty";
-      host.innerHTML = `<div class="goal-source-summary-name">Blank Goal create</div><div class="goal-source-summary-note">Start from an empty Goal form, or switch to a template or pack to prefill values.</div>`;
+      host.innerHTML = `<div class="goal-source-summary-name">Blank Goal create</div><div class="goal-source-summary-note">Start directly in the governed wizard, or choose a Goal Template to prefill the draft.</div>`;
       return;
     }
-    const id = creationModeCode === "Template" ? sourceTemplateId : sourceBlueprintPackId;
-    if (!id) {
+    if (!sourceTemplateId) {
       host.className = "goal-source-summary-card is-empty";
-      host.innerHTML = `<div class="goal-source-summary-name">No source selected</div><div class="goal-source-summary-note">Browse the catalog to pick a ${creationModeCode === "Template" ? "Goal template" : "Blueprint Pack"} and prefill the form.</div>`;
+      host.innerHTML = `<div class="goal-source-summary-name">No Goal Template selected</div><div class="goal-source-summary-note">Browse the catalog to pick a Goal Template and prefill the wizard.</div>`;
       return;
     }
-    const typeLabel = selectedSourceMeta?.sourceType || (creationModeCode === "Template" ? "Goal Template" : "Blueprint Pack");
-    const name = selectedSourceMeta?.name || id;
-    const version = selectedSourceMeta?.version ?? (creationModeCode === "Template" ? sourceTemplateVersion : null);
-    const note = selectedSourceMeta?.note || "Values prefilled; adjust before save.";
+    const templateName = selectedSourceMeta?.name || sourceTemplateId;
+    const templateCategory = selectedSourceMeta?.category || "";
+    const templateVersion = selectedSourceMeta?.version ?? sourceTemplateVersion;
+    const templateNote = selectedSourceMeta?.note || "Values prefilled from the selected Goal Template; adjust before save.";
     host.className = "goal-source-summary-card";
     host.innerHTML =
       `<div class="goal-source-summary-meta">` +
-      `<span class="badge bg-label-primary">${escapeHtml(typeLabel)}</span>` +
-      (version != null ? `<span class="badge bg-label-secondary">Version ${escapeHtml(version)}</span>` : "") +
+      `<span class="badge bg-label-primary">Goal Template</span>` +
+      (templateVersion != null ? `<span class="badge bg-label-secondary">Version ${escapeHtml(templateVersion)}</span>` : "") +
+      (templateCategory ? `<span class="badge bg-label-secondary">${escapeHtml(templateCategory)}</span>` : "") +
       `</div>` +
-      `<div class="goal-source-summary-name">${escapeHtml(name)}</div>` +
-      `<div class="small text-muted">Source ID: <code>${escapeHtml(id)}</code></div>` +
-      `<div class="goal-source-summary-note">${escapeHtml(note)}</div>`;
+      `<div class="goal-source-summary-name">${escapeHtml(templateName)}</div>` +
+      `<div class="small text-muted">Template ID: <code>${escapeHtml(sourceTemplateId)}</code></div>` +
+      `<div class="goal-source-summary-note">${escapeHtml(templateNote)}</div>`;
+  }
+
+  function normalizeCatalogItems(raw) {
+    if (Array.isArray(raw)) return raw;
+    if (Array.isArray(raw?.items)) return raw.items;
+    if (Array.isArray(raw?.Items)) return raw.Items;
+    return [];
+  }
+
+  function normalizeCatalogRow(row) {
+    if (!row || typeof row !== "object") return null;
+    const rawType = String(row.type ?? row.Type ?? row.templateType ?? row.TemplateType ?? row.itemType ?? row.ItemType ?? "").trim();
+    const goalType = String(row.categoryOrType ?? row.CategoryOrType ?? row.category ?? row.Category ?? "").trim();
+    return {
+      id: String(row.id ?? row.Id ?? row.templateCode ?? row.TemplateCode ?? "").trim(),
+      name: String(row.name ?? row.Name ?? row.templateCode ?? row.TemplateCode ?? "").trim(),
+      category: goalType,
+      goalType,
+      statement: String(row.statement ?? row.Statement ?? row.description ?? row.Description ?? "").trim(),
+      templateType: String(row.templateType ?? row.TemplateType ?? rawType).trim(),
+      itemType: String(row.itemType ?? row.ItemType ?? "").trim(),
+      owner: String(row.owner ?? row.Owner ?? "").trim(),
+      entityScope: String(row.entityScope ?? row.EntityScope ?? "").trim(),
+      status: String(row.status ?? row.Status ?? row.lifecycleStatus ?? row.LifecycleStatus ?? "").trim(),
+      lifecycleStatus: String(row.lifecycleStatus ?? row.LifecycleStatus ?? row.status ?? row.Status ?? "").trim(),
+      version: row.version ?? row.Version ?? row.versionLabel ?? row.VersionLabel ?? null
+    };
+  }
+
+  function isGoalTemplateType(row) {
+    const type = String(row?.templateType || row?.itemType || "").trim().toLowerCase();
+    return type === "goal" || type === "goaltemplate" || type === "goal template";
+  }
+
+  function normalizeSourceVersion(value) {
+    const n = Number(value);
+    return Number.isInteger(n) ? n : null;
+  }
+
+  function fillGoalSourceTypeFilter(rows) {
+    const el = document.getElementById("goal-source-picker-type");
+    if (!el) return;
+    const previous = String(el.value || "");
+    const values = [...new Set((rows || []).map((row) => String(row?.goalType || row?.category || "").trim()).filter(Boolean))];
+    el.innerHTML = `<option value="">All types</option>${values.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("")}`;
+    if (previous && values.includes(previous)) el.value = previous;
+  }
+
+  function fillGoalSourceEntityScopeFilter(rows) {
+    const el = document.getElementById("goal-source-picker-entity-scope");
+    if (!el) return;
+    const previous = String(el.value || "");
+    const values = [...new Set((rows || []).map((row) => String(row?.entityScope || "").trim()).filter(Boolean))];
+    el.innerHTML = `<option value="">All entity scopes</option>${values.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("")}`;
+    if (previous && values.includes(previous)) el.value = previous;
+  }
+
+  function updateGoalSourcePickerContext() {
+    const currentGoalEl = document.getElementById("goal-template-picker-current-goal");
+    const currentTypeEl = document.getElementById("goal-template-picker-current-type");
+    const currentScopeEl = document.getElementById("goal-template-picker-current-scope");
+    const currentStatusEl = document.getElementById("goal-template-picker-current-status");
+    const currentTemplateEl = document.getElementById("goal-template-picker-current-template");
+    const warningEl = document.getElementById("goal-template-picker-context-warning");
+
+    const draftName = String(getEl("goal-name")?.value || "").trim();
+    const draftType = String(getEl("goal-category")?.value || "").trim();
+    const entityScope = String(getEl("goal-entity-scope")?.value || getEl("goal-related-entity-scope-summary")?.value || "").trim();
+    const lifecycle = String(getEl("goal-status")?.value || getEl("goal-status-readonly")?.value || "Draft").trim() || "Draft";
+
+    if (currentGoalEl) currentGoalEl.textContent = draftName || "New Goal draft";
+    if (currentTypeEl) currentTypeEl.textContent = draftType || "-";
+    if (currentScopeEl) currentScopeEl.textContent = entityScope || "-";
+    if (currentStatusEl) currentStatusEl.textContent = lifecycle || "Draft";
+    if (currentTemplateEl) currentTemplateEl.textContent = selectedSourceMeta?.name || sourceTemplateId || "None selected";
+
+    if (!warningEl) return;
+    if (!pickerCatalogRows.length) {
+      warningEl.textContent = "No Goal Templates are currently available in the strategy library.";
+      warningEl.classList.remove("d-none");
+      return;
+    }
+    warningEl.textContent = "";
+    warningEl.classList.add("d-none");
+  }
+
+  function applyGoalSourcePickerFilters() {
+    const q = String(document.getElementById("goal-source-picker-search")?.value || "").trim().toLowerCase();
+    const selectedType = String(document.getElementById("goal-source-picker-type")?.value || "").trim().toLowerCase();
+    const selectedEntityScope = String(document.getElementById("goal-source-picker-entity-scope")?.value || "").trim().toLowerCase();
+    const rows = pickerCatalogRows.filter((row) => {
+      const haystack = `${row.id} ${row.name} ${row.goalType || row.category} ${row.statement} ${row.owner} ${row.entityScope} ${row.status} ${row.templateType} ${row.itemType}`.toLowerCase();
+      if (q && !haystack.includes(q)) return false;
+      if (selectedType && String(row.goalType || row.category || "").trim().toLowerCase() !== selectedType) return false;
+      if (selectedEntityScope && String(row.entityScope || "").trim().toLowerCase() !== selectedEntityScope) return false;
+      return true;
+    });
+    const helperEl = document.getElementById("goal-template-picker-helper");
+    if (helperEl) {
+      const typeFocus = selectedType || "all goal types";
+      helperEl.textContent = pickerCatalogRows.length
+        ? `Showing Goal Templates from the strategy library for ${typeFocus}${rows.length !== pickerCatalogRows.length ? " and the current picker filters." : "."}`
+        : "No Goal Templates are currently available in the strategy library.";
+    }
+    renderGoalSourcePickerRows(rows);
+  }
+
+  async function applyGoalTemplateDetail(templateId) {
+    const detail = await window.strategyLibraryApi.template(templateId);
+    const attrs = detail.attributes || {};
+    const prefill = detail.goalPrefill || detail.GoalPrefill || null;
+    selectedSourceMeta = {
+      ...(selectedSourceMeta || {}),
+      id: templateId,
+      name: detail.name || selectedSourceMeta?.name || templateId,
+      category: String(detail.category || detail.Category || selectedSourceMeta?.category || "").trim(),
+      version: detail.version ?? selectedSourceMeta?.version ?? sourceTemplateVersion,
+      note: "Values prefilled from the selected Goal Template; adjust before save."
+    };
+    if (getEl("goal-name")) getEl("goal-name").value = prefill?.name || detail.name || "";
+    if (getEl("goal-statement")) getEl("goal-statement").value = prefill?.statement || attrs.Statement || attrs.statement || "";
+    if (getEl("goal-category") && (prefill?.category || attrs.Category || attrs.category)) {
+      getEl("goal-category").value = prefill?.category || attrs.Category || attrs.category;
+    }
+    if (getEl("goal-strategic-theme") && (prefill?.strategicThemeId || attrs.StrategicThemeId || attrs.strategicThemeId)) {
+      getEl("goal-strategic-theme").value = prefill?.strategicThemeId || attrs.StrategicThemeId || attrs.strategicThemeId;
+    }
+    if (getEl("goal-entity-scope")) getEl("goal-entity-scope").value = prefill?.entityScope || detail.entityScope || "";
+    if (getEl("goal-priority")) getEl("goal-priority").value = prefill?.priority || detail.priority || "";
+    if (getEl("goal-change-log-ref")) getEl("goal-change-log-ref").value = prefill?.changeLogRef || "";
+    if (getEl("goal-decision-reference")) getEl("goal-decision-reference").value = prefill?.decisionReference || "";
+    if (getEl("goal-evidence-reference")) getEl("goal-evidence-reference").value = prefill?.evidenceReference || "";
+    const ownerRoleSelect = getOwnerRoleEl();
+    if (ownerRoleSelect && prefill?.owner) {
+      const needle = String(prefill.owner || "").trim().toLowerCase();
+      const ownerByValue = Array.from(ownerRoleSelect.options || []).find((o) => String(o.value || "").trim().toLowerCase() === needle);
+      const ownerByText = Array.from(ownerRoleSelect.options || []).find((o) => String(o.textContent || "").trim().toLowerCase() === needle);
+      if (ownerByValue) ownerRoleSelect.value = ownerByValue.value;
+      else if (ownerByText) ownerRoleSelect.value = ownerByText.value;
+    }
+    if (getOwnerCompanyEl() && (prefill?.ownerCompanyId || detail?.ownerCompanyId)) {
+      getOwnerCompanyEl().value = resolveCompanyId(prefill?.ownerCompanyId || detail?.ownerCompanyId || "") || "";
+    }
+    if (getOwnerPersonEl() && (prefill?.ownerPersonId || detail?.ownerPersonId)) {
+      getOwnerPersonEl().value = resolveUserId(prefill?.ownerPersonId || detail?.ownerPersonId || "");
+    }
+    setPlanningInputFromRaw("goal-planning-start-year", prefill?.planningStartYear || "", false);
+    setPlanningInputFromRaw("goal-planning-end-year", prefill?.planningEndYear || "", true);
+    previousStartYearRaw = String(getEl("goal-planning-start-year")?.value || "").trim();
+    previousEndYearRaw = String(getEl("goal-planning-end-year")?.value || "").trim();
+
+    const gm = detail.goalMetrics || detail.GoalMetrics || [];
+    if (metricHost) {
+      metricHost.innerHTML = "";
+      gm.forEach((m) => {
+        const metric = {
+          metricName: m.metricName || m.MetricName,
+          metricType: m.metricType || m.MetricType,
+          unitOfMeasure: m.unitOfMeasure || m.UnitOfMeasure,
+          aggregationMethod: m.aggregationMethod || m.AggregationMethod,
+          polarityCode: m.polarityCode || m.PolarityCode || "",
+          thresholdModelCode: m.thresholdModelCode || m.ThresholdModelCode || "",
+          reportingFrequencyCode: m.reportingFrequencyCode || m.ReportingFrequencyCode || "",
+          cascadeMetric: m.cascadeMetric !== false,
+          metricOrigin: m.metricOrigin || m.MetricOrigin || "Local",
+          metricRole: m.metricRole || m.MetricRole || "Strategic",
+          restrictionMode: m.restrictionMode || m.RestrictionMode || "GoalGovernedStructure",
+          rollupEligible: m.rollupEligible !== false,
+          yearlyValues: m.yearlyValues || m.YearlyValues || m.yearlyTargets || m.YearlyTargets || []
+        };
+        metricHost.appendChild(metricRow(metric));
+      });
+      collapseOtherMetrics(null);
+    }
+
+    const yearlyBudgets = detail.goalYearlyBudgets || detail.GoalYearlyBudgets || [];
+    renderBudgetYearRows(yearlyBudgets.map((row) => ({
+      year: row.year ?? row.Year,
+      revenueTarget: row.revenueTarget ?? row.RevenueTarget,
+      ebitdaTarget: row.ebitdaTarget ?? row.EbitdaTarget,
+      capexEnvelope: row.capexEnvelope ?? row.CapexEnvelope,
+      opexEnvelope: row.opexEnvelope ?? row.OpexEnvelope,
+      savingsTarget: row.savingsTarget ?? row.SavingsTarget,
+      fundingPoolEnvelope: row.fundingPoolEnvelope ?? row.FundingPoolEnvelope
+    })));
+
+    initGoalSelect2();
+    fillOwnerPersonSelect({ keepCurrent: true });
+    syncOwnerAccountableDisplay();
+    syncGoalCompanyScopeUi();
+    syncRelatedEntityScopeSummary();
+    markDirty();
+  }
+
+  function renderGoalSourcePickerRows(rows) {
+    const tbody = document.getElementById("goal-source-picker-tbody");
+    if (!tbody) return;
+    updateGoalSourcePickerContext();
+    tbody.innerHTML = "";
+    if (!(rows || []).length) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = '<td colspan="9" class="text-center text-muted py-3">No matching Goal Templates found.</td>';
+      tbody.appendChild(tr);
+      return;
+    }
+    (rows || []).forEach((row) => {
+      const tr = document.createElement("tr");
+      tr.className = `goal-template-picker-row ${String(row.id || "").trim() === sourceTemplateId ? "table-active" : ""}`;
+      tr.innerHTML = [
+        `<td>${escapeHtml(row.id || "-")}</td>`,
+        `<td>${escapeHtml(row.name || "-")}</td>`,
+        `<td>${escapeHtml(row.statement || "-")}</td>`,
+        `<td>${escapeHtml(row.goalType || row.category || "-")}</td>`,
+        `<td>${escapeHtml(row.owner || "-")}</td>`,
+        `<td>${escapeHtml(row.entityScope || "-")}</td>`,
+        `<td>${escapeHtml(row.lifecycleStatus || row.status || "-")}</td>`,
+        `<td>${escapeHtml(row.version ?? "-")}</td>`,
+        `<td><button type="button" class="btn btn-sm btn-outline-primary goal-pick-source"${row.id ? "" : " disabled"}>Use</button></td>`
+      ].join("");
+      tr.querySelector(".goal-pick-source")?.addEventListener("click", async () => {
+        try {
+          sourceTemplateId = String(row.id || "").trim();
+          sourceTemplateVersion = normalizeSourceVersion(row.version);
+          selectedSourceMeta = {
+            id: sourceTemplateId,
+            name: row.name || sourceTemplateId,
+            category: row.goalType || row.category || "",
+            version: row.version ?? null,
+            note: "Values prefilled from the selected Goal Template; adjust before save."
+          };
+          await applyGoalTemplateDetail(sourceTemplateId);
+          updateSourceSummary();
+          goalSourcePickerModal?.hide();
+        } catch (err) {
+          notify(window.enterpriseStrategyUi?.getErrorMessage(err, "Load failed") || "Load failed", "error");
+        }
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function loadGoalSourcePickerCatalog() {
+    try {
+      const data = await window.strategyLibraryApi.catalog({ page: 1, pageSize: 200, templateType: "Goal" }, { skipCache: true });
+      pickerCatalogRows = normalizeCatalogItems(data).map(normalizeCatalogRow).filter(Boolean).filter((row) => isGoalTemplateType(row));
+      fillGoalSourceTypeFilter(pickerCatalogRows);
+      fillGoalSourceEntityScopeFilter(pickerCatalogRows);
+      applyGoalSourcePickerFilters();
+    } catch (err) {
+      pickerCatalogRows = [];
+      fillGoalSourceTypeFilter([]);
+      fillGoalSourceEntityScopeFilter([]);
+      renderGoalSourcePickerRows([]);
+      notify(window.enterpriseStrategyUi?.getErrorMessage(err, "Catalog failed") || "Catalog failed", "error");
+    }
   }
   const getMultiValues = (el) => Array.from(el?.selectedOptions || []).map((x) => String(x.value || "").trim()).filter(Boolean);
   const getApplicableCompaniesElements = () => ({
@@ -965,10 +1412,49 @@
       maxYear: parseYear(maxIso)
     };
   };
-  const isActiveStatus = (value) => String(value || "").trim().toLowerCase() === "active";
+  const isGoalAssignableStrategyPeriodStatus = (value) => {
+    const s = String(value || "").trim().toLowerCase();
+    return s === "active";
+  };
+  const strategyPeriodStatusLabel = (value) => {
+    const text = String(value || "").trim();
+    if (!text) return "Inactive";
+    return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+  };
+  const strategyPeriodMatchesGoalScope = (period, companyId) => {
+    const scopedCompanyId = String(companyId || "").trim();
+    if (!scopedCompanyId) return true;
+    return String(period?.companyId || "").trim().toLowerCase() === scopedCompanyId.toLowerCase();
+  };
+  const strategyPeriodOptionLabel = (period, { includeCurrent = false } = {}) => {
+    const tags = [];
+    if (includeCurrent) tags.push("Current");
+    if (!isGoalAssignableStrategyPeriodStatus(period?.status)) {
+      tags.push(strategyPeriodStatusLabel(period?.status));
+    }
+    return tags.length ? `${strategyPeriodLabel(period)} [${tags.join(", ")}]` : strategyPeriodLabel(period);
+  };
+  async function listGoalStrategyPeriodsForLookup(query = {}) {
+    const api = window.strategyPlanningApi || {};
+    const scopeCompanyId = String(query.companyId || "").trim();
+
+    if (typeof api.listStrategyPeriods === "function") {
+      const response = await api.listStrategyPeriods(undefined, undefined, undefined);
+      const rows = Array.isArray(response) ? response : (response?.items || []);
+      return (rows || []).filter((period) => strategyPeriodMatchesGoalScope(period, scopeCompanyId));
+    }
+
+    if (typeof api.listActiveByScope === "function") {
+      const response = await api.listActiveByScope(scopeCompanyId || undefined, null, null, null);
+      return Array.isArray(response) ? response : (response?.items || []);
+    }
+
+    return [];
+  };
   function getStrategyPeriodScopeQuery() {
     const scopeMode = String(getEl("goal-scope-mode")?.value || "Enterprise").trim();
-    const primaryCompanyId = resolveCompanyIdFromElement(getEl("goal-primary-company")) || "";
+    const ownerCompanyId = resolveCompanyIdFromElement(getOwnerCompanyEl()) || "";
+    const primaryCompanyId = resolveCompanyIdFromElement(getEl("goal-primary-company")) || ownerCompanyId || "";
     const applicableCompanyIds = resolveCompanyIds(getMultiValues(getEl("goal-applicable-companies")));
     const companyId = scopeMode === "Enterprise" ? "" : (primaryCompanyId || applicableCompanyIds[0] || "");
     return { companyId: companyId || undefined };
@@ -984,7 +1470,7 @@
     if (helper) {
       helper.textContent = bounds
         ? "Start Date and End Date are derived from the selected Strategy Period envelope."
-        : "Select an Active Strategy Period to derive Goal Start and End Date.";
+        : "Select an Active Strategy Period to derive Goal Start and End Date. Draft and Archived periods are reference-only.";
     }
     if (summary) {
       summary.textContent = bounds
@@ -1021,11 +1507,11 @@
     if (periodRegion) periodScopeParts.push(`Region: ${periodRegion}`);
     const derivedScope = periodScopeParts.join(" | ");
     if (derivedScope) {
-      const scopeEl = getEl("goal-entity-scope");
-      const relatedScopeEl = getEl("goal-related-entity-scope-summary");
-      if (scopeEl && !String(scopeEl.value || "").trim()) scopeEl.value = derivedScope;
-      if (relatedScopeEl && !String(relatedScopeEl.value || "").trim()) relatedScopeEl.value = derivedScope;
+      const previewEl = getEl("goal-planning-scope-preview");
+      if (previewEl && !String(previewEl.value || "").trim()) previewEl.value = derivedScope;
     }
+    syncRelatedEntityScopeSummary();
+    syncOwnerAccountableDisplay();
   }
   function syncSelectedGoalStrategyPeriod({ applyDefaults = false } = {}) {
     const selectedId = String(getEl("goal-strategy-period")?.value || "").trim();
@@ -1041,8 +1527,7 @@
       strategyPeriodsById.set(id, period);
       const option = document.createElement("option");
       option.value = id;
-      const activeTag = isActiveStatus(period.status) ? "" : " [Current, inactive]";
-      option.textContent = `${strategyPeriodLabel(period)}${activeTag}`;
+      option.textContent = strategyPeriodOptionLabel(period, { includeCurrent: !isGoalAssignableStrategyPeriodStatus(period.status) });
       selectEl.appendChild(option);
     } catch {
       // If period lookup fails, keep only active catalog options.
@@ -1050,26 +1535,37 @@
   }
   async function refreshGoalStrategyPeriodLookup({ applyDefaults = false, preserveId = "" } = {}) {
     const selectEl = getEl("goal-strategy-period");
-    if (!selectEl || !window.strategyPlanningApi?.listActiveByScope) return;
+    if (!selectEl) return;
     const selectedBefore = String(preserveId || selectEl.value || "").trim();
     const query = getStrategyPeriodScopeQuery();
+    let lookupRows = [];
     try {
-      const response = await window.strategyPlanningApi.listActiveByScope(query.companyId, null, null, null);
-      const rows = Array.isArray(response) ? response : (response?.items || []);
-      activeStrategyPeriods = (rows || []).filter((x) => String(x?.status || "Active").toLowerCase() === "active");
+      lookupRows = await listGoalStrategyPeriodsForLookup(query);
     } catch {
-      activeStrategyPeriods = [];
+      lookupRows = [];
     }
+    lookupRows = (lookupRows || []).filter(Boolean);
+    lookupRows.sort((left, right) => {
+      const leftActive = isGoalAssignableStrategyPeriodStatus(left?.status) ? 1 : 0;
+      const rightActive = isGoalAssignableStrategyPeriodStatus(right?.status) ? 1 : 0;
+      return rightActive - leftActive;
+    });
+    activeStrategyPeriods = lookupRows.filter((period) => isGoalAssignableStrategyPeriodStatus(period?.status));
     strategyPeriodsById = new Map();
-    selectEl.innerHTML = '<option value="">Select active strategy period...</option>';
-    activeStrategyPeriods.forEach((period) => {
-      strategyPeriodsById.set(String(period.id || ""), period);
+    selectEl.innerHTML = '<option value="">Select strategy period (Active only)...</option>';
+    lookupRows.forEach((period) => {
+      const periodId = String(period.id || "").trim();
+      if (!periodId) return;
+      strategyPeriodsById.set(periodId, period);
       const option = document.createElement("option");
-      option.value = String(period.id || "");
-      option.textContent = strategyPeriodLabel(period);
+      option.value = periodId;
+      option.textContent = strategyPeriodOptionLabel(period);
+      if (!isGoalAssignableStrategyPeriodStatus(period.status) && periodId !== selectedBefore) {
+        option.disabled = true;
+      }
       selectEl.appendChild(option);
     });
-    if (selectedBefore && activeStrategyPeriods.some((x) => String(x.id || "") === selectedBefore)) {
+    if (selectedBefore && strategyPeriodsById.has(selectedBefore)) {
       selectEl.value = selectedBefore;
     } else if (selectedBefore) {
       await ensureStrategyPeriodInLookup(selectEl, selectedBefore);
@@ -1102,13 +1598,53 @@
 
   function markDirty() {
     isDirty = true;
+    activeValidationMode = normalizeValidationMode("auto", collectCreateRequest());
     applyValidation();
+  }
+
+  function deriveRelatedEntityScopeSummary() {
+    const businessUnit = String(getEl("goal-business-unit")?.value || "").trim();
+    const region = String(getEl("goal-region")?.value || "").trim();
+    const scopeParts = [];
+    if (businessUnit) scopeParts.push(`BU/Function: ${businessUnit}`);
+    if (region) scopeParts.push(`Region: ${region}`);
+    const baseScope = scopeParts.join(" | ");
+    const hiddenScopeEl = getEl("goal-entity-scope");
+    if (hiddenScopeEl) hiddenScopeEl.value = baseScope;
+    const scopeModeUi = String(getEl("goal-scope-mode")?.value || "Enterprise").trim();
+    const appliesAll = Boolean(getEl("goal-applies-to-all-companies")?.checked);
+    const applicableIds = resolveCompanyIds(getMultiValues(getEl("goal-applicable-companies")));
+    const companyParts = [];
+    if (scopeModeUi === "Enterprise" || appliesAll) {
+      companyParts.push("All Companies");
+    } else if (applicableIds.length > 0) {
+      if (applicableIds.length <= 2) {
+        companyParts.push(applicableIds.map((id) => ownerCompanyLabelByValue(id) || id).join(", "));
+      } else {
+        companyParts.push(`${applicableIds.length} companies selected`);
+      }
+    } else {
+      const ownerCompanyId = String(getOwnerCompanyEl()?.value || "").trim();
+      if (ownerCompanyId) companyParts.push(ownerCompanyLabelByValue(ownerCompanyId) || ownerCompanyId);
+    }
+    const left = baseScope || "Scope not specified";
+    const right = companyParts.join(" | ").trim();
+    return right ? `${left} | ${right}` : left;
+  }
+
+  function syncRelatedEntityScopeSummary() {
+    const el = getEl("goal-related-entity-scope-summary");
+    const previewEl = getEl("goal-planning-scope-preview");
+    const summary = deriveRelatedEntityScopeSummary();
+    if (el) el.value = summary;
+    if (previewEl) previewEl.value = summary || "Company applicability will define the strategic scope summary.";
   }
 
   function syncGoalCompanyScopeUi() {
     const mode = String(getEl("goal-scope-mode")?.value || "Enterprise");
     const appliesAll = getEl("goal-applies-to-all-companies");
     const primary = getEl("goal-primary-company");
+    const ownerCompany = getOwnerCompanyEl();
     const applicable = getEl("goal-applicable-companies");
     const modeHint = getEl("goal-company-mode-hint");
     const primaryHint = getEl("goal-primary-company-hint");
@@ -1118,15 +1654,23 @@
     const applicableHost = applicable.closest(".form-control-validation") || applicable.parentElement;
     const isEnterprise = mode === "Enterprise";
     const isSelectedCompanies = mode === "MultiCompany" || mode === "AppliesToSelectedCompanies";
-    if (appliesAll) appliesAll.checked = isEnterprise;
+    if (appliesAll) {
+      appliesAll.checked = isEnterprise;
+      appliesAll.disabled = true;
+    }
+    if (primary && ownerCompany && ownerCompany !== primary) {
+      const ownerCompanyId = String(ownerCompany.value || "").trim();
+      if (ownerCompanyId) primary.value = ownerCompanyId;
+    }
     const disablePrimary = true;
-    const disableApplicable = isEnterprise || Boolean(appliesAll?.checked) || !isSelectedCompanies;
+    const hideApplicable = isEnterprise;
+    const disableApplicable = isEnterprise || hideApplicable || !isSelectedCompanies;
     if (primary) primary.disabled = disablePrimary;
     if (primaryHost) primaryHost.classList.toggle("opacity-75", disablePrimary);
     applicable.disabled = disableApplicable;
     if (applicableHost) applicableHost.classList.toggle("opacity-75", disableApplicable);
-    if (primary) primary.value = "";
-    if (isEnterprise) {
+    if (applicableHost) applicableHost.classList.toggle("d-none", hideApplicable);
+    if (isEnterprise || hideApplicable) {
       Array.from(applicable.options || []).forEach((o) => { o.selected = false; });
     }
     const selectedApplicableCount = getMultiValues(applicable).length;
@@ -1139,35 +1683,210 @@
       primaryHint.textContent = "Primary Company is not a controlling master field at Goal level.";
     }
     if (applicableHint) {
-      applicableHint.textContent = isEnterprise
+      applicableHint.textContent = (isEnterprise || hideApplicable)
         ? "Applicable Companies is disabled for Enterprise applicability."
-          : `${selectedApplicableCount} compan${selectedApplicableCount === 1 ? "y" : "ies"} selected.`;
+          : selectedApplicableCount > 0
+            ? `${selectedApplicableCount} compan${selectedApplicableCount === 1 ? "y" : "ies"} selected.`
+            : "Select one or more companies for selected-company applicability.";
     }
     if (window.jQuery && primary) window.jQuery(primary).trigger("change.select2");
     syncApplicableCompaniesPickerFromSelect();
+    syncRelatedEntityScopeSummary();
+    syncOwnerAccountableDisplay();
   }
 
   function getEl(id) {
     return document.getElementById(id);
   }
 
+  function getOwnerRoleEl() {
+    return getEl("goal-owner-role") || getEl("goal-owner");
+  }
+
+  function getOwnerCompanyEl() {
+    return getEl("goal-owner-company") || getEl("goal-primary-company");
+  }
+
+  function getOwnerPersonEl() {
+    return getEl("goal-owner-person");
+  }
+
+  function ownerRoleFieldId() {
+    return getEl("goal-owner-role") ? "goal-owner-role" : "goal-owner";
+  }
+
+  function ownerCompanyFieldId() {
+    return getEl("goal-owner-company") ? "goal-owner-company" : "goal-primary-company";
+  }
+
+  function selectedOptionLabel(el) {
+    return String(el?.selectedOptions?.[0]?.textContent || "").trim();
+  }
+
+  function ensureSelectOption(selectEl, value, label) {
+    const v = String(value || "").trim();
+    if (!selectEl || !v) return;
+    const exists = Array.from(selectEl.options || []).some((o) => String(o.value || "").trim() === v);
+    if (exists) return;
+    const opt = document.createElement("option");
+    opt.value = v;
+    opt.textContent = String(label || v).trim() || v;
+    selectEl.appendChild(opt);
+  }
+
+  function ownerRoleLabelByValue(value) {
+    const roleValue = String(value || "").trim();
+    if (!roleValue) return "";
+    const mappedPosition = String(workbook.positionDisplayName?.(roleValue) || "").trim();
+    if (mappedPosition) return mappedPosition;
+    const el = getOwnerRoleEl();
+    const hit = Array.from(el?.options || []).find((o) => String(o.value || "").trim() === roleValue);
+    return String(hit?.textContent || roleValue).trim();
+  }
+
+  function ownerCompanyLabelByValue(value) {
+    const companyId = String(value || "").trim();
+    if (!companyId) return "";
+    return companyLabelById(companyId) || selectedOptionLabel(getOwnerCompanyEl()) || companyId;
+  }
+
+  function deriveOwnerDisplay() {
+    const companyValue = String(getOwnerCompanyEl()?.value || "").trim();
+    const roleValue = String(getOwnerRoleEl()?.value || "").trim();
+    const personValue = String(getOwnerPersonEl()?.value || "").trim();
+    const roleLabel = ownerRoleLabelByValue(roleValue);
+    const companyLabel = ownerCompanyLabelByValue(companyValue);
+    const personLabel = resolveUserName(personValue);
+    return [companyLabel || "-", roleLabel || "-", personLabel || "-"].join(" -> ");
+  }
+
+  function syncOwnerAccountableDisplay() {
+    const display = getEl("goal-owner-accountable-display");
+    if (!display) return;
+    display.value = deriveOwnerDisplay();
+  }
+
+  function ownerRoleOptions() {
+    const companyId = String(getOwnerCompanyEl()?.value || "").trim();
+    const scoped = typeof workbook.positionOptionsForCompany === "function"
+      ? (workbook.positionOptionsForCompany(companyId) || [])
+      : [];
+    const normalizedScoped = scoped
+      .map((row) => ({
+        value: String(row?.value || row?.positionId || row?.id || row?.label || "").trim(),
+        label: String(row?.label || row?.positionName || row?.name || row?.value || "").trim()
+      }))
+      .filter((row) => row.value && row.label);
+    if (normalizedScoped.length) return normalizedScoped;
+
+    return (workbook.positionOptions?.() || [])
+      .map((row) => ({
+        value: String(row?.value || row?.positionId || row?.id || row?.label || "").trim(),
+        label: String(row?.label || row?.positionName || row?.name || row?.value || "").trim()
+      }))
+      .filter((row) => row.value && row.label);
+  }
+
+  function resolveCurrentOwnerState() {
+    const companyId = String(getOwnerCompanyEl()?.value || "").trim();
+    const positionId = String(getOwnerRoleEl()?.value || "").trim();
+    const personId = String(getOwnerPersonEl()?.value || "").trim();
+    const incumbents = companyId && positionId
+      ? (workbook.usersForOwnershipContext?.(companyId, positionId, { activeOnly: true }) || [])
+      : [];
+    const validUsers = companyId && positionId
+      ? (workbook.usersForOwnershipContext?.(companyId, positionId, { activeOnly: false }) || [])
+      : [];
+    const currentMatches = personId
+      ? validUsers.some((user) => String(user?.id || user?.value || "").trim() === personId)
+      : false;
+    return {
+      companyId,
+      positionId,
+      personId,
+      incumbents,
+      incumbent: incumbents[0] || null,
+      validUsers,
+      currentMatches,
+      requiresNamedOwner: Boolean(positionId && incumbents.length)
+    };
+  }
+
+  function syncCurrentOwnerPersonSelection(options = {}) {
+    const { keepCurrent = true } = options;
+    const personEl = getOwnerPersonEl();
+    if (!personEl) return;
+    const state = resolveCurrentOwnerState();
+    const current = keepCurrent ? state.personId : "";
+    const users = state.validUsers.length
+      ? state.validUsers
+      : (state.companyId ? (workbook.usersForOwnershipContext?.(state.companyId, state.positionId, { activeOnly: false }) || []) : []);
+    workbook.fillSelect?.(
+      personEl,
+      users.map((user) => ({
+        value: String(user?.id || user?.value || "").trim(),
+        label: String(user?.fullName || user?.label || user?.name || user?.value || "").trim()
+      })).filter((item) => item.value && item.label),
+      { placeholder: "Select current owner person...", keepCurrent: false }
+    );
+    const personHint = getEl("goal-owner-person-hint");
+    if (!state.companyId || !state.positionId) {
+      if (personHint) personHint.textContent = "Select Owner Company / Org and Owner Position to resolve the current incumbent.";
+      personEl.value = "";
+      syncOwnerAccountableDisplay();
+      return;
+    }
+    if (state.incumbent) {
+      const incumbentId = String(state.incumbent?.id || state.incumbent?.value || "").trim();
+      const incumbentLabel = String(state.incumbent?.fullName || state.incumbent?.label || incumbentId).trim();
+      ensureSelectOption(personEl, incumbentId, incumbentLabel);
+      if (!current || !state.currentMatches) personEl.value = incumbentId;
+      else if (current) personEl.value = current;
+      if (personHint) personHint.textContent = `Active incumbent resolved for ${ownerRoleLabelByValue(state.positionId)}.`;
+    } else {
+      if (current) {
+        ensureSelectOption(personEl, current, resolveUserName(current) || current);
+        personEl.value = current;
+      } else {
+        personEl.value = "";
+      }
+      if (personHint) personHint.textContent = "No active incumbent exists for the selected company or org and position.";
+    }
+    syncOwnerAccountableDisplay();
+  }
+
+  function fillOwnerRoleSelect() {
+    const roleEl = getEl("goal-owner-role");
+    if (!roleEl) return;
+    const current = String(roleEl.value || "").trim();
+    const roles = ownerRoleOptions();
+    workbook.fillSelect?.(roleEl, roles, { placeholder: "Select position..." });
+    if (current && Array.from(roleEl.options || []).some((o) => String(o.value || "") === current)) {
+      roleEl.value = current;
+    }
+  }
+
+  function fillOwnerPersonSelect({ keepCurrent = true } = {}) {
+    syncCurrentOwnerPersonSelection({ keepCurrent });
+  }
+
   function expandErrorSections(fieldMap) {
     Array.from(fieldMap.keys()).forEach((fieldId) => {
       const sectionId = sectionByField[fieldId];
       if (!sectionId) return;
-      const section = document.getElementById(sectionId);
-      if (section) section.open = true;
+      revealSection(sectionId);
     });
   }
 
   function initGoalSelect2() {
-    if (!window.jQuery || !window.jQuery.fn?.select2 || !modalEl) return;
+    if (!window.jQuery || !window.jQuery.fn?.select2) return;
     const $ = window.jQuery;
+    const $dropdownParent = isWorkspaceMode ? $("#goal-create-workspace") : $("#goalEditorModal");
     const $legacyApplicable = $("#goal-applicable-companies");
     if ($legacyApplicable.length && $legacyApplicable.hasClass("select2-hidden-accessible")) {
       try { $legacyApplicable.select2("destroy"); } catch (_) { }
     }
-    ["#goal-owner", "#goal-primary-company", "#goal-strategy-period"].forEach((selector) => {
+    ["#goal-owner-role", "#goal-owner-company", "#goal-owner-person", "#goal-owner", "#goal-primary-company", "#goal-strategy-period"].forEach((selector) => {
       const $el = $(selector);
       if (!$el.length) return;
       if ($el.hasClass("select2-hidden-accessible")) {
@@ -1175,7 +1894,7 @@
       }
       $el.select2({
         width: "100%",
-        dropdownParent: $("#goalEditorModal"),
+        dropdownParent: $dropdownParent.length ? $dropdownParent : undefined,
         placeholder: $el.data("placeholder") || ($el.attr("multiple") ? "Search and select..." : "Select..."),
         allowClear: !$el.attr("multiple"),
         closeOnSelect: !$el.attr("multiple")
@@ -1185,6 +1904,59 @@
         this.dispatchEvent(new Event("change", { bubbles: true }));
       });
     });
+  }
+
+  function updateWizardStepStates() {
+    if (!isWorkspaceMode || !wizardStepButtons.length) return;
+    wizardStepButtons.forEach((btn) => {
+      const step = Number(btn.dataset.step || 0);
+      btn.classList.toggle("is-complete", step < currentWizardStep);
+    });
+  }
+
+  function setWizardStep(step) {
+    if (!isWorkspaceMode || !wizardStepButtons.length) return;
+    const safeStep = Math.min(totalWizardSteps, Math.max(1, Number(step) || 1));
+    currentWizardStep = safeStep;
+    wizardStepButtons.forEach((btn) => {
+      const active = Number(btn.dataset.step || 0) === safeStep;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    wizardStepPanes.forEach((pane) => {
+      pane.classList.toggle("d-none", Number(pane.dataset.step || 0) !== safeStep);
+    });
+    if (wizardBackBtn) wizardBackBtn.disabled = safeStep === 1;
+    if (wizardNextBtn) wizardNextBtn.classList.toggle("d-none", safeStep === totalWizardSteps);
+    if (saveBtn) saveBtn.classList.toggle("d-none", !isEditMode && safeStep !== totalWizardSteps);
+    updateWizardStepStates();
+  }
+
+  function revealSection(sectionId) {
+    const step = wizardStepBySection[sectionId];
+    if (step) setWizardStep(step);
+    const section = document.getElementById(sectionId);
+    if (section && "open" in section) section.open = true;
+  }
+
+  function canAdvanceWizard(step) {
+    if (!isWorkspaceMode) return true;
+    const payload = collectCreateRequest();
+    const mode = normalizeValidationMode(activeValidationMode, payload);
+    const map = fieldErrorMap(payload, { mode });
+    const stepMap = new Map();
+    map.forEach((message, fieldId) => {
+      const sectionId = sectionByField[fieldId];
+      if (wizardStepBySection[sectionId] === step) stepMap.set(fieldId, message);
+    });
+    if (!stepMap.size) return true;
+    hasSubmitAttempt = true;
+    applyFieldErrors(payload, stepMap, { mode });
+    showErrors([...new Set(Array.from(stepMap.values()).filter(Boolean))], stepMap, { mode });
+    const firstFieldId = stepMap.keys().next().value;
+    const target = firstFieldId ? getEl(firstFieldId) : null;
+    target?.focus?.();
+    return false;
   }
 
   function buildDefaultYearlyTargets(metric, years) {
@@ -1231,6 +2003,109 @@
     return buildDefaultYearlyTargets(metric, years);
   }
 
+  function metricThresholdsRequired(modelCode) {
+    const normalized = String(modelCode || "").trim().toLowerCase();
+    if (!normalized) return false;
+    return !["none", "no threshold", "n/a", "na", "not applicable", "disabled", "off"].includes(normalized);
+  }
+
+  function syncMetricThresholdFields(row, options = {}) {
+    const { clearWhenDisabled = true } = options;
+    if (!row) return;
+    const required = metricThresholdsRequired(row.querySelector(".metric-threshold-model")?.value);
+    row.dataset.thresholdRequired = required ? "true" : "false";
+    row.querySelectorAll(".metric-threshold-col").forEach((el) => {
+      el.classList.toggle("d-none", !required);
+    });
+    row.querySelectorAll(".metric-year-threshold-min, .metric-year-threshold-max").forEach((input) => {
+      input.disabled = !required;
+      input.required = required;
+      if (!required && clearWhenDisabled) input.value = "";
+    });
+  }
+
+  function normalizeMetricNumericInput(input) {
+    if (!input) return;
+    const parsed = parseDecimal(input.value);
+    const text = String(input.value || "").trim();
+    if (!text) return;
+    if (parsed === null) return;
+    input.value = formatDecimalForInput(parsed);
+  }
+
+  function metricGridColumnsInRow(row) {
+    const firstRow = row?.querySelector(".metric-year-rows tr");
+    if (!firstRow) return [];
+    return Array.from(firstRow.querySelectorAll(".metric-year-grid-input"))
+      .filter((input) => !input.disabled && !input.closest(".d-none"))
+      .map((input) => String(input.dataset.gridCol || "").trim())
+      .filter(Boolean);
+  }
+
+  function focusMetricGridCell(row, rowIndex, colKey) {
+    const rows = Array.from(row?.querySelectorAll(".metric-year-rows tr") || []);
+    if (!rows.length) return false;
+    const clampedIndex = Math.max(0, Math.min(rows.length - 1, Number(rowIndex) || 0));
+    const targetRow = rows[clampedIndex];
+    if (!targetRow) return false;
+    const byCol = targetRow.querySelector(`.metric-year-grid-input[data-grid-col="${colKey}"]:not(:disabled)`);
+    const fallback = targetRow.querySelector(".metric-year-grid-input:not(:disabled)");
+    const input = byCol || fallback;
+    if (!input) return false;
+    input.focus();
+    input.select?.();
+    return true;
+  }
+
+  function bindMetricYearGridKeyboard(row) {
+    const tbody = row?.querySelector(".metric-year-rows");
+    if (!tbody || tbody.dataset.keyboardBound === "true") return;
+    tbody.dataset.keyboardBound = "true";
+    tbody.addEventListener("keydown", (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (!target.classList.contains("metric-year-grid-input")) return;
+      const tr = target.closest("tr");
+      if (!tr) return;
+      const rowIndex = Number(tr.dataset.gridRow || 0);
+      const colKey = String(target.dataset.gridCol || "").trim();
+      if (!colKey) return;
+
+      if ((event.ctrlKey || event.metaKey) && event.key === "Home") {
+        event.preventDefault();
+        focusMetricGridCell(row, 0, colKey);
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key === "End") {
+        event.preventDefault();
+        const rows = row.querySelectorAll(".metric-year-rows tr");
+        focusMetricGridCell(row, rows.length - 1, colKey);
+        return;
+      }
+      if ((event.key === "ArrowDown" && (event.ctrlKey || event.metaKey)) || (event.key === "Enter" && !event.shiftKey)) {
+        event.preventDefault();
+        focusMetricGridCell(row, rowIndex + 1, colKey);
+        return;
+      }
+      if ((event.key === "ArrowUp" && (event.ctrlKey || event.metaKey)) || (event.key === "Enter" && event.shiftKey)) {
+        event.preventDefault();
+        focusMetricGridCell(row, rowIndex - 1, colKey);
+        return;
+      }
+      if ((event.key === "ArrowRight" || event.key === "ArrowLeft") && (event.ctrlKey || event.metaKey)) {
+        const columns = metricGridColumnsInRow(row);
+        if (!columns.length) return;
+        const idx = columns.indexOf(colKey);
+        if (idx < 0) return;
+        const delta = event.key === "ArrowRight" ? 1 : -1;
+        const next = columns[idx + delta];
+        if (!next) return;
+        event.preventDefault();
+        focusMetricGridCell(row, rowIndex, next);
+      }
+    });
+  }
+
   function renderMetricYearRows(row, years, metricData) {
     const tbody = row.querySelector(".metric-year-rows");
     if (!tbody) return;
@@ -1238,32 +2113,39 @@
     syncMetricRuntimeFields(row);
     const targets = normalizeYearlyTargets(metricData || {}, years);
     tbody.innerHTML = "";
-    targets.forEach((entry) => {
+    targets.forEach((entry, idx) => {
       const tr = document.createElement("tr");
+      tr.dataset.gridRow = String(idx);
       tr.innerHTML =
         `<td><input class="form-control form-control-sm metric-year" value="${entry.year}" readonly /></td>` +
-        `<td><input type="number" class="form-control form-control-sm metric-year-target text-end" value="${entry.targetValue ?? ""}" /></td>` +
-        `<td class="metric-runtime-col ${showRuntime ? "" : "d-none"}"><input type="number" class="form-control form-control-sm metric-year-actual text-end" value="${entry.actualValue ?? ""}" /></td>` +
-        `<td class="metric-runtime-col ${showRuntime ? "" : "d-none"}"><input type="number" class="form-control form-control-sm metric-year-forecast text-end" value="${entry.forecastValue ?? ""}" /></td>` +
-        `<td><input type="number" class="form-control form-control-sm metric-year-threshold-min text-end" value="${entry.thresholdMin ?? ""}" /></td>` +
-        `<td><input type="number" class="form-control form-control-sm metric-year-threshold-max text-end" value="${entry.thresholdMax ?? ""}" /></td>` +
-        `<td><input class="form-control form-control-sm metric-year-commentary" maxlength="300" value="${String(entry.commentary || entry.thresholdCommentary || "").replace(/"/g, "&quot;")}" /></td>`;
+        `<td><input type="number" step="any" inputmode="decimal" class="form-control form-control-sm metric-year-target metric-year-grid-input metric-year-number text-end" data-grid-col="target" value="${formatDecimalForInput(entry.targetValue)}" /></td>` +
+        `<td class="metric-runtime-col ${showRuntime ? "" : "d-none"}"><input type="number" step="any" inputmode="decimal" class="form-control form-control-sm metric-year-actual metric-year-grid-input metric-year-number text-end" data-grid-col="actual" value="${formatDecimalForInput(entry.actualValue)}" /></td>` +
+        `<td class="metric-runtime-col ${showRuntime ? "" : "d-none"}"><input type="number" step="any" inputmode="decimal" class="form-control form-control-sm metric-year-forecast metric-year-grid-input metric-year-number text-end" data-grid-col="forecast" value="${formatDecimalForInput(entry.forecastValue)}" /></td>` +
+        `<td class="metric-threshold-col"><input type="number" step="any" inputmode="decimal" class="form-control form-control-sm metric-year-threshold-min metric-year-grid-input metric-year-number text-end" data-grid-col="thresholdMin" value="${formatDecimalForInput(entry.thresholdMin)}" /></td>` +
+        `<td class="metric-threshold-col"><input type="number" step="any" inputmode="decimal" class="form-control form-control-sm metric-year-threshold-max metric-year-grid-input metric-year-number text-end" data-grid-col="thresholdMax" value="${formatDecimalForInput(entry.thresholdMax)}" /></td>` +
+        `<td><input class="form-control form-control-sm metric-year-commentary metric-year-grid-input" data-grid-col="commentary" maxlength="300" value="${String(entry.commentary || entry.thresholdCommentary || "").replace(/"/g, "&quot;")}" /></td>`;
       tr.querySelectorAll("input").forEach((input) => {
         input.addEventListener("input", markDirty);
         input.addEventListener("change", markDirty);
+        if (input.classList.contains("metric-year-number")) {
+          input.addEventListener("blur", () => normalizeMetricNumericInput(input));
+        }
       });
       tbody.appendChild(tr);
     });
+    syncMetricThresholdFields(row, { clearWhenDisabled: false });
+    bindMetricYearGridKeyboard(row);
   }
 
   function collectYearlyTargetsFromRow(row) {
+    const thresholdRequired = row?.dataset?.thresholdRequired === "true";
     return Array.from(row.querySelectorAll(".metric-year-rows tr")).map((tr) => ({
       year: Number(tr.querySelector(".metric-year")?.value || 0),
       targetValue: parseDecimal(tr.querySelector(".metric-year-target")?.value),
       actualValue: parseDecimal(tr.querySelector(".metric-year-actual")?.value),
       forecastValue: parseDecimal(tr.querySelector(".metric-year-forecast")?.value),
-      thresholdMin: parseDecimal(tr.querySelector(".metric-year-threshold-min")?.value),
-      thresholdMax: parseDecimal(tr.querySelector(".metric-year-threshold-max")?.value),
+      thresholdMin: thresholdRequired ? parseDecimal(tr.querySelector(".metric-year-threshold-min")?.value) : null,
+      thresholdMax: thresholdRequired ? parseDecimal(tr.querySelector(".metric-year-threshold-max")?.value) : null,
       commentary: String(tr.querySelector(".metric-year-commentary")?.value || "").trim(),
       thresholdCommentary: String(tr.querySelector(".metric-year-commentary")?.value || "").trim()
     })).filter((x) => Number.isInteger(x.year) && x.year > 0);
@@ -1318,13 +2200,13 @@
   function syncGoalHorizonDrivenRows(options = {}) {
     const { skipConfirm = false, markAsDirty = true } = options;
     const newYears = getPlanningYears();
-    const prevBudget = collectYearlyBudgetsFromDom();
+    const prevBudget = collectYearlyBudgetsFromDom({ includeEmpty: true, ignoreToggle: true });
     const metricRows = Array.from(metricHost?.querySelectorAll(".metric-row") || []);
     const metricLoss = metricRows.some((row) => {
       const existing = collectYearlyTargetsFromRow(row);
       return existing.some((v) => metricYearValueHasData(v) && (!newYears.length || !newYears.includes(v.year)));
     });
-    const budgetLoss = prevBudget.some((b) => budgetRowHasData(b) && (!newYears.length || !newYears.includes(b.year)));
+    const budgetLoss = isBudgetEnvelopeEnabled() && prevBudget.some((b) => budgetRowHasData(b) && (!newYears.length || !newYears.includes(b.year)));
     if (!skipConfirm && (metricLoss || budgetLoss)) {
       notify("Planning horizon updated. KPI/budget values outside the new year range were removed.", "warning");
     }
@@ -1336,9 +2218,10 @@
 
   function syncGoalHorizonUiState() {
     const hasHorizon = getPlanningYears().length > 0;
+    const budgetEnabled = isBudgetEnvelopeEnabled();
     if (addMetricBtn) addMetricBtn.disabled = !hasHorizon;
     [budgetFillColumnBtn, budgetInterpolateBtn, budgetCopyDownBtn, budgetClearColumnBtn, budgetHelperColumn]
-      .forEach((el) => { if (el) el.disabled = !hasHorizon; });
+      .forEach((el) => { if (el) el.disabled = !hasHorizon || !budgetEnabled; });
   }
 
   function syncMetricInheritedLock(row) {
@@ -1435,7 +2318,8 @@
   function applyMetricFlatFill(row) {
     const value = promptDecimalValue("Flat fill Target Value for all years:");
     if (value === null || value === undefined) return;
-    row.querySelectorAll(".metric-year-target").forEach((input) => { input.value = value ?? ""; });
+    const formatted = formatDecimalForInput(value);
+    row.querySelectorAll(".metric-year-target").forEach((input) => { input.value = formatted; });
     updateMetricSummary(row);
     markDirty();
   }
@@ -1450,7 +2334,7 @@
     const steps = rows.length - 1;
     rows.forEach((tr, idx) => {
       const value = steps === 0 ? startValue : startValue + ((endValue - startValue) * idx / steps);
-      tr.querySelector(".metric-year-target").value = Number.isFinite(value) ? value.toFixed(2).replace(/\.00$/, "") : "";
+      tr.querySelector(".metric-year-target").value = Number.isFinite(value) ? formatDecimalForInput(value) : "";
     });
     updateMetricSummary(row);
     markDirty();
@@ -1458,11 +2342,14 @@
 
   function copyMetricPreviousRows(row) {
     const rows = Array.from(row.querySelectorAll(".metric-year-rows tr"));
+    const thresholdRequired = row?.dataset?.thresholdRequired === "true";
     rows.slice(1).forEach((tr, idx) => {
       const prev = rows[idx];
       tr.querySelector(".metric-year-target").value = prev.querySelector(".metric-year-target").value;
-      tr.querySelector(".metric-year-threshold-min").value = prev.querySelector(".metric-year-threshold-min").value;
-      tr.querySelector(".metric-year-threshold-max").value = prev.querySelector(".metric-year-threshold-max").value;
+      if (thresholdRequired) {
+        tr.querySelector(".metric-year-threshold-min").value = prev.querySelector(".metric-year-threshold-min").value;
+        tr.querySelector(".metric-year-threshold-max").value = prev.querySelector(".metric-year-threshold-max").value;
+      }
       tr.querySelector(".metric-year-commentary").value = prev.querySelector(".metric-year-commentary").value;
       const actual = tr.querySelector(".metric-year-actual");
       const forecast = tr.querySelector(".metric-year-forecast");
@@ -1477,6 +2364,7 @@
 
   function clearMetricYearRows(row) {
     row.querySelectorAll(".metric-year-target, .metric-year-actual, .metric-year-forecast, .metric-year-threshold-min, .metric-year-threshold-max, .metric-year-commentary").forEach((input) => {
+      if (input.disabled) return;
       input.value = "";
     });
     updateMetricSummary(row);
@@ -1581,10 +2469,11 @@
       '<button type="button" class="btn btn-sm btn-outline-secondary metric-clear-years">Clear yearly values</button>' +
       '</div>' +
       '</div>' +
-      '<div class="table-responsive metric-year-wrap"><table class="table table-sm table-bordered metric-year-table goal-kpi-year-table mb-0"><thead><tr><th>Year</th><th>Target Value *</th><th class="metric-runtime-col">Actual Value</th><th class="metric-runtime-col">Forecast Value</th><th>Threshold Min</th><th>Threshold Max</th><th>Commentary</th></tr></thead><tbody class="metric-year-rows"></tbody></table></div>' +
+      '<div class="table-responsive metric-year-wrap"><table class="table table-sm table-bordered metric-year-table goal-kpi-year-table mb-0"><thead><tr><th>Year</th><th>Target Value *</th><th class="metric-runtime-col">Actual Value</th><th class="metric-runtime-col">Forecast Value</th><th class="metric-threshold-col">Threshold Min</th><th class="metric-threshold-col">Threshold Max</th><th>Commentary</th></tr></thead><tbody class="metric-year-rows"></tbody></table></div>' +
       '</div></div></div>';
     row.querySelector(".metric-remove").addEventListener("click", () => {
       row.remove();
+      collapseOtherMetrics(null);
       markDirty();
     });
     row.querySelector(".metric-toggle").addEventListener("click", () => {
@@ -1638,21 +2527,27 @@
       updateMetricSummary(row);
       markDirty();
     });
+    row.querySelector(".metric-threshold-model")?.addEventListener("change", () => {
+      syncMetricThresholdFields(row);
+      updateMetricSummary(row);
+      markDirty();
+    });
     row.querySelector(".metric-name")?.addEventListener("change", () => {
       applyMetricCatalogDefaults(row);
       updateMetricSummary(row);
       markDirty();
     });
     if (metric) {
+      row.dataset.metricAssignmentId = String(metric.metricAssignmentId || metric.id || metric.metricId || "").trim();
       const mo = (metric.metricOrigin || "Local").toLowerCase() === "strategic" ? "Local" : (metric.metricOrigin || "Local");
       row.querySelector(".metric-name").value = metric.metricName || "";
-      row.querySelector(".metric-def-id").value = metric.metricDefId || "";
-      row.querySelector(".metric-type").value = metric.metricType || "";
-      row.querySelector(".metric-unit").value = metric.unitOfMeasure || "";
-      row.querySelector(".metric-aggregation").value = metric.aggregationMethod || "";
-      row.querySelector(".metric-polarity").value = metric.polarityCode || "";
-      row.querySelector(".metric-threshold-model").value = metric.thresholdModelCode || "";
-      row.querySelector(".metric-reporting-frequency").value = metric.reportingFrequencyCode || "";
+      row.querySelector(".metric-def-id").value = metric.metricDefId || metric.metricDefinitionId || "";
+      row.querySelector(".metric-type").value = metric.metricType || metric.metricTypeCode || "";
+      row.querySelector(".metric-unit").value = metric.unitOfMeasure || metric.unitOfMeasureCode || "";
+      row.querySelector(".metric-aggregation").value = metric.aggregationMethod || metric.aggregationMethodCode || "";
+      row.querySelector(".metric-polarity").value = metric.polarityCode || metric.directionPolarity || "";
+      row.querySelector(".metric-threshold-model").value = metric.thresholdModelCode || metric.thresholdModel || "";
+      row.querySelector(".metric-reporting-frequency").value = metric.reportingFrequencyCode || metric.reportingFrequency || "";
       row.querySelector(".metric-cascade").value = String(metric.cascadeMetric !== false);
       row.querySelector(".metric-origin").value = mo === "Inherited" ? "Inherited" : "Local";
       row.querySelector(".metric-role").value = metric.metricRole || "Strategic";
@@ -1665,6 +2560,7 @@
     activateMetricTab(row, "definition");
     renderMetricYearRows(row, getPlanningYears(), metric || {});
     syncMetricRuntimeFields(row);
+    syncMetricThresholdFields(row, { clearWhenDisabled: false });
     updateMetricSummary(row);
     return row;
   }
@@ -1685,28 +2581,29 @@
   }
 
   function openEditor(item) {
-    isEditMode = Boolean(item?.id);
-    if (!isEditMode) {
-      creationModeCode = "Blank";
-      sourceTemplateId = "";
-      sourceBlueprintPackId = "";
-      sourceTemplateVersion = null;
-      selectedSourceMeta = null;
-    } else {
-      creationModeCode = item?.sourceBlueprintPackId ? "BlueprintPack" : (item?.sourceTemplateId ? "Template" : "Blank");
-      sourceTemplateId = item?.sourceTemplateId || "";
-      sourceBlueprintPackId = item?.sourceBlueprintPackId || "";
-      sourceTemplateVersion = item?.sourceTemplateVersion ?? null;
-      selectedSourceMeta = (sourceTemplateId || sourceBlueprintPackId) ? {
-        id: sourceBlueprintPackId || sourceTemplateId,
-        name: sourceBlueprintPackId || sourceTemplateId,
-        version: sourceTemplateVersion,
-        sourceType: sourceBlueprintPackId ? "Blueprint Pack" : "Goal Template",
-        note: "Values prefilled; adjust before save."
-      } : null;
+    if (!isWorkspaceMode) {
+      const id = String(item?.id || "").trim();
+      if (id) {
+        navigateToGoalWorkspace("edit", id);
+      } else {
+        navigateToGoalWorkspace("create");
+      }
+      return;
     }
-    modalTitle.textContent = isEditMode ? "Edit Goal" : "Create Goal";
-    saveBtn.textContent = isEditMode ? "Save Changes" : "Create Goal";
+    isEditMode = Boolean(item?.id);
+    if (modalTitle) {
+      if (isWorkspaceMode) modalTitle.textContent = isEditMode ? "Edit Strategic Goal" : "Create Strategic Goal";
+      else modalTitle.textContent = isEditMode ? "Edit Goal" : "Create Goal";
+    }
+    if (modalSubtitle && isWorkspaceMode) {
+      modalSubtitle.textContent = isEditMode
+        ? "Update the strategic goal draft with accountable ownership, horizon, applicability, KPI targets, and governance traceability."
+        : "Create a draft strategic goal with governance ownership, planning horizon, company applicability, KPI targets, and traceable strategic context.";
+    }
+    if (saveBtn) {
+      if (isWorkspaceMode) saveBtn.textContent = isEditMode ? "Save Strategic Goal" : "Create Goal";
+      else saveBtn.textContent = isEditMode ? "Save Changes" : "Create Goal";
+    }
 
     if (getEl("goal-id")) {
       if (isEditMode) {
@@ -1720,10 +2617,36 @@
     }
     if (getEl("goal-name")) getEl("goal-name").value = item?.name || "";
     if (getEl("goal-category")) getEl("goal-category").value = item?.category || "";
-    if (getEl("goal-owner")) getEl("goal-owner").value = resolveUserId(item?.ownerId || item?.owner || item?.ownerDisplayName || "");
-    if (getEl("goal-status")) getEl("goal-status").value = item?.status || "Active";
+    const ownerRoleValue = String(item?.ownerRole || item?.ownerId || item?.owner || "").trim();
+    const ownerCompanyValue = resolveCompanyId(item?.ownerCompanyId || item?.primaryCompanyId || item?.companyScope?.primaryCompanyId || "") || "";
+    const ownerPersonValue = String(item?.ownerPersonId || item?.ownerDisplayName || "").trim();
+    if (getEl("goal-owner-role")) {
+      ensureSelectOption(getEl("goal-owner-role"), ownerRoleValue, ownerRoleValue);
+      getEl("goal-owner-role").value = ownerRoleValue;
+    }
+    if (getEl("goal-owner-company")) {
+      ensureSelectOption(getEl("goal-owner-company"), ownerCompanyValue, ownerCompanyLabelByValue(ownerCompanyValue) || ownerCompanyValue);
+      getEl("goal-owner-company").value = ownerCompanyValue;
+    }
+    if (getEl("goal-owner-person")) {
+      const ownerPersonId = resolveUserId(ownerPersonValue);
+      ensureSelectOption(getEl("goal-owner-person"), ownerPersonId, resolveUserName(ownerPersonValue) || ownerPersonValue || ownerPersonId);
+      getEl("goal-owner-person").value = ownerPersonId;
+    }
+    if (getEl("goal-owner")) getEl("goal-owner").value = ownerRoleValue || resolveUserId(ownerPersonValue);
+    if (getEl("goal-status")) {
+      const statusValue = String(item?.status || "Draft").trim();
+      ensureSelectOption(getEl("goal-status"), statusValue, statusValue);
+      getEl("goal-status").value = statusValue;
+    }
+    if (getEl("goal-status-readonly")) getEl("goal-status-readonly").value = String(item?.status || "Draft").trim() || "Draft";
     if (getEl("goal-priority")) getEl("goal-priority").value = item?.priority || "Medium";
     if (getEl("goal-statement")) getEl("goal-statement").value = item?.statement || "";
+    if (getEl("goal-strategic-theme")) {
+      const themeValue = String(item?.strategicThemeId || item?.strategicTheme || "").trim();
+      ensureSelectOption(getEl("goal-strategic-theme"), themeValue, themeValue);
+      getEl("goal-strategic-theme").value = themeValue;
+    }
     const strategyPeriodId = String(item?.strategyPeriodId || item?.planning?.strategyPeriodId || "").trim();
     initialStrategyPeriodId = strategyPeriodId;
     previousStrategyPeriodIdRaw = strategyPeriodId;
@@ -1737,13 +2660,18 @@
     const rawScopeModeValue = item?.scopeMode || item?.companyScope?.scopeModeCode || "Enterprise";
     const scopeModeValue = toUiScopeMode(rawScopeModeValue);
     if (getEl("goal-scope-mode")) getEl("goal-scope-mode").value = scopeModeValue;
-    if (getEl("goal-primary-company")) getEl("goal-primary-company").value = resolveCompanyId(item?.primaryCompanyId || item?.companyScope?.primaryCompanyId || "") || "";
-    if (getEl("goal-applies-to-all-companies")) getEl("goal-applies-to-all-companies").checked = Boolean(item?.appliesToAllCompaniesFlag || item?.companyScope?.appliesToAllCompaniesFlag || scopeModeValue === "Enterprise");
+    if (getEl("goal-primary-company")) {
+      getEl("goal-primary-company").value = ownerCompanyValue || resolveCompanyId(item?.primaryCompanyId || item?.companyScope?.primaryCompanyId || "") || "";
+    }
+    if (getEl("goal-applies-to-all-companies")) getEl("goal-applies-to-all-companies").checked = scopeModeValue === "Enterprise";
     if (getEl("goal-applicable-companies")) {
       const selected = new Set(resolveCompanyIds(item?.applicableCompanyIds || item?.companyScope?.applicableCompanyIds || []));
       Array.from(getEl("goal-applicable-companies").options || []).forEach((o) => { o.selected = selected.has(o.value); });
     }
+    if (getEl("goal-business-unit")) getEl("goal-business-unit").value = item?.businessUnit || "";
+    if (getEl("goal-region")) getEl("goal-region").value = item?.region || "";
     if (getEl("goal-related-entity-scope-summary")) getEl("goal-related-entity-scope-summary").value = item?.relatedEntityScopeSummary || item?.companyScope?.relatedEntityScopeSummary || item?.entityScope || "";
+    if (getEl("goal-planning-scope-preview")) getEl("goal-planning-scope-preview").value = getEl("goal-related-entity-scope-summary")?.value || "Company applicability will define the strategic scope summary.";
     if (getEl("goal-decision-reference")) getEl("goal-decision-reference").value = item?.decisionReference || "";
     if (getEl("goal-evidence-reference")) getEl("goal-evidence-reference").value = item?.evidenceReference || "";
     if (getEl("goal-version")) getEl("goal-version").value = item?.version || 0;
@@ -1754,43 +2682,42 @@
       (item?.metrics || []).forEach((m) => metricHost.appendChild(metricRow(m)));
       collapseOtherMetrics(null);
     }
-    renderBudgetYearRows(item?.yearlyBudgets || []);
-    const modeSel = getEl("goal-creation-mode-select");
-    if (modeSel) {
-      modeSel.value = creationModeCode || "Blank";
+    const budgetSource = item?.yearlyBudgets || item?.budgetEnvelopes || [];
+    renderBudgetYearRows(budgetSource);
+    const budgetEnabledEl = getEl("goal-budget-enabled");
+    if (budgetEnabledEl) {
+      const hasBudgetData = (budgetSource || []).some((row) => budgetRowHasData(row));
+      budgetEnabledEl.checked = Boolean(hasBudgetData || item?.budgetEnvelopeEnabled);
     }
+    syncBudgetEnvelopeUi();
     updateSourceSummary();
-    const saveChk = getEl("goal-save-as-template");
-    const saveFields = getEl("goal-template-save-fields");
-    if (saveChk) saveChk.checked = false;
-    if (saveFields) saveFields.classList.add("d-none");
-    ["goal-template-save-name", "goal-template-save-desc", "goal-template-save-tags"].forEach((id) => {
-      const el = getEl(id);
-      if (el) el.value = "";
-    });
-    const pub = getEl("goal-template-publish-ready");
-    if (pub) pub.checked = false;
-    errorEl.classList.add("d-none");
-    errorEl.textContent = "";
+    if (errorEl) {
+      errorEl.classList.add("d-none");
+      errorEl.textContent = "";
+    }
     isDirty = false;
     hasSubmitAttempt = false;
-    ["goal-sec-identity", "goal-sec-planning", "goal-sec-company", "goal-sec-metrics", "goal-sec-budget", "goal-sec-template-options"]
+    ["goal-sec-identity", "goal-sec-ownership", "goal-sec-planning", "goal-sec-company", "goal-sec-metrics", "goal-sec-budget", "goal-sec-governance"]
       .forEach((id) => { const el = document.getElementById(id); if (el) el.open = true; });
-    const gov = document.getElementById("goal-sec-governance");
-    if (gov) gov.open = false;
+    setWizardStep(1);
     initGoalSelect2();
+    fillOwnerPersonSelect({ keepCurrent: true });
+    syncOwnerAccountableDisplay();
     syncGoalCompanyScopeUi();
     syncGoalHorizonUiState();
     void refreshGoalStrategyPeriodLookup({ applyDefaults: !isEditMode, preserveId: strategyPeriodId });
+    activeValidationMode = normalizeValidationMode("auto", { statusCode: String(getEl("goal-status")?.value || "") });
     applyValidation();
-    modal?.show();
+    updateSectionCompletionStates();
+    if (modal) modal.show();
   }
 
   function getMetrics() {
     if (!metricHost) return [];
     return Array.from(metricHost.querySelectorAll(".metric-row"))
       .map((row, idx) => ({
-        id: `gm-${idx + 1}`,
+        id: String(row.dataset.metricAssignmentId || row.dataset.metricId || `gm-${idx + 1}`),
+        metricAssignmentId: String(row.dataset.metricAssignmentId || row.dataset.metricId || "").trim(),
         metricDefId: row.querySelector(".metric-def-id")?.value.trim() || "",
         metricName: row.querySelector(".metric-name").value.trim(),
         metricType: row.querySelector(".metric-type").value.trim(),
@@ -1821,12 +2748,19 @@
     const endYear = planningYearFromInput("goal-planning-end-year");
     const metrics = getMetrics();
     const yearlyBudgets = collectYearlyBudgetsFromDom();
+    const budgetEnabled = isBudgetEnvelopeEnabled();
+    const ownerRoleValue = String(getOwnerRoleEl()?.value || "").trim();
+    const ownerCompanyValue = resolveCompanyIdFromElement(getOwnerCompanyEl()) || "";
+    const ownerPersonValue = String(getOwnerPersonEl()?.value || "").trim();
     return {
       id: isEditMode ? String(getEl("goal-id")?.value || "").trim() : "",
       name: String(getEl("goal-name")?.value || "").trim(),
       category: String(getEl("goal-category")?.value || "").trim(),
-      ownerId: String(getEl("goal-owner")?.value || "").trim(),
-      owner: resolveUserName(getEl("goal-owner")?.value || getEl("goal-owner")?.selectedOptions?.[0]?.text || ""),
+      ownerId: ownerPersonValue || ownerRoleValue,
+      owner: ownerPersonValue ? resolveUserName(ownerPersonValue) : ownerRoleLabelByValue(ownerRoleValue),
+      ownerRole: ownerRoleValue,
+      ownerCompanyId: ownerCompanyValue,
+      ownerPersonId: ownerPersonValue || null,
       statement: String(getEl("goal-statement")?.value || "").trim(),
       status: String(getEl("goal-status")?.value || "Active"),
       priority: String(getEl("goal-priority")?.value || "Medium"),
@@ -1837,8 +2771,8 @@
       relatedEntityScopeSummary: String(getEl("goal-related-entity-scope-summary")?.value || "").trim(),
       scopeMode: toStoredScopeMode(String(getEl("goal-scope-mode")?.value || "Enterprise").trim()),
       appliesToSelectedCompaniesFlag: getMultiValues(getEl("goal-applicable-companies")).length > 0,
-      appliesToAllCompaniesFlag: Boolean(getEl("goal-applies-to-all-companies")?.checked),
-      primaryCompanyId: resolveCompanyIdFromElement(getEl("goal-primary-company")) || null,
+      appliesToAllCompaniesFlag: String(getEl("goal-scope-mode")?.value || "Enterprise").trim() === "Enterprise",
+      primaryCompanyId: ownerCompanyValue || resolveCompanyIdFromElement(getEl("goal-primary-company")) || null,
       applicableCompanyIds: resolveCompanyIds(getMultiValues(getEl("goal-applicable-companies"))),
       changeLogRef: String(getEl("goal-change-log-ref")?.value || "").trim(),
       decisionReference: String(getEl("goal-decision-reference")?.value || "").trim() || null,
@@ -1859,17 +2793,17 @@
         fundingPool: b.fundingPoolEnvelope,
         commentary: b.commentary || null
       })),
-      sourceTemplateType: creationModeCode || null,
-      sourceTemplateId: sourceTemplateId || null,
-      sourceTemplateVersion: sourceTemplateVersion,
-      sourceBlueprintPackId: sourceBlueprintPackId || null,
-      saveAsTemplate: Boolean(getEl("goal-save-as-template")?.checked),
-      templateSave: getEl("goal-save-as-template")?.checked ? {
-        templateName: String(getEl("goal-template-save-name")?.value || "").trim(),
-        templateDescription: String(getEl("goal-template-save-desc")?.value || "").trim() || null,
-        templateCategoryOrTags: String(getEl("goal-template-save-tags")?.value || "").trim() || null,
-        publishReady: Boolean(getEl("goal-template-publish-ready")?.checked)
-      } : null,
+      budgetEnvelopes: yearlyBudgets.map((b) => ({
+        year: b.year,
+        revenueTarget: b.revenueTarget,
+        ebitdaTarget: b.ebitdaTarget,
+        capexEnvelope: b.capexEnvelope,
+        opexEnvelope: b.opexEnvelope,
+        savingsTarget: b.savingsTarget,
+        fundingPool: b.fundingPoolEnvelope,
+        commentary: b.commentary || null
+      })),
+      budgetEnvelopeEnabled: budgetEnabled,
       version: currentVersion || 1,
       _startYearRaw: String(getEl("goal-planning-start-year")?.value || "").trim(),
       _endYearRaw: String(getEl("goal-planning-end-year")?.value || "").trim()
@@ -1878,63 +2812,92 @@
 
   function collectCreateRequest() {
     const metrics = getMetrics();
-    const saveTpl = Boolean(getEl("goal-save-as-template")?.checked);
+    const yearlyBudgets = collectYearlyBudgetsFromDom();
     const scopeModeUi = String(getEl("goal-scope-mode")?.value || "").trim();
     const scopeModeCode = toStoredScopeMode(scopeModeUi);
+    const ownerRoleValue = String(getOwnerRoleEl()?.value || "").trim();
+    const ownerCompanyValue = resolveCompanyIdFromElement(getOwnerCompanyEl()) || "";
+    const ownerPersonValue = String(getOwnerPersonEl()?.value || "").trim();
     const normalizedScope = normalizeCompanyScopeForMode(
       scopeModeCode,
-      resolveCompanyIdFromElement(getEl("goal-primary-company")) || null,
+      ownerCompanyValue || resolveCompanyIdFromElement(getEl("goal-primary-company")) || null,
       getMultiValues(getEl("goal-applicable-companies"))
     );
     const startIso = goalHorizonIsoFromInput("goal-planning-start-year");
     const endIso = goalHorizonIsoFromInput("goal-planning-end-year");
     return {
       goal: String(getEl("goal-name")?.value || "").trim(),
+      goalTitle: String(getEl("goal-name")?.value || "").trim(),
+      goalTypeId: String(getEl("goal-category")?.value || "").trim(),
       categoryCode: String(getEl("goal-category")?.value || "").trim(),
-      ownerId: String(getEl("goal-owner")?.value || "").trim(),
-      statusCode: String(getEl("goal-status")?.value || "").trim(),
+      strategicThemeId: String(getEl("goal-strategic-theme")?.value || "").trim(),
+      ownerId: ownerPersonValue || ownerRoleValue,
+      ownerRole: ownerRoleValue,
+      ownerPositionId: ownerRoleValue,
+      ownerCompanyId: ownerCompanyValue || null,
+      ownerOrgId: ownerCompanyValue || null,
+      ownerPersonId: ownerPersonValue || null,
+      currentOwnerPersonId: ownerPersonValue || null,
+      accountableOwnerDisplay: deriveOwnerDisplay(),
+      statusCode: String(getEl("goal-status")?.value || "Draft").trim() || "Draft",
       priorityCode: String(getEl("goal-priority")?.value || "").trim(),
       goalStatement: String(getEl("goal-statement")?.value || "").trim(),
       planning: {
         startDate: startIso || null,
         endDate: endIso || null,
-        startYear: planningYearFromInput("goal-planning-start-year"),
-        endYear: planningYearFromInput("goal-planning-end-year"),
+        // Do not submit legacy startYear/endYear alongside startDate/endDate.
+        // CreateGoalPlanningDto legacy setters can overwrite exact dates to
+        // Jan-01 / Dec-31 when both shapes are present.
+        startYear: null,
+        endYear: null,
         strategyPeriodId: String(getEl("goal-strategy-period")?.value || "").trim() || null,
         relatedEntityScope: String(getEl("goal-entity-scope")?.value || "").trim(),
         changeLogRef: String(getEl("goal-change-log-ref")?.value || "").trim()
       },
+      businessUnit: String(getEl("goal-business-unit")?.value || "").trim(),
+      region: String(getEl("goal-region")?.value || "").trim(),
       companyScope: {
         scopeModeCode,
         appliesToSelectedCompaniesFlag: normalizedScope.applicableCompanyIds.length > 0,
-        appliesToAllCompaniesFlag: scopeModeCode === "Enterprise" || Boolean(getEl("goal-applies-to-all-companies")?.checked),
-        primaryCompanyId: normalizedScope.primaryCompanyId,
+        appliesToAllCompaniesFlag: scopeModeCode === "Enterprise",
+        primaryCompanyId: ownerCompanyValue || normalizedScope.primaryCompanyId,
         applicableCompanyIds: normalizedScope.applicableCompanyIds,
-        relatedEntityScopeSummary: String(getEl("goal-related-entity-scope-summary")?.value || "").trim()
+        relatedEntityScopeSummary: String(getEl("goal-related-entity-scope-summary")?.value || deriveRelatedEntityScopeSummary()).trim()
       },
-      yearlyBudgets: collectYearlyBudgetsFromDom(),
-      creationModeCode: creationModeCode,
-      sourceTemplateId: sourceTemplateId || null,
-      sourceTemplateVersion: sourceTemplateVersion,
-      sourceBlueprintPackId: sourceBlueprintPackId || null,
-      saveAsTemplate: saveTpl,
-      templateSave: saveTpl ? {
-        templateName: String(getEl("goal-template-save-name")?.value || "").trim(),
-        templateDescription: String(getEl("goal-template-save-desc")?.value || "").trim() || null,
-        templateCategoryOrTags: String(getEl("goal-template-save-tags")?.value || "").trim() || null,
-        publishReady: Boolean(getEl("goal-template-publish-ready")?.checked)
-      } : null,
+      yearlyBudgets: yearlyBudgets,
+      budgetEnvelopes: yearlyBudgets.map((b) => ({
+        year: b.year,
+        revenueTarget: b.revenueTarget,
+        ebitdaTarget: b.ebitdaTarget,
+        capexEnvelope: b.capexEnvelope,
+        opexEnvelope: b.opexEnvelope,
+        savingsTarget: b.savingsTarget,
+        fundingPool: b.fundingPoolEnvelope ?? b.fundingPool ?? null,
+        commentary: b.commentary || null
+      })),
+      budgetEnvelopeEnabled: isBudgetEnvelopeEnabled(),
+      applicabilityMode: scopeModeCode,
+      appliesToAllCompanies: scopeModeCode === "Enterprise",
+      applicableCompanyIds: normalizedScope.applicableCompanyIds,
       metrics: metrics.map((m, i) => ({
+        metricAssignmentId: String(m.metricAssignmentId || m.id || "").trim() || null,
         metricDefId: m.metricDefId || null,
+        metricDefinitionId: m.metricDefId || null,
         metricName: m.metricName,
         metricTypeCode: m.metricType,
+        metricType: m.metricType,
         baselineValue: m.baselineValue ?? null,
         targetValue: m.targetValue ?? null,
         unitOfMeasureCode: m.unitOfMeasure,
+        unitOfMeasure: m.unitOfMeasure,
         aggregationMethodCode: m.aggregationMethod,
+        aggregationMethod: m.aggregationMethod,
         polarityCode: m.polarityCode || "",
+        directionPolarity: m.polarityCode || "",
         thresholdModelCode: m.thresholdModelCode || "",
+        thresholdModel: m.thresholdModelCode || "",
         reportingFrequencyCode: m.reportingFrequencyCode || "",
+        reportingFrequency: m.reportingFrequencyCode || "",
         cascadeMetric: m.cascadeMetric !== false,
         metricOrigin: m.metricOrigin || "Local",
         metricRole: m.metricRole || "Strategic",
@@ -1950,6 +2913,22 @@
           thresholdMax: y.thresholdMax ?? null,
           commentary: String(y.commentary || "").trim() || null,
           thresholdCommentary: String(y.commentary || y.thresholdCommentary || "").trim() || null
+        })),
+        yearlyTargets: (m.yearlyValues || []).map((y) => ({
+          goalMetricId: String(m.metricAssignmentId || m.id || "").trim() || null,
+          year: Number(y.year),
+          targetValue: y.targetValue ?? null,
+          thresholdMin: y.thresholdMin ?? null,
+          thresholdMax: y.thresholdMax ?? null,
+          commentary: String(y.commentary || "").trim() || null
+        })),
+        strategicGoalMetricYearlyTargets: (m.yearlyValues || []).map((y) => ({
+          goalMetricId: String(m.metricAssignmentId || m.id || "").trim() || null,
+          year: Number(y.year),
+          targetValue: y.targetValue ?? null,
+          thresholdMin: y.thresholdMin ?? null,
+          thresholdMax: y.thresholdMax ?? null,
+          commentary: String(y.commentary || "").trim() || null
         })),
         sortOrder: i + 1
       })),
@@ -1971,26 +2950,39 @@
     return {
       id: isEditMode ? String(getEl("goal-id")?.value || "").trim() : "",
       name: String(p.goal || "").trim(),
+      goalTitle: String(p.goalTitle || p.goal || "").trim(),
+      goalTypeId: String(p.goalTypeId || p.categoryCode || "").trim(),
       category: String(p.categoryCode || "").trim(),
+      strategicThemeId: String(p.strategicThemeId || "").trim(),
       ownerId: String(p.ownerId || "").trim(),
-      owner: resolveUserName(p.ownerId || ""),
-      ownerDisplayName: resolveUserName(p.ownerId || ""),
+      ownerRole: String(p.ownerRole || p.ownerId || "").trim(),
+      ownerPositionId: String(p.ownerPositionId || p.ownerRole || p.ownerId || "").trim(),
+      ownerOrgId: String(p.ownerOrgId || p.ownerCompanyId || p?.companyScope?.primaryCompanyId || "").trim(),
+      ownerCompanyId: String(p.ownerCompanyId || p?.companyScope?.primaryCompanyId || "").trim(),
+      ownerPersonId: String(p.ownerPersonId || "").trim() || null,
+      currentOwnerPersonId: String(p.currentOwnerPersonId || p.ownerPersonId || "").trim() || null,
+      owner: String(p.ownerPersonId || "").trim()
+        ? resolveUserName(p.ownerPersonId || "")
+        : ownerRoleLabelByValue(p.ownerRole || p.ownerId || ""),
+      ownerDisplayName: String(p.ownerPersonId || "").trim()
+        ? resolveUserName(p.ownerPersonId || "")
+        : deriveOwnerDisplay(),
       status: String(p.statusCode || "").trim(),
       priority: String(p.priorityCode || "").trim(),
       statement: String(p.goalStatement || "").trim(),
       strategyPeriodId: String(p?.planning?.strategyPeriodId || "").trim() || null,
       planningHorizonStart: startIso || (startYear ? toStartDateIso(startYear) : null),
       planningHorizonEnd: endIso || (endYear ? toEndDateIso(endYear) : null),
-      startYear,
-      endYear,
       entityScope: String(p?.planning?.relatedEntityScope || "").trim(),
       changeLogRef: String(p?.planning?.changeLogRef || "").trim(),
       scopeMode: String(p?.companyScope?.scopeModeCode || "").trim(),
       appliesToSelectedCompaniesFlag: Boolean(p?.companyScope?.appliesToSelectedCompaniesFlag),
       appliesToAllCompaniesFlag: Boolean(p?.companyScope?.appliesToAllCompaniesFlag),
-      primaryCompanyId: String(p?.companyScope?.primaryCompanyId || "").trim() || null,
+      primaryCompanyId: String(p.ownerCompanyId || p?.companyScope?.primaryCompanyId || "").trim() || null,
       applicableCompanyIds: resolveCompanyIds(p?.companyScope?.applicableCompanyIds || []),
       relatedEntityScopeSummary: String(p?.companyScope?.relatedEntityScopeSummary || "").trim(),
+      businessUnit: String(p.businessUnit || "").trim(),
+      region: String(p.region || "").trim(),
       yearlyBudgets: (p.yearlyBudgets || []).map((b) => ({
         year: Number(b.year),
         revenueTarget: b.revenueTarget ?? null,
@@ -2002,25 +2994,35 @@
         fundingPool: b.fundingPoolEnvelope ?? b.fundingPool ?? null,
         commentary: String(b.commentary || "").trim() || null
       })),
+      budgetEnvelopes: (p.yearlyBudgets || []).map((b) => ({
+        year: Number(b.year),
+        revenueTarget: b.revenueTarget ?? null,
+        ebitdaTarget: b.ebitdaTarget ?? null,
+        capexEnvelope: b.capexEnvelope ?? null,
+        opexEnvelope: b.opexEnvelope ?? null,
+        savingsTarget: b.savingsTarget ?? null,
+        fundingPool: b.fundingPoolEnvelope ?? b.fundingPool ?? null,
+        commentary: String(b.commentary || "").trim() || null
+      })),
       metrics: (p.metrics || []).map((m, i) => ({
-        id: String(m.metricDefId || m.metricAssignmentId || `gm-${i + 1}`),
-        metricAssignmentId: String(m.metricAssignmentId || "").trim(),
-        metricDefId: String(m.metricDefId || "").trim(),
+        id: String(m.metricAssignmentId || m.id || `gm-${i + 1}`),
+        metricAssignmentId: String(m.metricAssignmentId || m.id || "").trim(),
+        metricDefId: String(m.metricDefId || m.metricDefinitionId || "").trim(),
         metricName: String(m.metricName || "").trim(),
-        metricType: String(m.metricTypeCode || "").trim(),
+        metricType: String(m.metricTypeCode || m.metricType || "").trim(),
         baselineValue: m.baselineValue ?? null,
         targetValue: m.targetValue ?? null,
-        unitOfMeasure: String(m.unitOfMeasureCode || "").trim(),
-        aggregationMethod: String(m.aggregationMethodCode || "").trim(),
-        polarityCode: String(m.polarityCode || "").trim(),
-        thresholdModelCode: String(m.thresholdModelCode || "").trim(),
-        reportingFrequencyCode: String(m.reportingFrequencyCode || "").trim(),
+        unitOfMeasure: String(m.unitOfMeasureCode || m.unitOfMeasure || "").trim(),
+        aggregationMethod: String(m.aggregationMethodCode || m.aggregationMethod || "").trim(),
+        polarityCode: String(m.polarityCode || m.directionPolarity || "").trim(),
+        thresholdModelCode: String(m.thresholdModelCode || m.thresholdModel || "").trim(),
+        reportingFrequencyCode: String(m.reportingFrequencyCode || m.reportingFrequency || "").trim(),
         cascadeMetric: m.cascadeMetric !== false,
         metricOrigin: String(m.metricOrigin || "Local").trim() || "Local",
         metricRole: String(m.metricRole || "Strategic").trim() || "Strategic",
         restrictionMode: String(m.restrictionMode || "GoalGovernedStructure").trim() || "GoalGovernedStructure",
         rollupEligible: m.rollupEligible !== false,
-        yearlyValues: (m.yearlyValues || []).map((y) => ({
+        yearlyValues: ((m.yearlyValues && m.yearlyValues.length ? m.yearlyValues : m.yearlyTargets) || []).map((y) => ({
           year: Number(y.year),
           targetValue: y.targetValue ?? null,
           actualValue: y.actualValue ?? null,
@@ -2035,36 +3037,90 @@
       })),
       decisionReference: String(p?.governance?.decisionReference || "").trim() || null,
       evidenceReference: String(p?.governance?.evidenceLink || "").trim() || null,
-      sourceTemplateType: String(p.creationModeCode || "").trim() || null,
-      sourceTemplateId: String(p.sourceTemplateId || "").trim() || null,
-      sourceTemplateVersion: p.sourceTemplateVersion ?? null,
-      sourceBlueprintPackId: String(p.sourceBlueprintPackId || "").trim() || null,
-      saveAsTemplate: Boolean(p.saveAsTemplate),
-      templateSave: p.templateSave || null,
       version: currentVersion || 1
     };
   }
 
   async function fetchGoalForEdit(item) {
-    const fallback = item || {};
+    const fallback = normalizeGoalRow(item) || {};
     const id = String(fallback.id || "").trim();
     if (!id) return fallback;
     try {
       const detail = await window.strategyGoalsApi.get(id);
       const goal = detail?.goal || detail?.Goal || detail;
-      if (goal && typeof goal === "object") return goal;
+      if (goal && typeof goal === "object") {
+        return {
+          ...fallback,
+          ...normalizeGoalRow(goal),
+          decisionReference: String(goal.decisionReference || goal.governance?.decisionReference || goal.governance?.reviewDecisionReference || goal.audit?.decisionReference || goal.traceability?.decisionReference || fallback.decisionReference || "").trim(),
+          evidenceReference: String(goal.evidenceReference || goal.evidenceLink || goal.governance?.evidenceReference || goal.governance?.evidenceLink || goal.audit?.evidenceReference || goal.audit?.evidenceLink || goal.traceability?.evidenceReference || goal.traceability?.evidenceLink || fallback.evidenceReference || "").trim(),
+          budgetEnvelopes: Array.isArray(goal.budgetEnvelopes) ? goal.budgetEnvelopes : (Array.isArray(goal.yearlyBudgets) ? goal.yearlyBudgets : (fallback.budgetEnvelopes || [])),
+          yearlyBudgets: Array.isArray(goal.yearlyBudgets) ? goal.yearlyBudgets : (Array.isArray(goal.budgetEnvelopes) ? goal.budgetEnvelopes : (fallback.yearlyBudgets || [])),
+          metrics: Array.isArray(goal.metrics) ? goal.metrics : (fallback.metrics || [])
+        };
+      }
     } catch (_) { }
     return fallback;
   }
 
-  function validate(payload) {
+  function collectDraftRequiredMissing(payload) {
+    const missing = [];
+    const ownershipState = resolveCurrentOwnerState();
+    const ownerCompanyCandidate = String(payload?.ownerCompanyId || payload?.ownerOrgId || "").trim();
+    if (!String(payload?.goal || "").trim()) pushUnique(missing, "Goal Title");
+    if (!String(payload?.categoryCode || "").trim()) pushUnique(missing, "Goal Type");
+    if (!String(payload?.strategicThemeId || "").trim()) pushUnique(missing, "Strategic Theme / Pillar");
+    if (!ownerCompanyCandidate) pushUnique(missing, "Owner Company / Org");
+    if (!String(payload?.ownerRole || "").trim()) pushUnique(missing, "Owner Position");
+    if (ownershipState.requiresNamedOwner && !String(payload?.ownerPersonId || "").trim()) pushUnique(missing, "Current Owner Person");
+    if (!String(payload?.priorityCode || "").trim()) pushUnique(missing, "Priority");
+    if (!String(payload?.goalStatement || "").trim()) pushUnique(missing, "Goal Statement");
+    if (!String(payload?.planning?.strategyPeriodId || payload?.strategyPeriodId || "").trim()) pushUnique(missing, "Strategy Period");
+    if (!String(payload?.companyScope?.scopeModeCode || "").trim()) pushUnique(missing, "Applicability Mode");
+    if (!(payload?.metrics || []).some((metric) => isMetricActiveForValidation(metric))) pushUnique(missing, "Primary KPI / Metric");
+    return missing;
+  }
+
+  function collectPublishGovernanceMissing(payload) {
+    const missing = [];
+    const changeLogRef = String(getEl("goal-change-log-ref")?.value || payload?.planning?.changeLogRef || "").trim();
+    const decisionReference = String(getEl("goal-decision-reference")?.value || payload?.governance?.decisionReference || "").trim();
+    const versionValue = Number(getEl("goal-version")?.value || currentVersion || payload?.version || 0);
+    if (!changeLogRef) pushUnique(missing, "Change Log Ref");
+    if (!decisionReference) pushUnique(missing, "Decision Reference");
+    if (isEditMode && (!(Number.isFinite(versionValue)) || versionValue <= 0)) {
+      pushUnique(missing, "Version (system-managed)");
+    }
+    return missing;
+  }
+
+  function collectKpiRowsMissingYearlyTargets(payload) {
+    return (payload?.metrics || []).filter((metric) => {
+      if (!isMetricActiveForValidation(metric)) return false;
+      const yearly = (metric.yearlyValues || []).filter((x) => Number.isInteger(Number(x.year)));
+      if (!yearly.length) return true;
+      return yearly.some((x) => x.targetValue === null || x.targetValue === undefined || Number.isNaN(Number(x.targetValue)));
+    });
+  }
+
+  function validate(payload, options = {}) {
     const errors = [];
+    const mode = normalizeValidationMode(options.mode, payload);
+    const strictPublish = mode === "publish";
     if (!payload.goal) errors.push("Goal is required.");
-    if (!payload.categoryCode) errors.push("Category is required.");
-    if (!payload.ownerId) errors.push("Owner is required.");
-    if (!payload.statusCode) errors.push("Status is required.");
+    if (!payload.categoryCode) errors.push("Goal Type is required.");
+    if (!String(payload.strategicThemeId || "").trim()) errors.push("Strategic Theme / Pillar is required.");
+    if (!String(payload.ownerRole || "").trim()) errors.push("Owner Position is required.");
+    const ownerCompanyCandidate = String(payload.ownerCompanyId || payload.ownerOrgId || "").trim();
+    if (!ownerCompanyCandidate) errors.push("Owner Company / Org is required.");
     if (!payload.priorityCode) errors.push("Priority is required.");
     if (!payload.goalStatement) errors.push("Goal Statement is required.");
+    const ownershipState = resolveCurrentOwnerState();
+    if (ownershipState.requiresNamedOwner && !String(payload.ownerPersonId || "").trim()) {
+      errors.push("Current Owner Person is required when an active incumbent exists.");
+    } else if (String(payload.ownerPersonId || "").trim() && !ownershipState.currentMatches && ownershipState.validUsers.length) {
+      errors.push("Current Owner Person must match the selected company or org and position context.");
+    }
     const startIso = normalizeIsoDate(payload._startYearRaw);
     const endIso = normalizeIsoDate(payload._endYearRaw);
     const start = parseYear(startIso);
@@ -2077,15 +3133,15 @@
       errors.push("Strategy Period is required.");
     } else {
       const selectedPeriod = strategyPeriodsById.get(selectedStrategyPeriodId) || activeStrategyPeriods.find((x) => String(x.id || "").trim() === selectedStrategyPeriodId) || null;
-      if (!selectedPeriod && !(isEditMode && selectedStrategyPeriodId === initialStrategyPeriodId)) {
+      if ((!selectedPeriod || !isGoalAssignableStrategyPeriodStatus(selectedPeriod.status)) && !(isEditMode && selectedStrategyPeriodId === initialStrategyPeriodId)) {
         errors.push("Select an Active Strategy Period.");
       } else if (selectedPeriod) {
         const bounds = strategyPeriodDateBounds(selectedPeriod);
         if (bounds && startIso && (startIso < bounds.minIso || startIso > bounds.maxIso)) {
-          errors.push(`Start Date must be within Strategy Period range ${bounds.minIso} to ${bounds.maxIso}.`);
+          errors.push(`Start Date must be within Strategy Period range ${formatIsoToDmy(bounds.minIso)} to ${formatIsoToDmy(bounds.maxIso)}.`);
         }
         if (bounds && endIso && (endIso < bounds.minIso || endIso > bounds.maxIso)) {
-          errors.push(`End Date must be within Strategy Period range ${bounds.minIso} to ${bounds.maxIso}.`);
+          errors.push(`End Date must be within Strategy Period range ${formatIsoToDmy(bounds.minIso)} to ${formatIsoToDmy(bounds.maxIso)}.`);
         }
         if (bounds && startIso && endIso && (startIso < bounds.minIso || endIso > bounds.maxIso)) {
           errors.push("Goal horizon cannot exceed Strategy Period horizon.");
@@ -2105,77 +3161,79 @@
       }
     }
     const scopeMode = payload.companyScope?.scopeModeCode || "";
+    const appliesAllCompanies = scopeMode === "Enterprise";
     const applicable = payload.companyScope?.applicableCompanyIds || [];
     if (!scopeMode) errors.push("Applicability Mode is required.");
-    if (scopeMode === "MultiCompany" && !applicable.length) errors.push("At least one Applicable Company is required for selected-company applicability.");
+    if (scopeMode === "MultiCompany" && !appliesAllCompanies && !applicable.length) errors.push("At least one Applicable Company is required for selected-company applicability.");
     if (scopeMode === "Enterprise" && applicable.length) errors.push("Applicable Companies must be empty for Enterprise applicability.");
+    if (appliesAllCompanies && applicable.length) errors.push("Applicable Companies must be empty when Applies To All Companies is enabled.");
+    if (!String(payload?.companyScope?.relatedEntityScopeSummary || "").trim()) errors.push("Company applicability must produce a valid Related Entity Scope Summary.");
     if (!isValidAbsoluteUrl(payload.governance?.evidenceLink || "")) errors.push("Evidence Link must be a valid URL.");
-    const mode = String(payload.creationModeCode || "");
-    if (mode === "Template" && !String(payload.sourceTemplateId || "").trim()) {
-      errors.push("Choose a Goal template when Creation mode is Template.");
-    }
-    if ((mode === "BlueprintPack" || mode === "Pack") && !String(payload.sourceBlueprintPackId || "").trim()) {
-      errors.push("Choose a Blueprint pack when Creation mode is Pack.");
-    }
-    const metricValidationRows = buildMetricValidationRows(payload, start, end);
+    const metricValidationRows = buildMetricValidationRows(payload, start, end, { mode });
     metricValidationRows.forEach((row) => {
       row.messages.forEach((message) => errors.push(`${row.label}: ${message}`));
     });
+    const activeMetrics = (payload.metrics || []).filter((m) => isMetricActiveForValidation(m));
+    if (!activeMetrics.length) errors.push("Primary KPI / Metric is required.");
     const bud = payload.yearlyBudgets || [];
-    if (start && end && end >= start) {
-      const expected = end - start + 1;
-      if (bud.length !== expected) {
-        errors.push(`Goal yearly budget must include exactly ${expected} row(s), one per year from ${start} through ${end}.`);
-      } else {
-        const byYear = new Set(bud.map((x) => Number(x.year)));
-        for (let year = start; year <= end; year++) {
-          if (!byYear.has(year)) errors.push(`Goal yearly budget is missing year ${year}.`);
-        }
-        if (byYear.size !== bud.length) errors.push("Goal yearly budget has duplicate years.");
+    if (bud.length > 0) {
+      const byYear = new Set(bud.map((x) => Number(x.year)));
+      if (byYear.size !== bud.length) errors.push("Goal yearly budget has duplicate years.");
+      if (start && end && end >= start) {
+        const outOfRange = bud
+          .map((x) => Number(x.year))
+          .filter((y) => Number.isInteger(y) && (y < start || y > end));
+        if (outOfRange.length) errors.push(`Goal yearly budget contains out-of-range year(s): ${[...new Set(outOfRange)].join(", ")}.`);
       }
     }
-    if (payload.saveAsTemplate && !String(payload.templateSave?.templateName || "").trim()) {
-      errors.push("Template Name is required when Save as Template is checked.");
-    }
-    if ((payload.statusCode || "").toLowerCase() === "active") {
-      if ((payload.metrics || []).length < 1) errors.push("At least one metric row is required before Active.");
+    if (strictPublish) {
+      if (activeMetrics.length < 1) errors.push("At least one active KPI is required for publish.");
+      const publishGovernanceMissing = collectPublishGovernanceMissing(payload);
+      publishGovernanceMissing.forEach((name) => {
+        if (name.toLowerCase().includes("change log")) errors.push("ChangeLogRef is required for publish.");
+        if (name.toLowerCase().includes("decision")) errors.push("DecisionReference is required for publish.");
+        if (name.toLowerCase().includes("version")) errors.push("Version is required for publish.");
+      });
     }
     return errors;
   }
 
-  function buildMetricValidationRows(payload, startYear, endYear) {
+  function buildMetricValidationRows(payload, startYear, endYear, options = {}) {
+    const mode = normalizeValidationMode(options.mode, payload);
+    const strictPublish = mode === "publish";
     const originsOk = ["local", "inherited"];
     const rolesOk = ["strategic"];
     const restrOk = ["goalgovernedstructure", "localeditable", "parentgovernedstructure"];
     return (payload.metrics || []).map((m, i) => {
+      const metricActive = isMetricActiveForValidation(m);
       const label = String(m.metricName || "").trim() || `Metric row ${i + 1}`;
       const messages = [];
       const selectors = new Set();
-      if (!String(m.metricName || "").trim()) {
+      if (metricActive && !String(m.metricName || "").trim()) {
         messages.push("Goal Metric is required.");
         selectors.add(".metric-name");
       }
-      if (!String(m.metricTypeCode || "").trim()) {
+      if (metricActive && !String(m.metricTypeCode || m.metricType || "").trim()) {
         messages.push("Goal Metric Type is required.");
         selectors.add(".metric-type");
       }
-      if (!String(m.unitOfMeasureCode || "").trim()) {
+      if (metricActive && !String(m.unitOfMeasureCode || m.unitOfMeasure || "").trim()) {
         messages.push("Unit of Measure is required.");
         selectors.add(".metric-unit");
       }
-      if (!String(m.aggregationMethodCode || "").trim()) {
+      if (metricActive && !String(m.aggregationMethodCode || m.aggregationMethod || "").trim()) {
         messages.push("Aggregation Method is required.");
         selectors.add(".metric-aggregation");
       }
-      if (!String(m.polarityCode || "").trim()) {
+      if (metricActive && !String(m.polarityCode || m.directionPolarity || "").trim()) {
         messages.push("Direction / Polarity is required.");
         selectors.add(".metric-polarity");
       }
-      if (!String(m.thresholdModelCode || "").trim()) {
+      if (metricActive && !String(m.thresholdModelCode || m.thresholdModel || "").trim()) {
         messages.push("Threshold Model is required.");
         selectors.add(".metric-threshold-model");
       }
-      if (!String(m.reportingFrequencyCode || "").trim()) {
+      if (metricActive && !String(m.reportingFrequencyCode || m.reportingFrequency || "").trim()) {
         messages.push("Reporting Frequency is required.");
         selectors.add(".metric-reporting-frequency");
       }
@@ -2192,10 +3250,10 @@
         selectors.add(".metric-restriction");
       }
       const years = (m.yearlyValues || []).map((x) => Number(x.year)).filter((x) => Number.isInteger(x));
-      if (!years.length) {
+      if (metricActive && !years.length) {
         messages.push("Yearly Plan is empty.");
         selectors.add(".metric-year-table");
-      } else if (startYear && endYear) {
+      } else if (metricActive && startYear && endYear) {
         const missingYears = [];
         for (let year = startYear; year <= endYear; year++) {
           if (!years.includes(year)) missingYears.push(year);
@@ -2218,7 +3276,7 @@
         }
       }
       const yearlyRows = Array.isArray(m.yearlyValues) ? m.yearlyValues : [];
-      if (yearlyRows.length) {
+      if (metricActive && yearlyRows.length) {
         const yearsMissingTarget = yearlyRows
           .filter((x) => Number.isInteger(Number(x.year)) && (x.targetValue === null || x.targetValue === undefined || Number.isNaN(Number(x.targetValue))))
           .map((x) => Number(x.year));
@@ -2226,6 +3284,25 @@
           messages.push(`Target Value is required for year(s): ${yearsMissingTarget.join(", ")}.`);
           selectors.add(".metric-year-table");
           selectors.add(".metric-year-target");
+        }
+      }
+      const thresholdRequired = metricThresholdsRequired(m.thresholdModelCode || m.thresholdModel || "");
+      if (metricActive && thresholdRequired && yearlyRows.length) {
+        const yearsMissingThresholdMin = yearlyRows
+          .filter((x) => Number.isInteger(Number(x.year)) && (x.thresholdMin === null || x.thresholdMin === undefined || Number.isNaN(Number(x.thresholdMin))))
+          .map((x) => Number(x.year));
+        if (yearsMissingThresholdMin.length) {
+          messages.push(`Threshold Min is required for year(s): ${yearsMissingThresholdMin.join(", ")}.`);
+          selectors.add(".metric-year-table");
+          selectors.add(".metric-year-threshold-min");
+        }
+        const yearsMissingThresholdMax = yearlyRows
+          .filter((x) => Number.isInteger(Number(x.year)) && (x.thresholdMax === null || x.thresholdMax === undefined || Number.isNaN(Number(x.thresholdMax))))
+          .map((x) => Number(x.year));
+        if (yearsMissingThresholdMax.length) {
+          messages.push(`Threshold Max is required for year(s): ${yearsMissingThresholdMax.join(", ")}.`);
+          selectors.add(".metric-year-table");
+          selectors.add(".metric-year-threshold-max");
         }
       }
       return { index: i, label, messages, selectors: [...selectors] };
@@ -2246,11 +3323,11 @@
     });
   }
 
-  function applyMetricCardErrors(payload) {
+  function applyMetricCardErrors(payload, options = {}) {
     clearMetricCardErrors();
     const startYear = parseYear(payload?._startYearRaw);
     const endYear = parseYear(payload?._endYearRaw);
-    const rows = buildMetricValidationRows(payload || {}, startYear, endYear);
+    const rows = buildMetricValidationRows(payload || {}, startYear, endYear, options);
     const metricEls = Array.from(metricHost?.querySelectorAll(".metric-row") || []);
     let openedInvalidRow = false;
     rows.forEach((entry) => {
@@ -2259,8 +3336,7 @@
       if (!rowEl) return;
       rowEl.classList.add("metric-row-error");
       if (!openedInvalidRow) {
-        const metricsSection = document.getElementById("goal-sec-metrics");
-        if (metricsSection) metricsSection.open = true;
+        revealSection("goal-sec-metrics");
         collapseOtherMetrics(rowEl);
         setMetricExpanded(rowEl, true);
         const selectorsText = (entry.selectors || []).join(" ");
@@ -2287,11 +3363,11 @@
   function sectionTitle(sectionId) {
     const titles = {
       "goal-sec-identity": "Strategic Identity",
+      "goal-sec-ownership": "Ownership & Accountability",
       "goal-sec-planning": "Planning & Horizon",
-      "goal-sec-company": "Company Scope",
-      "goal-sec-metrics": "Strategic KPI",
-      "goal-sec-budget": "Goal Yearly Budget",
-      "goal-sec-template-options": "Template Options",
+      "goal-sec-company": "Company Applicability",
+      "goal-sec-metrics": "Strategic KPI & Yearly Targets",
+      "goal-sec-budget": "Strategic Budget Envelope",
       "goal-sec-governance": "Governance & Traceability"
     };
     return titles[sectionId] || "Form Section";
@@ -2333,10 +3409,13 @@
       if (text.includes("strategy period")) out.set("goal-strategy-period", "Strategy Period selection is invalid.");
       if (text.includes("start year") || text.includes("start date")) out.set("goal-planning-start-year", "Start Date is required.");
       if (text.includes("end year") || text.includes("end date")) out.set("goal-planning-end-year", "End Date is required.");
-      if (text.includes("owner")) out.set("goal-owner", "Owner is required.");
-      if (text.includes("category")) out.set("goal-category", "Category is required.");
+      if (text.includes("owner position")) out.set(ownerRoleFieldId(), "Owner Position is required.");
+      if (text.includes("owner company") || text.includes("owner org")) out.set(ownerCompanyFieldId(), "Owner Company / Org is required.");
+      if (text.includes("current owner person")) out.set("goal-owner-person", "Current Owner Person is required.");
+      if (text.includes("owner")) out.set(ownerRoleFieldId(), "Owner Position is required.");
+      if (text.includes("goal type")) out.set("goal-category", "Goal Type is required.");
+      if (text.includes("strategic theme")) out.set("goal-strategic-theme", "Strategic Theme / Pillar is required.");
       if (text.includes("goal statement")) out.set("goal-statement", "Goal Statement is required.");
-      if (text.includes("template")) out.set("goal-template-save-name", "Template selection/name is required.");
       if (text.includes("evidence")) out.set("goal-evidence-reference", "Evidence Link is invalid or missing.");
     });
     if (!out.size) {
@@ -2369,18 +3448,22 @@
     return text;
   }
 
-  function showErrors(errors, fieldMap) {
+  function showErrors(errors, fieldMap, options = {}) {
+    if (!errorEl) return;
+    const mode = normalizeValidationMode(options.mode || activeValidationMode, collectCreateRequest());
     if (!errors.length) {
       errorEl.classList.add("d-none");
       errorEl.textContent = "";
       return;
     }
     errorEl.classList.remove("d-none");
-    errorEl.innerHTML = `<strong>Please fix the following:</strong><ul class="mb-0">${errors.map((e) => `<li>${e}</li>`).join("")}</ul>${buildErrorShortcuts(fieldMap)}`;
+    errorEl.innerHTML =
+      `<strong>Please fix the following (${mode === "publish" ? "Publish / strict" : "Draft / light"}):</strong>` +
+      `<ul class="mb-0">${errors.map((e) => `<li>${e}</li>`).join("")}</ul>${buildErrorShortcuts(fieldMap)}`;
     errorEl.querySelectorAll(".goal-error-jump").forEach((btn) => {
       btn.addEventListener("click", () => {
+        revealSection(btn.dataset.sectionId || "");
         const section = document.getElementById(btn.dataset.sectionId || "");
-        if (section) section.open = true;
         const field = getEl(btn.dataset.fieldId || "");
         const target = field || section;
         target?.scrollIntoView?.({ behavior: "smooth", block: "center" });
@@ -2389,23 +3472,28 @@
     });
     const e0 = errors.join(" ").toLowerCase();
     if (e0.includes("budget")) {
-      const b = document.getElementById("goal-sec-budget");
-      if (b) b.open = true;
-    }
-    if (e0.includes("template name")) {
-      const t = document.getElementById("goal-sec-template-options");
-      if (t) t.open = true;
+      revealSection("goal-sec-budget");
     }
   }
 
-  function fieldErrorMap(payload) {
+  function fieldErrorMap(payload, options = {}) {
     const out = new Map();
+    const mode = normalizeValidationMode(options.mode, payload);
+    const strictPublish = mode === "publish";
     if (!payload.goal) out.set("goal-name", "Goal is required.");
-    if (!payload.categoryCode) out.set("goal-category", "Category is required.");
-    if (!payload.ownerId) out.set("goal-owner", "Owner is required.");
-    if (!payload.statusCode) out.set("goal-status", "Status is required.");
+    if (!payload.categoryCode) out.set("goal-category", "Goal Type is required.");
+    if (!String(payload.strategicThemeId || "").trim()) out.set("goal-strategic-theme", "Strategic Theme / Pillar is required.");
+    if (!String(payload.ownerRole || "").trim()) out.set(ownerRoleFieldId(), "Owner Position is required.");
+    const ownerCompanyCandidate = String(payload.ownerCompanyId || payload.ownerOrgId || "").trim();
+    if (!ownerCompanyCandidate) out.set(ownerCompanyFieldId(), "Owner Company / Org is required.");
     if (!payload.priorityCode) out.set("goal-priority", "Priority is required.");
     if (!String(payload.goalStatement || "").trim()) out.set("goal-statement", "Goal Statement is required.");
+    const ownershipState = resolveCurrentOwnerState();
+    if (ownershipState.requiresNamedOwner && !String(payload.ownerPersonId || "").trim()) {
+      out.set("goal-owner-person", "Current Owner Person is required when an active incumbent exists.");
+    } else if (String(payload.ownerPersonId || "").trim() && !ownershipState.currentMatches && ownershipState.validUsers.length) {
+      out.set("goal-owner-person", "Current Owner Person must match the selected company or org and position context.");
+    }
     const startIso = normalizeIsoDate(payload._startYearRaw);
     const endIso = normalizeIsoDate(payload._endYearRaw);
     const start = parseYear(startIso);
@@ -2418,7 +3506,7 @@
       out.set("goal-strategy-period", "Strategy Period is required.");
     } else {
       const selectedPeriod = strategyPeriodsById.get(selectedStrategyPeriodId) || activeStrategyPeriods.find((x) => String(x.id || "").trim() === selectedStrategyPeriodId) || null;
-      if (!selectedPeriod) {
+      if (!selectedPeriod || !isGoalAssignableStrategyPeriodStatus(selectedPeriod.status)) {
         if (!(isEditMode && selectedStrategyPeriodId === initialStrategyPeriodId)) {
           out.set("goal-strategy-period", "Select an Active Strategy Period.");
         }
@@ -2448,27 +3536,21 @@
       }
     }
     const scopeMode = payload.companyScope?.scopeModeCode || "";
+    const appliesAllCompanies = scopeMode === "Enterprise";
     const applicable = payload.companyScope?.applicableCompanyIds || [];
     if (!scopeMode) out.set("goal-scope-mode", "Applicability Mode is required.");
-    if (scopeMode === "MultiCompany" && !applicable.length) out.set("goal-applicable-companies", "Applicable Companies are required for selected-company applicability.");
+    if (scopeMode === "MultiCompany" && !appliesAllCompanies && !applicable.length) out.set("goal-applicable-companies", "Applicable Companies are required for selected-company applicability.");
     if (scopeMode === "Enterprise" && applicable.length) out.set("goal-applicable-companies", "Applicable Companies must be empty for Enterprise applicability.");
+    if (appliesAllCompanies && applicable.length) out.set("goal-applicable-companies", "Applicable Companies must be empty when Applies To All Companies is enabled.");
+    if (!String(payload?.companyScope?.relatedEntityScopeSummary || "").trim()) out.set("goal-related-entity-scope-summary", "Company applicability must produce a valid scope summary.");
     if (!isValidAbsoluteUrl(payload.governance?.evidenceLink || "")) out.set("goal-evidence-reference", "Must be a valid URL.");
-    if (payload.saveAsTemplate && !String(payload.templateSave?.templateName || "").trim()) {
-      out.set("goal-template-save-name", "Template name is required.");
-    }
-    const mode = String(payload.creationModeCode || "");
-    if (mode === "Template" && !String(payload.sourceTemplateId || "").trim()) {
-      out.set("goal-id", "Choose a Goal template when Creation mode is Template.");
-    }
-    if ((mode === "BlueprintPack" || mode === "Pack") && !String(payload.sourceBlueprintPackId || "").trim()) {
-      out.set("goal-id", "Choose a Blueprint pack when Creation mode is Pack.");
-    }
     const startYear = parseYear(payload._startYearRaw);
     const endYear = parseYear(payload._endYearRaw);
     const metricRows = payload.metrics || [];
-    const hasMetricShapeError = metricRows.some((m) =>
+    const activeMetricRows = metricRows.filter((m) => isMetricActiveForValidation(m));
+    const hasMetricShapeError = activeMetricRows.some((m) =>
       !m.metricName || !m.metricTypeCode || !m.unitOfMeasureCode || !m.aggregationMethodCode || !m.polarityCode || !m.thresholdModelCode || !m.reportingFrequencyCode);
-    const hasMetricYearsError = metricRows.some((m) => {
+    const hasMetricYearsError = activeMetricRows.some((m) => {
       const years = (m.yearlyValues || []).map((x) => Number(x.year)).filter((x) => Number.isInteger(x));
       if (!years.length) return true;
       if (!(startYear && endYear)) return false;
@@ -2477,28 +3559,31 @@
       }
       return false;
     });
-    if (((payload.statusCode || "").toLowerCase() === "active" && metricRows.length < 1) || hasMetricShapeError || hasMetricYearsError) {
-      const metricIssues = buildMetricValidationRows(payload, startYear, endYear).filter((x) => x.messages.length > 0);
+    if (activeMetricRows.length < 1 || hasMetricShapeError || hasMetricYearsError) {
+      const metricIssues = buildMetricValidationRows(payload, startYear, endYear, { mode }).filter((x) => x.messages.length > 0);
       const hint = metricIssues.length
         ? `Check "${metricIssues[0].label}" — ${metricIssues[0].messages[0]}`
-        : "Complete metric definition fields (name/type/unit/aggregation) and yearly plan rows.";
+        : "Complete active KPI definition fields and yearly plan rows.";
       out.set("goal-metrics-editor", hint);
     }
-    if (start && end && end >= start) {
-      const bud = payload.yearlyBudgets || [];
-      const expected = end - start + 1;
-      if (bud.length !== expected || bud.some((x) => !Number.isInteger(Number(x.year)))) {
-        out.set("goal-budget-year-table", `Yearly budget must include one row per year (${start}–${end}).`);
-      } else {
-        const byYear = new Set(bud.map((x) => Number(x.year)));
-        for (let year = start; year <= end; year++) {
-          if (!byYear.has(year)) {
-            out.set("goal-budget-year-table", `Yearly budget must include year ${year}.`);
-            break;
-          }
-        }
-        if (byYear.size !== bud.length) out.set("goal-budget-year-table", "Yearly budget rows must have unique years.");
+    const bud = payload.yearlyBudgets || [];
+    if (bud.length > 0) {
+      const byYear = new Set(bud.map((x) => Number(x.year)));
+      if (byYear.size !== bud.length) out.set("goal-budget-year-table", "Yearly budget rows must have unique years.");
+      if (start && end && end >= start) {
+        const outOfRange = bud
+          .map((x) => Number(x.year))
+          .filter((y) => Number.isInteger(y) && (y < start || y > end));
+        if (outOfRange.length) out.set("goal-budget-year-table", `Yearly budget contains out-of-range years (${start}–${end} allowed).`);
       }
+    }
+    if (strictPublish) {
+      const governanceMissing = collectPublishGovernanceMissing(payload);
+      governanceMissing.forEach((item) => {
+        if (item.toLowerCase().includes("change log")) out.set("goal-change-log-ref", "Change Log Ref is required for publish.");
+        if (item.toLowerCase().includes("decision")) out.set("goal-decision-reference", "Decision Reference is required for publish.");
+        if (item.toLowerCase().includes("version")) out.set("goal-version", "Version is required for publish.");
+      });
     }
     return out;
   }
@@ -2518,16 +3603,237 @@
     });
   }
 
-  function applyFieldErrors(payload, map = fieldErrorMap(payload)) {
+  function setSectionState(sectionId, state, label) {
+    const badge = document.getElementById(`${sectionId}-state`)
+      || document.querySelector(`#${sectionId} .es-goal-section-state`);
+    if (!badge) return;
+    badge.classList.remove("state-complete", "state-progress", "state-empty", "state-optional", "state-error");
+    badge.classList.add(`state-${state}`);
+    badge.textContent = label;
+  }
+
+  function metricRowHasDefinitionAndYears(metric, planningYears) {
+    if (!metric) return false;
+    const hasDefinition = Boolean(
+      String(metric.metricName || "").trim() &&
+      String(metric.metricType || metric.metricTypeCode || "").trim() &&
+      String(metric.unitOfMeasure || metric.unitOfMeasureCode || "").trim() &&
+      String(metric.aggregationMethod || metric.aggregationMethodCode || "").trim() &&
+      String(metric.polarityCode || "").trim() &&
+      String(metric.thresholdModelCode || "").trim() &&
+      String(metric.reportingFrequencyCode || "").trim()
+    );
+    if (!hasDefinition) return false;
+    const yearly = Array.isArray(metric.yearlyValues) ? metric.yearlyValues : [];
+    if (!yearly.length) return false;
+    if (!planningYears.length) return true;
+    return planningYears.every((year) => yearly.some((row) => Number(row?.year) === year));
+  }
+
+  function computeValidationSnapshot(payload) {
+    const draftErrors = validate(payload, { mode: "draft" });
+    const publishErrors = validate(payload, { mode: "publish" });
+    const draftRequiredMissing = collectDraftRequiredMissing(payload);
+    const publishGovernanceMissing = collectPublishGovernanceMissing(payload);
+    const metrics = payload?.metrics || [];
+    const activeMetrics = metrics.filter((metric) => isMetricActiveForValidation(metric));
+    const kpiRowsMissingYearlyTargets = collectKpiRowsMissingYearlyTargets(payload);
+    const budgetEnabled = isBudgetEnvelopeEnabled();
+
+    const publishBlockers = [];
+    draftRequiredMissing.forEach((x) => pushUnique(publishBlockers, x));
+    if (activeMetrics.length < 1) pushUnique(publishBlockers, "At least 1 active KPI");
+    if (kpiRowsMissingYearlyTargets.length > 0) pushUnique(publishBlockers, `KPI rows missing yearly targets (${kpiRowsMissingYearlyTargets.length})`);
+    publishGovernanceMissing.forEach((x) => pushUnique(publishBlockers, x));
+
+    const draftFieldMap = fieldErrorMap(payload, { mode: "draft" });
+    const publishFieldMap = fieldErrorMap(payload, { mode: "publish" });
+    const alignmentMismatches = [];
+    const requiredFieldByLabel = {
+      "Goal Title": "goal-name",
+      "Goal Type": "goal-category",
+      "Strategic Theme / Pillar": "goal-strategic-theme",
+      "Owner Company / Org": ownerCompanyFieldId(),
+      "Owner Position": ownerRoleFieldId(),
+      "Current Owner Person": "goal-owner-person",
+      "Priority": "goal-priority",
+      "Goal Statement": "goal-statement",
+      "Strategy Period": "goal-strategy-period",
+      "Applicability Mode": "goal-scope-mode",
+      "Primary KPI / Metric": "goal-metrics-editor"
+    };
+    draftRequiredMissing.forEach((label) => {
+      const fieldId = requiredFieldByLabel[label];
+      if (!fieldId || !draftFieldMap.has(fieldId)) alignmentMismatches.push(`Draft coverage missing for ${label}.`);
+    });
+    if (activeMetrics.length < 1 && !publishFieldMap.has("goal-metrics-editor")) {
+      alignmentMismatches.push("Publish coverage missing for active KPI requirement.");
+    }
+    if (kpiRowsMissingYearlyTargets.length > 0 && !publishFieldMap.has("goal-metrics-editor")) {
+      alignmentMismatches.push("Publish coverage missing for KPI yearly-target requirement.");
+    }
+    publishGovernanceMissing.forEach((label) => {
+      if (label.includes("Change Log") && !publishFieldMap.has("goal-change-log-ref")) alignmentMismatches.push("Publish coverage missing for ChangeLogRef.");
+      if (label.includes("Decision") && !publishFieldMap.has("goal-decision-reference")) alignmentMismatches.push("Publish coverage missing for DecisionReference.");
+      if (label.includes("Version") && !publishFieldMap.has("goal-version")) alignmentMismatches.push("Publish coverage missing for Version.");
+    });
+
+    return {
+      draftErrors,
+      publishErrors,
+      draftRequiredMissing,
+      publishGovernanceMissing,
+      metricsCount: metrics.length,
+      activeKpiCount: activeMetrics.length,
+      kpiRowsMissingYearlyTargets,
+      budgetEnabled,
+      publishBlockers,
+      backendAlignmentOk: alignmentMismatches.length === 0,
+      backendAlignmentNotes: alignmentMismatches
+    };
+  }
+
+  function renderValidationReadiness(snapshot, mode) {
+    if (!readinessPanelEl || !snapshot) return;
+    const publishReady = snapshot.publishErrors.length === 0;
+    if (publishReadinessIndicatorEl) {
+      publishReadinessIndicatorEl.classList.remove("state-ready", "state-blocked");
+      publishReadinessIndicatorEl.classList.add(publishReady ? "state-ready" : "state-blocked");
+      publishReadinessIndicatorEl.textContent = publishReady ? "Goal Readiness: Ready" : "Goal Readiness: Blocked";
+    }
+    if (publishReadinessTextEl) {
+      publishReadinessTextEl.textContent = `${snapshot.draftErrors.length} draft issue(s), ${snapshot.publishErrors.length} publish issue(s).`;
+    }
+    if (validationModeIndicatorEl) {
+      validationModeIndicatorEl.textContent = `Validation mode: ${mode === "publish" ? "Publish (strict)" : "Draft (light)"}`;
+    }
+    if (backendAlignmentIndicatorEl) {
+      backendAlignmentIndicatorEl.textContent = snapshot.backendAlignmentOk
+        ? "Backend alignment: OK (Draft/Publish core rules)"
+        : `Backend alignment: ${snapshot.backendAlignmentNotes.length} issue(s)`;
+      backendAlignmentIndicatorEl.classList.toggle("text-danger", !snapshot.backendAlignmentOk);
+      backendAlignmentIndicatorEl.title = snapshot.backendAlignmentOk
+        ? "Frontend validation coverage matches backend core rules."
+        : snapshot.backendAlignmentNotes.join(" ");
+    }
+    if (readinessKpiCountEl) readinessKpiCountEl.textContent = `KPI count: ${snapshot.metricsCount} (active: ${snapshot.activeKpiCount})`;
+    if (readinessKpiMissingYearlyEl) readinessKpiMissingYearlyEl.textContent = `KPI rows missing yearly targets: ${snapshot.kpiRowsMissingYearlyTargets.length}`;
+    if (readinessBudgetEnabledEl) readinessBudgetEnabledEl.textContent = `Budget block: ${snapshot.budgetEnabled ? "enabled" : "disabled"}`;
+    if (readinessGovernanceMissingEl) readinessGovernanceMissingEl.textContent = `Governance publish fields missing: ${snapshot.publishGovernanceMissing.length}`;
+    if (readinessMissingRequiredEl) readinessMissingRequiredEl.innerHTML = fieldListHtml(snapshot.draftRequiredMissing);
+    if (readinessPublishBlockersEl) readinessPublishBlockersEl.innerHTML = fieldListHtml(snapshot.publishBlockers);
+  }
+
+  function updateSectionCompletionStates(options = {}) {
+    if (!isWorkspaceMode) return;
+    const createPayload = options.payload || collectCreateRequest();
+    const mode = normalizeValidationMode(options.mode || activeValidationMode, createPayload);
+    const metrics = getMetrics();
+    const planningYears = getPlanningYears();
+
+    const identityFilled = [
+      String(createPayload.goal || "").trim(),
+      String(createPayload.categoryCode || "").trim(),
+      String(createPayload.strategicThemeId || "").trim(),
+      String(createPayload.priorityCode || "").trim(),
+      String(createPayload.goalStatement || "").trim()
+    ].filter(Boolean).length;
+    if (identityFilled === 0) setSectionState("goal-sec-identity", "empty", "Empty");
+    else if (identityFilled >= 5) setSectionState("goal-sec-identity", "complete", "Complete");
+    else setSectionState("goal-sec-identity", "progress", "In progress");
+
+    const ownerCompanyCandidate = String(createPayload.ownerCompanyId || createPayload.ownerOrgId || "").trim();
+    const ownershipFilled = [
+      ownerCompanyCandidate,
+      String(createPayload.ownerRole || "").trim(),
+      String(createPayload.ownerPersonId || "").trim()
+    ].filter(Boolean).length;
+    if (ownershipFilled === 0) setSectionState("goal-sec-ownership", "empty", "Empty");
+    else if (ownershipFilled >= 3) setSectionState("goal-sec-ownership", "complete", "Complete");
+    else setSectionState("goal-sec-ownership", "progress", "In progress");
+
+    const planningFilled = [
+      String(createPayload?.planning?.strategyPeriodId || "").trim(),
+      normalizeIsoDate(createPayload?._startYearRaw),
+      normalizeIsoDate(createPayload?._endYearRaw)
+    ].filter(Boolean).length;
+    if (planningFilled === 0) setSectionState("goal-sec-planning", "empty", "Empty");
+    else if (planningFilled === 3) setSectionState("goal-sec-planning", "complete", "Complete");
+    else setSectionState("goal-sec-planning", "progress", "In progress");
+
+    const scopeMode = String(createPayload?.companyScope?.scopeModeCode || "").trim();
+    const applicableIds = createPayload?.companyScope?.applicableCompanyIds || [];
+    if (!scopeMode) {
+      setSectionState("goal-sec-company", "empty", "Empty");
+    } else if (scopeMode === "Enterprise" || applicableIds.length > 0) {
+      setSectionState("goal-sec-company", "complete", "Complete");
+    } else {
+      setSectionState("goal-sec-company", "progress", "In progress");
+    }
+
+    if (!metrics.length) {
+      setSectionState("goal-sec-metrics", "empty", "Empty");
+    } else {
+      const completeMetrics = metrics.filter((metric) => metricRowHasDefinitionAndYears(metric, planningYears)).length;
+      if (completeMetrics === metrics.length) setSectionState("goal-sec-metrics", "complete", `${metrics.length} complete`);
+      else setSectionState("goal-sec-metrics", "progress", `${completeMetrics}/${metrics.length} complete`);
+    }
+
+    const budgetEnabled = isBudgetEnvelopeEnabled();
+    const budgets = collectYearlyBudgetsFromDom();
+    const hasBudgetData = budgets.length > 0;
+    if (!budgetEnabled) {
+      setSectionState("goal-sec-budget", "optional", "Optional");
+    } else if (!hasBudgetData) {
+      setSectionState("goal-sec-budget", "progress", "Enabled");
+    } else if (!planningYears.length || budgets.every((row) => Number.isInteger(Number(row.year)) && planningYears.includes(Number(row.year)))) {
+      setSectionState("goal-sec-budget", "complete", "Complete");
+    } else {
+      setSectionState("goal-sec-budget", "progress", "In progress");
+    }
+
+    const governanceFields = [
+      String(getEl("goal-change-log-ref")?.value || "").trim(),
+      String(getEl("goal-decision-reference")?.value || "").trim(),
+      String(getEl("goal-evidence-reference")?.value || "").trim(),
+      String(getEl("goal-version")?.value || "").trim()
+    ];
+    const governanceFilled = governanceFields.filter(Boolean).length;
+    if (!governanceFilled) setSectionState("goal-sec-governance", "optional", "Optional");
+    else if (governanceFilled >= 3) setSectionState("goal-sec-governance", "complete", "Complete");
+    else setSectionState("goal-sec-governance", "progress", "In progress");
+
+    const blockingMap = options.fieldMap instanceof Map ? options.fieldMap : fieldErrorMap(createPayload, { mode });
+    const blockedSections = new Set();
+    blockingMap.forEach((_, fieldId) => {
+      const sectionId = sectionByField[fieldId];
+      if (sectionId) blockedSections.add(sectionId);
+    });
+    blockedSections.forEach((sectionId) => setSectionState(sectionId, "error", "Blocked"));
+    if (wizardStepButtons.length) {
+      wizardStepButtons.forEach((btn) => btn.classList.remove("is-blocked"));
+      blockedSections.forEach((sectionId) => {
+        const step = wizardStepBySection[sectionId];
+        const btn = wizardStepButtons.find((item) => Number(item.dataset.step || 0) === step);
+        if (btn && step !== currentWizardStep) btn.classList.add("is-blocked");
+      });
+      updateWizardStepStates();
+    }
+
+    const snapshot = options.snapshot || computeValidationSnapshot(createPayload);
+    renderValidationReadiness(snapshot, mode);
+  }
+
+  function applyFieldErrors(payload, map = fieldErrorMap(payload), options = {}) {
     fieldIds.forEach((id) => window.enterpriseModalFormUtils?.clearFieldError?.(getEl(id)));
     map.forEach((message, id) => window.enterpriseModalFormUtils?.setFieldError?.(getEl(id), message));
-    applyMetricCardErrors(payload);
+    applyMetricCardErrors(payload, options);
     highlightErrorSections(map);
     const firstErrorFieldId = map.keys().next().value;
     if (firstErrorFieldId) {
       const sectionId = sectionByField[firstErrorFieldId];
+      if (sectionId) revealSection(sectionId);
       const section = sectionId ? document.getElementById(sectionId) : null;
-      if (section) section.open = true;
       const target = getEl(firstErrorFieldId) || section;
       target?.scrollIntoView?.({ behavior: "smooth", block: "center" });
     }
@@ -2535,22 +3841,26 @@
 
   function applyValidation() {
     const payload = collectCreateRequest();
+    const mode = normalizeValidationMode(activeValidationMode, payload);
+    const snapshot = computeValidationSnapshot(payload);
     if (!hasSubmitAttempt) {
       fieldIds.forEach((id) => window.enterpriseModalFormUtils?.clearFieldError?.(getEl(id)));
       clearMetricCardErrors();
       highlightErrorSections(new Map());
       if (!isDirty) showErrors([]);
-      saveBtn.disabled = false;
+      if (saveBtn) saveBtn.disabled = false;
+      updateSectionCompletionStates({ payload, mode, fieldMap: new Map(), snapshot });
       return;
     }
-    const map = fieldErrorMap(payload);
-    applyFieldErrors(payload, map);
-    const errors = validate(payload);
+    const map = fieldErrorMap(payload, { mode });
+    applyFieldErrors(payload, map, { mode });
+    const errors = validate(payload, { mode });
     const inferredMap = inferFieldMapFromMessages(errors, payload);
     const finalMap = mergeFieldMaps(map, inferredMap);
     const finalErrors = errors.length ? errors : [...new Set(Array.from(finalMap.values()).filter(Boolean))];
-    showErrors(finalErrors, finalMap);
-    saveBtn.disabled = false;
+    showErrors(finalErrors, finalMap, { mode });
+    if (saveBtn) saveBtn.disabled = false;
+    updateSectionCompletionStates({ payload, mode, fieldMap: finalMap, snapshot });
   }
 
   function getCell(item, key) {
@@ -2559,7 +3869,13 @@
     if (key === "id") return item.id || "";
     if (key === "name") return item.name || "";
     if (key === "category") return item.category || "-";
-    if (key === "owner") return resolveUserName(item.ownerDisplayName || item.ownerId || item.owner) || "-";
+    if (key === "owner") {
+      const role = String(item.ownerRole || item.ownerId || item.owner || "").trim();
+      const company = ownerCompanyLabelByValue(item.ownerCompanyId || item.primaryCompanyId || "");
+      const person = resolveUserName(item.ownerPersonId || item.ownerDisplayName || "");
+      if (role && company) return `${escapeHtml(role)} — ${escapeHtml(company)}`;
+      return escapeHtml(person || role || company || "-");
+    }
     if (key === "status") return `<span class="badge bg-label-info">${item.status || "-"}</span>`;
     if (key === "priority") return item.priority || "-";
     if (key === "scopeMode") return toUiScopeMode(item.scopeMode || "Enterprise");
@@ -2577,7 +3893,7 @@
       { action: "duplicate", label: "Duplicate" },
       { action: "archive", label: "Archive / Delete" },
       { divider: true },
-      { action: "governance", label: "Open governance" },
+      { action: "governance", label: "View governance" },
       { action: "exportRow", label: "Export row" }
     ]) || "";
     return "";
@@ -2600,6 +3916,7 @@
   }
 
   function render(items) {
+    if (!tableBody) return;
     tableBody.innerHTML = "";
     const cols = tableControls?.getVisibleColumns?.() || fallbackColumns;
     const hdr = headerRow || document.querySelector("#goals-table thead tr");
@@ -2633,15 +3950,12 @@
           if (!action || action === "view") return;
           event.preventDefault();
           if (action === "edit") {
-            const full = await fetchGoalForEdit(item);
-            return openEditor(full);
+            navigateToGoalWorkspace("edit", item.id);
+            return;
           }
           if (action === "duplicate") {
-            const full = await fetchGoalForEdit(item);
-            const clone = structuredClone(full || item);
-            clone.id = "";
-            clone.name = `${item.name || ""} (Copy)`.trim();
-            return openEditor(clone);
+            navigateToGoalWorkspace("duplicate", item.id);
+            return;
           }
           if (action === "archive") {
             try {
@@ -2653,11 +3967,7 @@
             return;
           }
           if (action === "governance") {
-            document.getElementById("goal-gov-id").value = item.id || "";
-            document.getElementById("goal-gov-decision").value = item.decisionReference || "";
-            document.getElementById("goal-gov-evidence").value = item.evidenceReference || "";
-            document.getElementById("goal-gov-version").value = String(item.version ?? 0);
-            governanceModal?.show();
+            window.location.assign(`/management-governance/enterprise-strategy-business-performance/goals/${encodeURIComponent(item.id)}`);
             return;
           }
           if (action === "exportRow") {
@@ -2688,6 +3998,7 @@
     await workbook.ensureLookupsLoaded?.();
     await workbook.ensureUsersLoaded?.();
     await workbook.ensureCompaniesLoaded?.();
+    await workbook.ensurePositionsLoaded?.();
     metricCatalogByName = new Map();
     try {
       const kpis = await window.strategyKpisApi?.list?.();
@@ -2705,39 +4016,57 @@
         });
       });
     } catch (_) { }
-    let items = [];
-    try {
-      const data = await window.strategyGoalsApi.list();
-      items = data?.items || [];
-    } catch (_) {
-      items = [];
-    }
-    const statusOptions = nonEmpty(uniq(items.map((x) => x.status)), nonEmpty(workbook.lifecycleStatus, ["Draft", "Active", "On Hold", "Archived"]));
-    const categoryOptions = nonEmpty(workbook.goalObjectiveTypes, uniq(items.map((x) => x.category)));
-    const priorityOptions = nonEmpty(workbook.priorities, uniq(items.map((x) => x.priority)));
-    cachedItems = items;
+    const ownerRoleEl = getEl("goal-owner-role");
     const ownerEl = document.getElementById("goal-owner");
-    if (ownerEl) {
-      workbook.fillUserSelect?.(ownerEl, { placeholder: "Select owner" });
+    if (ownerRoleEl) fillOwnerRoleSelect();
+    else if (ownerEl) workbook.fillUserSelect?.(ownerEl, { placeholder: "Select owner" });
+
+    let items = [];
+    if (tableBody) {
+      try {
+        const data = await window.strategyGoalsApi.list();
+        items = (data?.items || []).map((row) => normalizeGoalRow(row)).filter((row) => row?.id);
+      } catch (_) {
+        items = [];
+      }
     }
-    workbook.fillSelect?.(filters.category, categoryOptions, { placeholder: "Category" });
-    workbook.fillUserSelect?.(filters.owner, { placeholder: "Owner" });
-    workbook.fillSelect?.(filters.status, statusOptions, { placeholder: "Status" });
-    workbook.fillSelect?.(filters.priority, priorityOptions, { placeholder: "Priority" });
-    workbook.fillSelect?.(filters.scopeMode, [
-      { value: "Enterprise", label: "Enterprise" },
-      { value: "AppliesToSelectedCompanies", label: "AppliesToSelectedCompanies" }
-    ], { placeholder: "Applicability Mode" });
+
+    const statusOptions = nonEmpty(
+      uniq(["Draft"].concat(workbook.lifecycleStatus || []).concat(items.map((x) => x.status))),
+      ["Draft", "Active", "On Hold", "Archived"]
+    );
+    const categoryOptions = nonEmpty(workbook.goalObjectiveTypes, uniq(items.map((x) => x.category)));
+    const strategicThemeOptions = nonEmpty(
+      workbook.strategicThemes,
+      uniq(items.map((x) => x.strategicThemeId || x.strategicTheme || x.category))
+    );
+    const priorityOptions = nonEmpty(workbook.priorities, uniq(items.map((x) => x.priority)));
+    cachedItems = tableBody ? items : [];
+
+    if (filters.category) workbook.fillSelect?.(filters.category, categoryOptions, { placeholder: "Category" });
+    if (filters.owner) workbook.fillUserSelect?.(filters.owner, { placeholder: "Owner" });
+    if (filters.status) workbook.fillSelect?.(filters.status, statusOptions, { placeholder: "Status" });
+    if (filters.priority) workbook.fillSelect?.(filters.priority, priorityOptions, { placeholder: "Priority" });
+    if (filters.scopeMode) {
+      workbook.fillSelect?.(filters.scopeMode, [
+        { value: "Enterprise", label: "Enterprise" },
+        { value: "AppliesToSelectedCompanies", label: "AppliesToSelectedCompanies" }
+      ], { placeholder: "Applicability Mode" });
+    }
     workbook.fillDatalist?.(document.getElementById("goal-filter-company-list"), (workbook.companyOptions?.() || []).map((x) => x.label));
+
     const categoryEl = document.getElementById("goal-category");
+    const strategicThemeEl = document.getElementById("goal-strategic-theme");
     const priorityEl = document.getElementById("goal-priority");
     const scopeEl = document.getElementById("goal-entity-scope");
-    workbook.fillSelect?.(categoryEl, categoryOptions, { placeholder: "Select category" });
-    workbook.fillSelect?.(document.getElementById("goal-status"), statusOptions, { placeholder: "Select status", defaultValue: "Active" });
+    workbook.fillSelect?.(categoryEl, categoryOptions, { placeholder: "Select goal type" });
+    workbook.fillSelect?.(strategicThemeEl, strategicThemeOptions, { placeholder: "Select strategic theme" });
+    workbook.fillSelect?.(document.getElementById("goal-status"), statusOptions, { placeholder: "Select status", defaultValue: "Draft" });
     workbook.fillSelect?.(priorityEl, priorityOptions, { placeholder: "Select priority", defaultValue: "Medium" });
+    if (getEl("goal-status-readonly")) getEl("goal-status-readonly").value = String(getEl("goal-status")?.value || "Draft").trim() || "Draft";
     workbook.fillSelect?.(document.getElementById("goal-scope-mode"), [
       { value: "Enterprise", label: "Enterprise" },
-      { value: "AppliesToSelectedCompanies", label: "AppliesToSelectedCompanies" }
+      { value: "AppliesToSelectedCompanies", label: "Selected Companies" }
     ], { placeholder: "Select applicability mode", defaultValue: "Enterprise" });
     const fillCompanySelect = (id) => {
       const el = document.getElementById(id);
@@ -2754,8 +4083,11 @@
       if (id === "goal-applicable-companies") syncApplicableCompaniesPickerFromSelect();
     };
     fillCompanySelect("goal-primary-company");
+    fillCompanySelect("goal-owner-company");
     fillCompanySelect("goal-applicable-companies");
     initApplicableCompaniesPicker();
+    fillOwnerPersonSelect({ keepCurrent: true });
+    syncOwnerAccountableDisplay();
     if (scopeEl && scopeEl.tagName === "INPUT") scopeEl.setAttribute("list", "goal-entity-scope-list");
     const scopeList = document.getElementById("goal-entity-scope-list") || (() => {
       const dl = document.createElement("datalist");
@@ -2774,17 +4106,50 @@
       })();
       workbook.fillDatalist?.(filterScopeList, workbook.entityScopes || []);
     }
+    initGoalSelect2();
+    syncRelatedEntityScopeSummary();
+
+    if (!tableBody) {
+      const route = parseWorkspaceRouteContext();
+      if (route.mode === "edit" && route.goalId) {
+        try {
+          const full = await fetchGoalForEdit({ id: route.goalId });
+          openEditor(full || { id: route.goalId });
+        } catch (err) {
+          notify(window.enterpriseStrategyUi.getErrorMessage(err, "Failed to load goal for edit"), "error");
+          openEditor(null);
+        }
+        return;
+      }
+      if (route.mode === "duplicate" && route.goalId) {
+        try {
+          const full = await fetchGoalForEdit({ id: route.goalId });
+          const clone = structuredClone(full || {});
+          clone.id = "";
+          clone.name = `${String(full?.name || "").trim()} (Copy)`.trim();
+          openEditor(clone);
+        } catch (err) {
+          notify(window.enterpriseStrategyUi.getErrorMessage(err, "Failed to load goal for duplicate"), "error");
+          openEditor(null);
+        }
+        return;
+      }
+      openEditor(null);
+      return;
+    }
+
     const saved = tableControls?.getFilters?.() || {};
     Object.entries(saved).forEach(([k, v]) => { if (filters[k]) filters[k].value = v; });
     syncFilterUi();
     syncMoreFiltersPanel();
-    initGoalSelect2();
     await refreshGoalStrategyPeriodLookup({ applyDefaults: false });
     initFilterSelect2();
     renderFiltered();
   }
 
   function renderFiltered(resetPage = true) {
+    if (!tableBody) return;
+    if (!filters.search) return;
     const q = String(filters.search.value || "").trim().toLowerCase();
     const yearRange = parseYearRange(filters.yearRange?.value);
     filteredItems = cachedItems.filter((x) => {
@@ -3108,325 +4473,12 @@
     });
   }
 
-  let pickerCatalogRows = [];
-
-  function normalizeCatalogItems(raw) {
-    if (Array.isArray(raw)) return raw;
-    if (Array.isArray(raw?.items)) return raw.items;
-    if (Array.isArray(raw?.Items)) return raw.Items;
-    return [];
-  }
-
-  function normalizeCatalogRow(row) {
-    if (!row || typeof row !== "object") return null;
-    const rawType = String(row.type ?? row.Type ?? row.templateType ?? row.TemplateType ?? row.itemType ?? row.ItemType ?? "").trim();
-    return {
-      id: String(row.id ?? row.Id ?? row.templateCode ?? row.TemplateCode ?? "").trim(),
-      name: String(row.name ?? row.Name ?? row.templateCode ?? row.TemplateCode ?? "").trim(),
-      category: String(row.category ?? row.Category ?? row.categoryOrType ?? row.CategoryOrType ?? "").trim(),
-      statement: String(row.statement ?? row.Statement ?? row.description ?? row.Description ?? "").trim(),
-      templateType: String(row.templateType ?? row.TemplateType ?? rawType).trim(),
-      itemType: String(row.itemType ?? row.ItemType ?? "").trim(),
-      kpiType: String(row.type ?? row.Type ?? "").trim(),
-      status: String(row.status ?? row.Status ?? "").trim(),
-      version: row.version ?? row.Version ?? row.versionLabel ?? row.VersionLabel ?? null
-    };
-  }
-
-  function isBlueprintPackType(row) {
-    const type = String(row?.templateType || row?.itemType || "").trim().toLowerCase();
-    return type === "blueprintpack" || type === "blueprint pack";
-  }
-
-  function isGoalTemplateType(row) {
-    const type = String(row?.templateType || row?.itemType || "").trim().toLowerCase();
-    return type === "goal" || type === "goaltemplate" || type === "goal template";
-  }
-
-  function normalizeSourceVersion(value) {
-    const n = Number(value);
-    return Number.isInteger(n) ? n : null;
-  }
-
-  function sourceRowTypeLabel(row) {
-    return String(row?.kpiType || row?.templateType || row?.itemType || "").trim();
-  }
-
-  function fillGoalSourceCategoryFilter(rows) {
-    const el = document.getElementById("goal-source-picker-category");
-    if (!el) return;
-    const prev = String(el.value || "");
-    const values = [...new Set((rows || []).map((x) => String(x?.category || "").trim()).filter(Boolean))];
-    el.innerHTML = `<option value="">All categories</option>${values.map((x) => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("")}`;
-    if (prev && values.includes(prev)) el.value = prev;
-  }
-
-  function applyGoalSourcePickerFilters() {
-    const q = String(document.getElementById("goal-source-picker-search")?.value || "").trim().toLowerCase();
-    const selectedCategory = String(document.getElementById("goal-source-picker-category")?.value || "").trim().toLowerCase();
-    const rows = pickerCatalogRows.filter((x) => {
-      const haystack = `${x.name} ${x.category} ${x.statement} ${x.templateType} ${x.itemType} ${x.kpiType}`.toLowerCase();
-      if (q && !haystack.includes(q)) return false;
-      if (selectedCategory && String(x?.category || "").trim().toLowerCase() !== selectedCategory) return false;
-      return true;
-    });
-    renderGoalSourcePickerRows(rows);
-  }
-
-  async function applyGoalTemplateDetail(templateId) {
-    const detail = await window.strategyLibraryApi.template(templateId);
-    const attrs = detail.attributes || {};
-    const prefill = detail.goalPrefill || detail.GoalPrefill || null;
-    selectedSourceMeta = {
-      ...(selectedSourceMeta || {}),
-      id: selectedSourceMeta?.id || templateId,
-      name: selectedSourceMeta?.sourceType === "Blueprint Pack"
-        ? (selectedSourceMeta?.name || detail.name || templateId)
-        : (detail.name || selectedSourceMeta?.name || templateId),
-      version: detail.version ?? selectedSourceMeta?.version ?? sourceTemplateVersion,
-      sourceType: selectedSourceMeta?.sourceType || "Goal Template",
-      note: selectedSourceMeta?.sourceType === "Blueprint Pack"
-        ? "Values prefilled from the selected pack's Goal template; adjust before save."
-        : "Values prefilled; adjust before save."
-    };
-    if (getEl("goal-name")) getEl("goal-name").value = prefill?.name || detail.name || "";
-    if (getEl("goal-statement")) getEl("goal-statement").value = prefill?.statement || attrs.Statement || attrs.statement || "";
-    if (getEl("goal-category") && (prefill?.category || attrs.Category || attrs.category)) {
-      getEl("goal-category").value = prefill?.category || attrs.Category || attrs.category;
-    }
-    if (getEl("goal-entity-scope")) getEl("goal-entity-scope").value = prefill?.entityScope || detail.entityScope || "";
-    if (getEl("goal-priority")) getEl("goal-priority").value = prefill?.priority || detail.priority || "";
-    if (getEl("goal-change-log-ref")) getEl("goal-change-log-ref").value = prefill?.changeLogRef || "";
-    if (getEl("goal-decision-reference")) getEl("goal-decision-reference").value = prefill?.decisionReference || "";
-    if (getEl("goal-evidence-reference")) getEl("goal-evidence-reference").value = prefill?.evidenceReference || "";
-    if (getEl("goal-owner") && prefill?.owner) {
-      const ownerSelect = getEl("goal-owner");
-      const ownerByValue = Array.from(ownerSelect.options || []).find((o) => String(o.value || "").trim().toLowerCase() === String(prefill.owner || "").trim().toLowerCase());
-      const ownerByText = Array.from(ownerSelect.options || []).find((o) => String(o.textContent || "").trim().toLowerCase() === String(prefill.owner || "").trim().toLowerCase());
-      if (ownerByValue) ownerSelect.value = ownerByValue.value;
-      else if (ownerByText) ownerSelect.value = ownerByText.value;
-    }
-    setPlanningInputFromRaw("goal-planning-start-year", prefill?.planningStartYear || "", false);
-    setPlanningInputFromRaw("goal-planning-end-year", prefill?.planningEndYear || "", true);
-    previousStartYearRaw = String(getEl("goal-planning-start-year")?.value || "").trim();
-    previousEndYearRaw = String(getEl("goal-planning-end-year")?.value || "").trim();
-    const gm = detail.goalMetrics || detail.GoalMetrics || [];
-    if (metricHost) {
-      metricHost.innerHTML = "";
-      if (gm.length) {
-        gm.forEach((m) => {
-          const metric = {
-            metricName: m.metricName || m.MetricName,
-            metricType: m.metricType || m.MetricType,
-            unitOfMeasure: m.unitOfMeasure || m.UnitOfMeasure,
-            aggregationMethod: m.aggregationMethod || m.AggregationMethod,
-            cascadeMetric: m.cascadeMetric !== false,
-            metricOrigin: m.metricOrigin || m.MetricOrigin || "Local",
-            metricRole: m.metricRole || m.MetricRole || "Strategic",
-            restrictionMode: m.restrictionMode || m.RestrictionMode || "GoalGovernedStructure",
-            rollupEligible: m.rollupEligible !== false,
-            yearlyValues: m.yearlyValues || m.YearlyValues || m.yearlyTargets || m.YearlyTargets || []
-          };
-          metricHost.appendChild(metricRow(metric));
-        });
-      } else {
-        const legacy = detail.metrics || [];
-        legacy.forEach((row) => {
-          const metric = {
-            metricName: row.MetricName || row.metricName,
-            metricType: row.MetricType || row.metricType,
-            unitOfMeasure: row.UnitOfMeasure || row.unitOfMeasure,
-            aggregationMethod: row.AggregationMethod || row.aggregationMethod,
-            cascadeMetric: true,
-            metricOrigin: "Local",
-            metricRole: "Strategic",
-            restrictionMode: "GoalGovernedStructure",
-            rollupEligible: true,
-            yearlyValues: []
-          };
-          metricHost.appendChild(metricRow(metric));
-        });
-      }
-      collapseOtherMetrics(null);
-    }
-    const yb = detail.goalYearlyBudgets || detail.GoalYearlyBudgets || [];
-    renderBudgetYearRows(yb.map((x) => ({
-      year: x.year ?? x.Year,
-      revenueTarget: x.revenueTarget ?? x.RevenueTarget,
-      ebitdaTarget: x.ebitdaTarget ?? x.EbitdaTarget,
-      capexEnvelope: x.capexEnvelope ?? x.CapexEnvelope,
-      opexEnvelope: x.opexEnvelope ?? x.OpexEnvelope,
-      savingsTarget: x.savingsTarget ?? x.SavingsTarget,
-      fundingPoolEnvelope: x.fundingPoolEnvelope ?? x.FundingPoolEnvelope
-    })));
-    initGoalSelect2();
-    syncGoalCompanyScopeUi();
-    markDirty();
-  }
-
-  function renderGoalSourcePickerRows(rows) {
-    const tbody = document.getElementById("goal-source-picker-tbody");
-    if (!tbody) return;
-    tbody.innerHTML = "";
-    if (!(rows || []).length) {
-      const tr = document.createElement("tr");
-      tr.innerHTML = '<td colspan="5" class="text-center text-muted py-3">No matching sources found.</td>';
-      tbody.appendChild(tr);
-      return;
-    }
-    (rows || []).forEach((row) => {
-      const tr = document.createElement("tr");
-      const rowName = String(row.name || "").trim();
-      const rowCategory = String(row.category || "").trim();
-      const rowStatement = String(row.statement || "").trim();
-      const rowType = sourceRowTypeLabel(row);
-      const rowId = String(row.id || "").trim();
-      tr.innerHTML = `<td>${escapeHtml(rowName || "-")}</td><td>${escapeHtml(rowCategory || "-")}</td><td>${escapeHtml(rowStatement || "-")}</td><td>${escapeHtml(rowType || "-")}</td><td class="text-end"><button type="button" class="btn btn-sm btn-primary goal-pick-source"${rowId ? "" : " disabled"}>Select</button></td>`;
-      tr.querySelector(".goal-pick-source")?.addEventListener("click", async () => {
-        try {
-          if (creationModeCode === "Template") {
-            sourceTemplateId = row.id;
-            sourceBlueprintPackId = "";
-            sourceTemplateVersion = normalizeSourceVersion(row.version);
-            selectedSourceMeta = {
-              id: row.id,
-              name: row.name || row.id,
-              version: row.version ?? null,
-              sourceType: "Goal Template",
-              note: "Values prefilled; adjust before save."
-            };
-            await applyGoalTemplateDetail(row.id);
-          } else if (creationModeCode === "BlueprintPack") {
-            sourceBlueprintPackId = row.id;
-            sourceTemplateId = "";
-            selectedSourceMeta = {
-              id: row.id,
-              name: row.name || row.id,
-              version: row.version ?? null,
-              sourceType: "Blueprint Pack",
-              note: "Values prefilled from the selected pack's Goal template; adjust before save."
-            };
-            const bp = await window.strategyLibraryApi.blueprint(row.id);
-            const first = (bp?.hierarchyRows || bp?.HierarchyRows || []).find((h) => h.goalTemplateId || h.GoalTemplateId);
-            const gtid = first?.goalTemplateId || first?.GoalTemplateId;
-            if (gtid) {
-              sourceTemplateId = gtid;
-              await applyGoalTemplateDetail(gtid);
-            } else {
-              notify("This pack has no goal template reference to prefill.", "warning");
-            }
-          }
-          updateSourceSummary();
-          goalSourcePickerModal?.hide();
-        } catch (err) {
-          notify(window.enterpriseStrategyUi?.getErrorMessage(err, "Load failed") || "Load failed", "error");
-        }
-      });
-      tbody.appendChild(tr);
+  if (createBtn && createBtn.tagName === "BUTTON") {
+    createBtn.addEventListener("click", async () => {
+      await load();
+      openEditor(null);
     });
   }
-
-  async function loadGoalSourcePickerCatalog() {
-    const mode = creationModeCode;
-    try {
-      const params = { page: 1, pageSize: 200 };
-      if (mode === "Template") params.templateType = "Goal";
-      const data = await window.strategyLibraryApi.catalog(params, { skipCache: true });
-      let items = normalizeCatalogItems(data).map(normalizeCatalogRow).filter(Boolean);
-      if (mode === "Template") {
-        if (!items.length) {
-          const fallbackData = await window.strategyLibraryApi.catalog({ page: 1, pageSize: 200 }, { skipCache: true });
-          items = normalizeCatalogItems(fallbackData).map(normalizeCatalogRow).filter(Boolean);
-        }
-        items = items.filter((x) => isGoalTemplateType(x) && !isBlueprintPackType(x));
-      }
-      if (mode === "BlueprintPack") {
-        items = items.filter((x) => isBlueprintPackType(x));
-      }
-      pickerCatalogRows = items;
-      fillGoalSourceCategoryFilter(items);
-      applyGoalSourcePickerFilters();
-    } catch (err) {
-      pickerCatalogRows = [];
-      fillGoalSourceCategoryFilter([]);
-      renderGoalSourcePickerRows([]);
-      notify(window.enterpriseStrategyUi?.getErrorMessage(err, "Catalog failed") || "Catalog failed", "error");
-    }
-  }
-
-  getEl("goal-creation-mode-select")?.addEventListener("change", () => {
-    creationModeCode = getEl("goal-creation-mode-select")?.value || "Blank";
-    if (creationModeCode === "Blank") {
-      sourceTemplateId = "";
-      sourceTemplateVersion = null;
-      sourceBlueprintPackId = "";
-      selectedSourceMeta = null;
-    } else if (creationModeCode === "Template") {
-      sourceBlueprintPackId = "";
-      if (selectedSourceMeta?.sourceType !== "Goal Template") {
-        sourceTemplateId = "";
-        sourceTemplateVersion = null;
-        selectedSourceMeta = null;
-      }
-    } else if (creationModeCode === "BlueprintPack") {
-      sourceTemplateId = "";
-      sourceTemplateVersion = null;
-      if (selectedSourceMeta?.sourceType !== "Blueprint Pack") {
-        sourceBlueprintPackId = "";
-        selectedSourceMeta = null;
-      }
-    }
-    updateSourceSummary();
-  });
-  getEl("goal-save-as-template")?.addEventListener("change", () => {
-    const on = Boolean(getEl("goal-save-as-template")?.checked);
-    const box = getEl("goal-template-save-fields");
-    if (box) box.classList.toggle("d-none", !on);
-    markDirty();
-  });
-  document.getElementById("goal-browse-source")?.addEventListener("click", async () => {
-    creationModeCode = getEl("goal-creation-mode-select")?.value || "Blank";
-    if (creationModeCode === "Blank") {
-      notify("Choose Template mode first.", "warning");
-      return;
-    }
-    const searchInput = document.getElementById("goal-source-picker-search");
-    if (searchInput) searchInput.value = "";
-    const categoryInput = document.getElementById("goal-source-picker-category");
-    if (categoryInput) categoryInput.value = "";
-    await loadGoalSourcePickerCatalog();
-    goalSourcePickerModal?.show();
-  });
-  document.getElementById("goal-clear-source")?.addEventListener("click", () => {
-    sourceTemplateId = "";
-    sourceBlueprintPackId = "";
-    sourceTemplateVersion = null;
-    selectedSourceMeta = null;
-    updateSourceSummary();
-    markDirty();
-  });
-  document.getElementById("goal-source-picker-search")?.addEventListener("input", () => {
-    applyGoalSourcePickerFilters();
-  });
-  document.getElementById("goal-source-picker-category")?.addEventListener("change", () => {
-    applyGoalSourcePickerFilters();
-  });
-
-  function openCreateWithMode(mode) {
-    openEditor(null);
-    creationModeCode = mode;
-    const modeSelect = getEl("goal-creation-mode-select");
-    if (modeSelect) modeSelect.value = mode;
-    updateSourceSummary();
-    if (mode === "Template") {
-      setTimeout(() => document.getElementById("goal-browse-source")?.click(), 0);
-    }
-  }
-
-  createBtn?.addEventListener("click", async () => {
-    await load();
-    openCreateWithMode("Blank");
-  });
   addMetricBtn?.addEventListener("click", () => {
     if (!metricHost) return;
     const row = metricRow();
@@ -3442,13 +4494,44 @@
     el?.addEventListener("input", markDirty);
     el?.addEventListener("change", markDirty);
     el?.addEventListener("blur", () => {
-      const map = fieldErrorMap(collectCreateRequest());
+      const payload = collectCreateRequest();
+      const map = fieldErrorMap(payload, { mode: activeValidationMode });
       window.enterpriseModalFormUtils?.setFieldError?.(el, map.get(id) || "");
     });
+  });
+  wizardStepButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const step = Number(btn.dataset.step || 1);
+      if (step <= currentWizardStep) setWizardStep(step);
+    });
+  });
+  wizardBackBtn?.addEventListener("click", () => setWizardStep(currentWizardStep - 1));
+  wizardNextBtn?.addEventListener("click", () => {
+    if (!canAdvanceWizard(currentWizardStep)) return;
+    setWizardStep(currentWizardStep + 1);
   });
   getEl("goal-scope-mode")?.addEventListener("change", () => {
     syncGoalCompanyScopeUi();
     void refreshGoalStrategyPeriodLookup({ applyDefaults: true });
+    markDirty();
+  });
+  getOwnerRoleEl()?.addEventListener("change", () => {
+    fillOwnerPersonSelect({ keepCurrent: true });
+    syncOwnerAccountableDisplay();
+    markDirty();
+  });
+  getOwnerCompanyEl()?.addEventListener("change", () => {
+    const primary = getEl("goal-primary-company");
+    const ownerCompanyId = String(getOwnerCompanyEl()?.value || "").trim();
+    if (primary && ownerCompanyId) primary.value = ownerCompanyId;
+    fillOwnerRoleSelect();
+    fillOwnerPersonSelect({ keepCurrent: true });
+    syncGoalCompanyScopeUi();
+    void refreshGoalStrategyPeriodLookup({ applyDefaults: true });
+    markDirty();
+  });
+  getOwnerPersonEl()?.addEventListener("change", () => {
+    syncOwnerAccountableDisplay();
     markDirty();
   });
   getEl("goal-primary-company")?.addEventListener("change", () => {
@@ -3459,6 +4542,14 @@
   getEl("goal-applicable-companies")?.addEventListener("change", () => {
     syncGoalCompanyScopeUi();
     void refreshGoalStrategyPeriodLookup({ applyDefaults: true });
+    markDirty();
+  });
+  getEl("goal-business-unit")?.addEventListener("input", () => {
+    syncRelatedEntityScopeSummary();
+    markDirty();
+  });
+  getEl("goal-region")?.addEventListener("input", () => {
+    syncRelatedEntityScopeSummary();
     markDirty();
   });
   getEl("goal-strategy-period")?.addEventListener("change", () => {
@@ -3513,9 +4604,53 @@
   filters.company?.addEventListener("input", debouncedApplyFiltersAuto);
   filters.yearRange?.addEventListener("input", debouncedApplyFiltersAuto);
   filters.scope?.addEventListener("input", debouncedApplyFiltersAuto);
+  getEl("goal-creation-mode-select")?.addEventListener("change", () => {
+    creationModeCode = getEl("goal-creation-mode-select")?.value || "Blank";
+    if (creationModeCode !== "Template") {
+      sourceTemplateId = "";
+      sourceTemplateVersion = null;
+      selectedSourceMeta = null;
+    }
+    updateSourceSummary();
+    markDirty();
+  });
+  document.getElementById("goal-browse-source")?.addEventListener("click", async () => {
+    creationModeCode = getEl("goal-creation-mode-select")?.value || "Blank";
+    if (creationModeCode !== "Template") {
+      notify("Choose From Goal Template first.", "warning");
+      return;
+    }
+    const searchInput = document.getElementById("goal-source-picker-search");
+    if (searchInput) searchInput.value = "";
+    const typeInput = document.getElementById("goal-source-picker-type");
+    if (typeInput) typeInput.value = "";
+    const entityScopeInput = document.getElementById("goal-source-picker-entity-scope");
+    if (entityScopeInput) entityScopeInput.value = "";
+    await loadGoalSourcePickerCatalog();
+    goalSourcePickerModal?.show();
+  });
+  document.getElementById("goal-clear-source")?.addEventListener("click", () => {
+    sourceTemplateId = "";
+    sourceTemplateVersion = null;
+    selectedSourceMeta = null;
+    updateSourceSummary();
+    markDirty();
+  });
+  document.getElementById("goal-source-picker-search")?.addEventListener("input", applyGoalSourcePickerFilters);
+  document.getElementById("goal-source-picker-type")?.addEventListener("change", applyGoalSourcePickerFilters);
+  document.getElementById("goal-source-picker-entity-scope")?.addEventListener("change", applyGoalSourcePickerFilters);
   getEl("goal-applies-to-all-companies")?.addEventListener("change", () => {
     syncGoalCompanyScopeUi();
     markDirty();
+  });
+  getEl("goal-budget-enabled")?.addEventListener("change", () => {
+    syncBudgetEnvelopeUi();
+    applyValidation();
+    updateSectionCompletionStates();
+    markDirty();
+  });
+  getEl("goal-entity-scope")?.addEventListener("input", () => {
+    syncRelatedEntityScopeSummary();
   });
   const onPlanningYearChanged = () => {
     const ok = syncGoalHorizonDrivenRows({ skipConfirm: false, markAsDirty: false });
@@ -3553,33 +4688,97 @@
     initGoalSelect2();
   });
 
-  saveBtn?.addEventListener("click", async () => {
+  function resolveSavedGoalIdentity(result, fallbackGoalId = "") {
+    const data = result?.goal || result?.Goal || result?.data || result || {};
+    const idCandidates = [
+      data?.id, data?.goalId, data?.goalID,
+      result?.id, result?.goalId, result?.goalID,
+      fallbackGoalId
+    ];
+    const versionCandidates = [data?.version, result?.version];
+    const id = idCandidates.map((x) => String(x || "").trim()).find(Boolean) || "";
+    const version = versionCandidates
+      .map((x) => Number(x))
+      .find((x) => Number.isFinite(x) && x > 0) || null;
+    return { id, version };
+  }
+
+  async function submitGoal(options = {}) {
+    const forceDraft = Boolean(options.forceDraft);
+    const mode = forceDraft ? "draft" : "publish";
+    activeValidationMode = mode;
+    const submitButton = forceDraft ? (saveDraftBtn || saveBtn) : saveBtn;
+    const idleLabel = String(submitButton?.textContent || "").trim() || (forceDraft ? "Save Draft" : "Save");
+    const statusEl = getEl("goal-status");
+    if (forceDraft && statusEl) {
+      ensureSelectOption(statusEl, "Draft", "Draft");
+      statusEl.value = "Draft";
+      if (window.jQuery && window.jQuery(statusEl).hasClass("select2-hidden-accessible")) {
+        window.jQuery(statusEl).trigger("change.select2");
+      }
+    }
+    const wasEditMode = isEditMode;
     const payload = collectCreateRequest();
-    const errors = validate(payload);
+    const submittedAsDraft = String(payload.statusCode || "").trim().toLowerCase() === "draft";
+    const errors = validate(payload, { mode });
+    const snapshot = computeValidationSnapshot(payload);
     let saveFailed = false;
     hasSubmitAttempt = true;
-    const fieldMap = mergeFieldMaps(fieldErrorMap(payload), inferFieldMapFromMessages(errors, payload));
-    applyFieldErrors(payload, fieldMap);
+    const fieldMap = mergeFieldMaps(fieldErrorMap(payload, { mode }), inferFieldMapFromMessages(errors, payload));
+    applyFieldErrors(payload, fieldMap, { mode });
     expandErrorSections(fieldMap);
     if (errors.length) {
-      showErrors(errors, fieldMap);
-      window.enterpriseModalFormUtils?.focusFirstInvalid?.(modalEl);
+      showErrors(errors, fieldMap, { mode });
+      updateSectionCompletionStates({ payload, mode, fieldMap, snapshot });
+      window.enterpriseModalFormUtils?.focusFirstInvalid?.(modalEl || workspaceRoot || document);
       return;
     }
     delete payload._startYearRaw;
     delete payload._endYearRaw;
     try {
-      window.enterpriseModalFormUtils?.setSubmitting?.(saveBtn, true, isEditMode ? "Save Changes" : "Create Goal", "Saving...");
+      window.enterpriseModalFormUtils?.setSubmitting?.(submitButton, true, idleLabel, "Saving...");
+      let result = null;
       if (isEditMode) {
         const goalDto = createRequestToGoalDto(payload);
-        await window.strategyGoalsApi.update(goalDto.id, goalDto, currentVersion || 0);
+        result = await window.strategyGoalsApi.update(goalDto.id, goalDto, currentVersion || 0);
       } else {
-        await window.strategyGoalsApi.create(payload);
+        result = await window.strategyGoalsApi.create(payload);
       }
       isDirty = false;
       hasSubmitAttempt = false;
-      modal?.hide();
-      await load();
+      const savedIdentity = resolveSavedGoalIdentity(result, String(getEl("goal-id")?.value || "").trim());
+      if (savedIdentity.version) currentVersion = savedIdentity.version;
+      if (savedIdentity.id) {
+        isEditMode = true;
+        if (getEl("goal-id")) getEl("goal-id").value = savedIdentity.id;
+        if (!savedIdentity.version) {
+          try {
+            const persisted = await window.strategyGoalsApi.get(savedIdentity.id);
+            const persistedVersion = Number(persisted?.version);
+            if (Number.isFinite(persistedVersion) && persistedVersion > 0) currentVersion = persistedVersion;
+          } catch (_) { }
+        }
+      }
+      if (modal) {
+        modal.hide();
+        await load();
+      } else if (isWorkspaceMode) {
+        if (forceDraft || submittedAsDraft) {
+          notify("Goal draft saved.", "success");
+        } else {
+          notify(wasEditMode ? "Goal updated and published." : "Goal created and published.", "success");
+          if (savedIdentity.id) {
+            window.location.assign(`/management-governance/enterprise-strategy-business-performance/goals/${encodeURIComponent(savedIdentity.id)}`);
+            return;
+          }
+          window.location.assign(goalListUrl);
+          return;
+        }
+      } else {
+        await load();
+      }
+      applyValidation();
+      updateSectionCompletionStates();
     } catch (err) {
       saveFailed = true;
       const rawBackendList = window.enterpriseModalFormUtils?.backendErrors?.(err, "Save failed") || [window.enterpriseStrategyUi.getErrorMessage(err, "Save failed")];
@@ -3589,8 +4788,17 @@
         name: getEl("goal-name"),
         category: getEl("goal-category"),
         categorycode: getEl("goal-category"),
-        ownerid: getEl("goal-owner"),
-        owner: getEl("goal-owner"),
+        goaltypeid: getEl("goal-category"),
+        strategictheme: getEl("goal-strategic-theme"),
+        strategicthemeid: getEl("goal-strategic-theme"),
+        ownerid: getOwnerRoleEl(),
+        owner: getOwnerRoleEl(),
+        ownerrole: getEl("goal-owner-role") || getOwnerRoleEl(),
+        ownerpositionid: getEl("goal-owner-role") || getOwnerRoleEl(),
+        ownercompanyid: getOwnerCompanyEl(),
+        ownerorgid: getOwnerCompanyEl(),
+        ownerpersonid: getEl("goal-owner-person"),
+        currentownerpersonid: getEl("goal-owner-person"),
         goalstatement: getEl("goal-statement"),
         statement: getEl("goal-statement"),
         statuscode: getEl("goal-status"),
@@ -3610,18 +4818,58 @@
         "companyscope.primarycompanyid": getEl("goal-primary-company"),
         "companyscope.applicablecompanyids": getEl("goal-applicable-companies"),
         "companyscope.relatedentityscopesummary": getEl("goal-related-entity-scope-summary"),
-        "governance.evidencelink": getEl("goal-evidence-reference")
+        "governance.evidencelink": getEl("goal-evidence-reference"),
+        version: getEl("goal-version")
       });
-      const map = mergeFieldMaps(fieldErrorMap(collectCreateRequest()), inferFieldMapFromMessages(backendList, payload));
-      showErrors(backendList, map);
+      const map = mergeFieldMaps(fieldErrorMap(collectCreateRequest(), { mode }), inferFieldMapFromMessages(backendList, payload));
+      showErrors(backendList, map, { mode });
       expandErrorSections(map);
-      window.enterpriseModalFormUtils?.focusFirstInvalid?.(modalEl);
+      updateSectionCompletionStates({ payload: collectCreateRequest(), mode, fieldMap: map, snapshot: computeValidationSnapshot(collectCreateRequest()) });
+      window.enterpriseModalFormUtils?.focusFirstInvalid?.(modalEl || workspaceRoot || document);
     } finally {
-      window.enterpriseModalFormUtils?.setSubmitting?.(saveBtn, false, isEditMode ? "Save Changes" : "Create Goal");
+      window.enterpriseModalFormUtils?.setSubmitting?.(submitButton, false, idleLabel);
       if (!saveFailed) applyValidation();
     }
+  }
+
+  saveBtn?.addEventListener("click", async () => {
+    await submitGoal({ forceDraft: false });
   });
-  window.enterpriseModalFormUtils?.blockEnterSubmit?.(modalEl);
+
+  saveDraftBtn?.addEventListener("click", async () => {
+    await submitGoal({ forceDraft: true });
+  });
+
+  validateBtn?.addEventListener("click", () => {
+    hasSubmitAttempt = true;
+    const payload = collectCreateRequest();
+    activeValidationMode = normalizeValidationMode("auto", payload);
+    const mode = activeValidationMode;
+    const errors = validate(payload, { mode });
+    const fieldMap = mergeFieldMaps(fieldErrorMap(payload, { mode }), inferFieldMapFromMessages(errors, payload));
+    applyFieldErrors(payload, fieldMap, { mode });
+    showErrors(errors, fieldMap, { mode });
+    expandErrorSections(fieldMap);
+    updateSectionCompletionStates({ payload, mode, fieldMap, snapshot: computeValidationSnapshot(payload) });
+    if (!errors.length) notify("Validation passed.", "success");
+  });
+
+  workspaceCancelBtn?.addEventListener("click", async (event) => {
+    if (!isWorkspaceMode || !isDirty) return;
+    event.preventDefault();
+    const confirmed = await window.enterpriseStrategyUi?.confirm?.({
+      title: "Discard changes?",
+      message: "You have unsaved changes. Discard and go back?",
+      confirmLabel: "Discard",
+      confirmKind: "danger"
+    });
+    if (!confirmed) return;
+    isDirty = false;
+    hasSubmitAttempt = false;
+    window.location.assign(workspaceCancelBtn.getAttribute("href") || goalListUrl);
+  });
+
+  window.enterpriseModalFormUtils?.blockEnterSubmit?.(modalEl || workspaceRoot || document);
 
   exportCsvBtn?.addEventListener("click", async () => {
     const rowsToExport = getSelectedItems();
@@ -3769,6 +5017,37 @@
     window.esbpHorizonDates.initIn(modalEl || document);
     modalEl?.addEventListener("shown.bs.modal", () => window.esbpHorizonDates.initIn(modalEl));
   }
+
+  window.__goalYearlyPlanTestHooks = {
+    parseDecimal,
+    formatDecimalForInput,
+    metricThresholdsRequired,
+    syncMetricThresholdFields,
+    renderMetricYearRows,
+    collectYearlyTargetsFromRow,
+    applyMetricFlatFill,
+    copyMetricPreviousRows,
+    interpolateMetricTargets,
+    clearMetricYearRows,
+    isBudgetEnvelopeEnabled,
+    syncBudgetEnvelopeUi,
+    renderBudgetYearRows,
+    fillBudgetColumn,
+    interpolateBudgetColumn,
+    copyBudgetColumnDown,
+    clearBudgetColumn,
+    collectYearlyBudgetsFromDom,
+    metricRow,
+    getMetrics,
+    collectCreateRequest,
+    collectDraftRequiredMissing,
+    collectPublishGovernanceMissing,
+    collectKpiRowsMissingYearlyTargets,
+    computeValidationSnapshot,
+    renderValidationReadiness,
+    validate,
+    fieldErrorMap
+  };
 
   load().catch(() => { });
 })(window, document);

@@ -57,6 +57,17 @@ public static class ManagementGovernanceRegistry
                 Module("mod-kpi-scorecard", "KPI & Scorecard Management", "kpi-scorecard-management", "Scorecard publication and KPI variance visibility.", "Active", "Performance Office", "Medium", "/management-governance/enterprise-strategy-business-performance/kpis", true),
                 Module("mod-goal-cascade", "Goal Cascade & Consolidation", "goal-cascade-consolidation", "Cross-unit cascade and consolidation controls.", "Monitor", "Strategy Office", "High", "/management-governance/enterprise-strategy-business-performance/cascade/builder", true),
                 Module("mod-strategic-review", "Strategic Review Management", "strategic-review-management", "Review packs and strategic meeting cadence.", "Active", "Executive PMO", "Medium", "/management-governance/enterprise-strategy-business-performance/reviews/calendar", true)
+            },
+            sidebarChildren: new[]
+            {
+                new SidebarNavChild { Label = "Overview", Route = "/management-governance/enterprise-strategy-business-performance" },
+                new SidebarNavChild { Label = "Planning & Periods", Route = "/management-governance/enterprise-strategy-business-performance/planning" },
+                new SidebarNavChild { Label = "Goals", Route = "/management-governance/enterprise-strategy-business-performance/goals" },
+                new SidebarNavChild { Label = "Objectives", Route = "/management-governance/enterprise-strategy-business-performance/objectives" },
+                new SidebarNavChild { Label = "Strategy Alignment Register", Route = "/management-governance/enterprise-strategy-business-performance/connections" },
+                new SidebarNavChild { Label = "KPI & Scorecard", Route = "/management-governance/enterprise-strategy-business-performance/kpis" },
+                new SidebarNavChild { Label = "Cascade & Consolidation", Route = "/management-governance/enterprise-strategy-business-performance/cascade" },
+                new SidebarNavChild { Label = "Strategic Reviews", Route = "/management-governance/enterprise-strategy-business-performance/reviews" }
             }),
 
         BuildSubdomain(
@@ -110,12 +121,21 @@ public static class ManagementGovernanceRegistry
             status: "Active",
             tags: new[] { "delivery", "execution", "dependency" },
             dependencies: new[] { "resource-capacity-management", "decisioning-reviews-management-cadence" },
+            routeOverride: "/management-governance/delivery-execution",
             modules: new[]
             {
-                Module("mod-initiative-management", "Initiative Management", "initiative-management", "Initiative-level orchestration and status.", "Active", "Delivery PMO", "Medium", "/management-governance/modules/mod-initiative-management", false),
-                Module("mod-program-project-management", "Program & Project Management", "program-project-management", "Program/project governance and health rollups.", "Active", "Delivery PMO", "Medium", "/management-governance/modules/mod-program-project-management", false),
-                Module("mod-milestone-dependency", "Milestone & Dependency Management", "milestone-dependency-management", "Critical path and dependency blockers.", "Monitor", "Delivery PMO", "High", "/management-governance/modules/mod-milestone-dependency", false),
+                Module("mod-initiative-management", "Initiative Management", "initiative-management", "Initiative-level orchestration and status.", "Active", "Delivery PMO", "Medium", "/management-governance/delivery-execution/initiatives", true),
+                Module("mod-program-project-management", "Program & Project Management", "program-project-management", "Program/project governance and health rollups.", "Active", "Delivery PMO", "Medium", "/management-governance/delivery-execution/projects", true),
+                Module("mod-milestone-dependency", "Milestone & Dependency Management", "milestone-dependency-management", "Critical path and dependency blockers.", "Monitor", "Delivery PMO", "High", "/management-governance/delivery-execution/delivery-map", true),
                 Module("mod-delivery-status", "Delivery Status Reporting", "delivery-status-reporting", "Cross-portfolio status signal publication.", "Active", "Delivery PMO", "Low", "/TaskReports/TaskReport", true)
+            },
+            sidebarChildren: new[]
+            {
+                new SidebarNavChild { Label = "Overview", Route = "/management-governance/delivery-execution" },
+                new SidebarNavChild { Label = "Initiatives", Route = "/management-governance/delivery-execution/initiatives" },
+                new SidebarNavChild { Label = "Projects", Route = "/management-governance/delivery-execution/projects" },
+                new SidebarNavChild { Label = "Programs", Route = "/management-governance/delivery-execution/programs" },
+                new SidebarNavChild { Label = "Delivery Map / Dependencies", Route = "/management-governance/delivery-execution/delivery-map" }
             }),
 
         BuildSubdomain(

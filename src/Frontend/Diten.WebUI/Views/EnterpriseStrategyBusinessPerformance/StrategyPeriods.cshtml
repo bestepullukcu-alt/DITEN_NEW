@@ -1,93 +1,132 @@
 @model Diten.WebUI.Models.EnterpriseStrategy.EnterpriseStrategyPageViewModel
 @{
     ViewData["Title"] = "Strategy Periods";
+    ViewData["Active"] = "periods";
 }
 @await Html.PartialAsync("Components/_SubdomainShell", Model)
 
-<div class="planning-module-page strategy-periods-page row g-3">
+<div class="planning-workspace strategy-periods-page es-planning-page-shell row g-3">
     <div class="col-12">
-        <div class="card esbp-toolbar-card">
-            <div class="card-body py-2">
-                <ul class="nav nav-pills planning-module-subtabs">
-                    <li class="nav-item">
-                        <a class="nav-link" href="/management-governance/enterprise-strategy-business-performance/planning/cycles">Planning Cycles</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link active" href="/management-governance/enterprise-strategy-business-performance/planning/strategy-periods">Strategy Periods</a>
-                    </li>
-                </ul>
+        @await Html.PartialAsync(
+            "Components/Planning/_WorkspaceHero",
+            viewData: new ViewDataDictionary(ViewData)
+            {
+                ["HeroTitle"] = "Planning & Periods Control Tower",
+                ["HeroSubtitle"] = "Govern strategy periods by scope, cadence, and parent-cycle compatibility with clear readiness signaling.",
+                ["HeroBadgeText"] = "Strategy Period Workspace",
+                ["HeroBadgeClass"] = "is-info",
+                ["HeroNote"] = "Use this view to manage period lifecycle and downstream usage fit."
+            })
+    </div>
+
+    <div class="col-12">
+        @await Html.PartialAsync("Components/Planning/_WorkspaceSubtabs")
+    </div>
+
+    <div class="col-12">
+        <section class="es-workspace-block">
+            @await Html.PartialAsync(
+                "Components/Planning/_SectionCardHeader",
+                viewData: new ViewDataDictionary(ViewData)
+                {
+                    ["SectionNumber"] = "01",
+                    ["SectionTitle"] = "Workspace Snapshot",
+                    ["SectionSubtitle"] = "Live status and usage indicators for strategy period governance.",
+                    ["SectionStatusText"] = "Live",
+                    ["SectionStatusClass"] = "is-ready"
+                })
+            <div class="row g-2 planning-summary-cards">
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="card esbp-table-card planning-stat-card h-100">
+                        <div class="card-body">
+                            <div class="planning-stat-label">Total Strategy Periods</div>
+                            <div id="strategy-period-total" class="planning-stat-value">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="card esbp-table-card planning-stat-card h-100">
+                        <div class="card-body">
+                            <div class="planning-stat-label">Active Strategy Periods</div>
+                            <div id="strategy-period-active" class="planning-stat-value">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="card esbp-table-card planning-stat-card h-100">
+                        <div class="card-body">
+                            <div class="planning-stat-label">Draft Strategy Periods</div>
+                            <div id="strategy-period-draft" class="planning-stat-value">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="card esbp-table-card planning-stat-card h-100">
+                        <div class="card-body">
+                            <div class="planning-stat-label">Periods in Use</div>
+                            <div id="strategy-period-in-use" class="planning-stat-value">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-12">
+        <div class="card esbp-toolbar-card es-workspace-block-card">
+            <div class="card-body">
+                @await Html.PartialAsync(
+                    "Components/Planning/_SectionCardHeader",
+                    viewData: new ViewDataDictionary(ViewData)
+                    {
+                        ["SectionNumber"] = "02",
+                        ["SectionTitle"] = "Filters & Actions",
+                        ["SectionSubtitle"] = "Filter by lifecycle and scope, then execute period management actions.",
+                        ["SectionStatusText"] = "Optional",
+                        ["SectionStatusClass"] = "is-info"
+                    })
+                <div class="planning-filter-toolbar">
+                    <div class="planning-filter-group periods">
+                        <input id="strategy-period-search" class="form-control form-control-sm" placeholder="Search code or name" />
+                        <select id="strategy-period-status-filter" class="form-select form-select-sm">
+                            <option value="">All statuses</option>
+                        </select>
+                        <select id="strategy-period-cycle-filter" class="form-select form-select-sm">
+                            <option value="">All planning cycles</option>
+                        </select>
+                        <select id="strategy-period-company-filter" class="form-select form-select-sm">
+                            <option value="">All companies</option>
+                        </select>
+                        <select id="strategy-period-review-filter" class="form-select form-select-sm">
+                            <option value="">All review cadences</option>
+                        </select>
+                    </div>
+                    <div class="planning-action-group">
+                        <button id="strategy-period-reset" class="btn btn-outline-secondary btn-sm" type="button">Reset</button>
+                        <button id="strategy-period-refresh" class="btn btn-outline-secondary btn-sm" type="button">Refresh</button>
+                        <a class="btn btn-primary btn-sm esbp-create-btn" href="/management-governance/enterprise-strategy-business-performance/planning/strategy-periods/create">Create Strategy Period</a>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="col-12">
-        <div class="row g-2 planning-summary-cards">
-            <div class="col-12 col-md-6 col-xl-3">
-                <div class="card esbp-table-card h-100">
-                    <div class="card-body">
-                        <div class="small text-muted">Total Strategy Periods</div>
-                        <div id="strategy-period-total" class="h4 mb-0">0</div>
-                    </div>
-                </div>
+        <div class="card esbp-table-card es-workspace-block-card">
+            <div class="card-body pb-0">
+                @await Html.PartialAsync(
+                    "Components/Planning/_SectionCardHeader",
+                    viewData: new ViewDataDictionary(ViewData)
+                    {
+                        ["SectionNumber"] = "03",
+                        ["SectionTitle"] = "Strategy Period Register",
+                        ["SectionSubtitle"] = "Governed period records with status, usage context, and lifecycle actions.",
+                        ["SectionStatusText"] = "Managed",
+                        ["SectionStatusClass"] = "is-info"
+                    })
             </div>
-            <div class="col-12 col-md-6 col-xl-3">
-                <div class="card esbp-table-card h-100">
-                    <div class="card-body">
-                        <div class="small text-muted">Active Strategy Periods</div>
-                        <div id="strategy-period-active" class="h4 mb-0">0</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 col-md-6 col-xl-3">
-                <div class="card esbp-table-card h-100">
-                    <div class="card-body">
-                        <div class="small text-muted">Draft Strategy Periods</div>
-                        <div id="strategy-period-draft" class="h4 mb-0">0</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 col-md-6 col-xl-3">
-                <div class="card esbp-table-card h-100">
-                    <div class="card-body">
-                        <div class="small text-muted">Periods in Use</div>
-                        <div id="strategy-period-in-use" class="h4 mb-0">0</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-12">
-        <div class="card esbp-toolbar-card">
-            <div class="card-body planning-filter-toolbar">
-                <div class="planning-filter-group">
-                    <input id="strategy-period-search" class="form-control form-control-sm" placeholder="Search code or name" />
-                    <select id="strategy-period-status-filter" class="form-select form-select-sm">
-                        <option value="">All statuses</option>
-                    </select>
-                    <select id="strategy-period-cycle-filter" class="form-select form-select-sm">
-                        <option value="">All planning cycles</option>
-                    </select>
-                    <select id="strategy-period-company-filter" class="form-select form-select-sm">
-                        <option value="">All companies</option>
-                    </select>
-                    <select id="strategy-period-review-filter" class="form-select form-select-sm">
-                        <option value="">All review cadences</option>
-                    </select>
-                </div>
-                <div class="planning-action-group">
-                    <button id="strategy-period-reset" class="btn btn-outline-secondary btn-sm" type="button">Reset</button>
-                    <button id="strategy-period-refresh" class="btn btn-outline-secondary btn-sm" type="button">Refresh</button>
-                    <button id="strategy-period-create" class="btn btn-primary btn-sm esbp-create-btn" type="button">Create</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-12">
-        <div class="card esbp-table-card">
-            <div class="table-responsive">
-                <table class="table mb-0" id="strategy-periods-table">
+            <div class="es-table-shell strategy-period-register-shell table-responsive">
+                <table class="table strategy-period-register-table" id="strategy-periods-table">
                     <thead>
                         <tr>
                             <th>Name</th>
@@ -112,100 +151,162 @@
 </div>
 
 <div class="modal fade es-modal" id="strategyPeriodEditorModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+    <div class="modal-dialog modal-dialog-scrollable modal-xl">
         <div class="modal-content">
             <div class="modal-header">
                 <div>
-                    <h5 class="modal-title" id="strategy-period-modal-title">Create Strategy Period</h5>
-                    <p class="small text-muted mb-0">Define period identity, scope, and review cadence within a planning cycle.</p>
+                    <h5 class="modal-title es-workspace-modal-title" id="strategy-period-modal-title">Create Strategy Period</h5>
+                    <p class="small text-muted mb-0">Scoped strategy-period workspace aligned with Goal Create form quality and readiness visibility.</p>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body es-workspace-modal-body">
                 <div id="strategy-period-form-error" class="alert alert-danger d-none mb-3 es-validation-summary" role="alert" aria-live="assertive"></div>
-                <div class="es-form-section-header">
-                    <h6 class="mb-1">1. Identity</h6>
-                </div>
-                <div class="row g-2 mb-3">
-                    <div class="col-12">
-                        <label class="form-label es-required" for="strategy-period-cycle">Parent Planning Cycle</label>
-                        <select id="strategy-period-cycle" class="form-select"><option value="">Select</option></select>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label class="form-label es-required" for="strategy-period-name">Name</label>
-                        <input id="strategy-period-name" class="form-control" />
-                        <div class="small text-muted">Code is generated automatically and managed in the background.</div>
-                    </div>
-                    <input id="strategy-period-code" type="hidden" />
-                    <div class="col-12">
-                        <label class="form-label es-required" for="strategy-period-owner">Owner (Employee)</label>
-                        <select id="strategy-period-owner" class="form-select">
-                            <option value="">Select owner</option>
-                        </select>
-                        <div class="small text-muted">Governance accountability owner: Employee - Position - Company/Scope.</div>
-                    </div>
-                </div>
 
-                <div class="es-form-section-header">
-                    <h6 class="mb-1">2. Scope</h6>
-                </div>
-                <div class="row g-2 mb-3">
-                    <div class="col-12 col-md-4">
-                        <label class="form-label es-required" for="strategy-period-company">Company</label>
-                        <select id="strategy-period-company" class="form-select">
-                            <option value="">Select company</option>
-                        </select>
-                    </div>
-                    <div class="col-12 col-md-4">
-                        <label class="form-label" for="strategy-period-bu">Business Unit / Function</label>
-                        <select id="strategy-period-bu" class="form-select">
-                            <option value="">Select business unit</option>
-                        </select>
-                    </div>
-                    <div class="col-12 col-md-4">
-                        <label class="form-label" for="strategy-period-region">Region / Geography</label>
-                        <select id="strategy-period-region" class="form-select">
-                            <option value="">Select region</option>
-                        </select>
-                    </div>
-                    <div class="col-12">
-                        <div class="form-check mb-1">
-                            <input class="form-check-input" type="checkbox" id="strategy-period-default" />
-                            <label class="form-check-label" for="strategy-period-default">Is Default for Scope</label>
+                <section class="es-workspace-section" id="strategy-period-sec-identity">
+                    @await Html.PartialAsync(
+                        "Components/Planning/_SectionCardHeader",
+                        viewData: new ViewDataDictionary(ViewData)
+                        {
+                            ["SectionNumber"] = "1",
+                            ["SectionTitle"] = "Period Identity *",
+                            ["SectionSubtitle"] = "Parent cycle, naming, and ownership metadata.",
+                            ["SectionStatusId"] = "strategy-period-sec-identity-state",
+                            ["SectionStatusText"] = "Blocked",
+                            ["SectionStatusClass"] = "is-blocked"
+                        })
+                    <div class="row g-2">
+                        <div class="col-12 form-control-validation">
+                            <label class="form-label es-required" for="strategy-period-cycle">Parent Planning Cycle</label>
+                            <select id="strategy-period-cycle" class="form-select"><option value="">Select</option></select>
                         </div>
-                        <div class="small text-muted">Use default only for the primary period expected to be auto-resolved for this scope.</div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label es-required" for="strategy-period-name">Name</label>
+                            <input id="strategy-period-name" class="form-control" />
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            <label class="form-label" for="strategy-period-code">Code <span class="es-field-tag tag-system">System-managed</span></label>
+                            <input id="strategy-period-code" class="form-control" readonly />
+                        </div>
+                        <div class="col-12 form-control-validation">
+                            <label class="form-label es-required" for="strategy-period-owner">Owner (Employee)</label>
+                            <select id="strategy-period-owner" class="form-select">
+                                <option value="">Select owner</option>
+                            </select>
+                            <div class="small text-muted">Owner is filtered by selected cycle scope where applicable.</div>
+                        </div>
                     </div>
-                </div>
+                </section>
 
-                <div class="es-form-section-header">
-                    <h6 class="mb-1">3. Timing &amp; Review</h6>
-                    <div class="small text-muted">End Date must be on or after Start Date.</div>
-                    <div class="small text-muted">Active strategy periods are assignable to goals in matching scope and date range.</div>
-                </div>
-                <div class="row g-2 mb-3">
-                    <div class="col-12 col-md-4">
-                        <label class="form-label es-required" for="strategy-period-review">Review Cadence</label>
-                        <select id="strategy-period-review" class="form-select"><option value="">Select</option></select>
+                <section class="es-workspace-section" id="strategy-period-sec-scope">
+                    @await Html.PartialAsync(
+                        "Components/Planning/_SectionCardHeader",
+                        viewData: new ViewDataDictionary(ViewData)
+                        {
+                            ["SectionNumber"] = "2",
+                            ["SectionTitle"] = "Scope *",
+                            ["SectionSubtitle"] = "Company, BU/function, region, and default-for-scope controls.",
+                            ["SectionStatusId"] = "strategy-period-sec-scope-state",
+                            ["SectionStatusText"] = "Blocked",
+                            ["SectionStatusClass"] = "is-blocked"
+                        })
+                    <div class="row g-2">
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label es-required" for="strategy-period-company">Company</label>
+                            <select id="strategy-period-company" class="form-select">
+                                <option value="">Select company</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label" for="strategy-period-bu">Business Unit / Function <span class="es-field-tag tag-optional">Optional</span></label>
+                            <select id="strategy-period-bu" class="form-select">
+                                <option value="">Select business unit</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label" for="strategy-period-region">Region / Geography <span class="es-field-tag tag-optional">Optional</span></label>
+                            <select id="strategy-period-region" class="form-select">
+                                <option value="">Select region</option>
+                            </select>
+                        </div>
+                        <div class="col-12 form-control-validation">
+                            <div class="form-check mb-1">
+                                <input class="form-check-input" type="checkbox" id="strategy-period-default" />
+                                <label class="form-check-label" for="strategy-period-default">Is Default for Scope</label>
+                            </div>
+                            <div class="small text-muted">Only one active default should exist per scope combination.</div>
+                        </div>
+                        <div class="col-12 form-control-validation">
+                            <label class="form-label" for="strategy-period-scope-summary">Derived Scope Summary <span class="es-field-tag tag-derived">Derived</span></label>
+                            <input id="strategy-period-scope-summary" class="form-control" readonly />
+                        </div>
                     </div>
-                    <div class="col-12 col-md-4">
-                        <label class="form-label es-required" for="strategy-period-start">Start Date</label>
-                        <input id="strategy-period-start" type="date" class="form-control" />
-                    </div>
-                    <div class="col-12 col-md-4">
-                        <label class="form-label es-required" for="strategy-period-end">End Date</label>
-                        <input id="strategy-period-end" type="date" class="form-control" />
-                    </div>
-                </div>
+                </section>
 
-                <div class="es-form-section-header">
-                    <h6 class="mb-1">4. Notes</h6>
-                </div>
-                <div class="row g-2">
-                    <div class="col-12">
-                        <label class="form-label" for="strategy-period-notes">Notes</label>
-                        <textarea id="strategy-period-notes" class="form-control" rows="2"></textarea>
+                <section class="es-workspace-section" id="strategy-period-sec-timing">
+                    @await Html.PartialAsync(
+                        "Components/Planning/_SectionCardHeader",
+                        viewData: new ViewDataDictionary(ViewData)
+                        {
+                            ["SectionNumber"] = "3",
+                            ["SectionTitle"] = "Timing & Review *",
+                            ["SectionSubtitle"] = "Date range must fit parent cycle horizon and keep Start/End consistency.",
+                            ["SectionStatusId"] = "strategy-period-sec-timing-state",
+                            ["SectionStatusText"] = "Blocked",
+                            ["SectionStatusClass"] = "is-blocked"
+                        })
+                    <div class="row g-2">
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label es-required" for="strategy-period-review">Review Cadence</label>
+                            <select id="strategy-period-review" class="form-select"><option value="">Select</option></select>
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label es-required" for="strategy-period-start">Start Date</label>
+                            <input id="strategy-period-start" type="date" class="form-control" />
+                        </div>
+                        <div class="col-12 col-md-4 form-control-validation">
+                            <label class="form-label es-required" for="strategy-period-end">End Date</label>
+                            <input id="strategy-period-end" type="date" class="form-control" />
+                        </div>
+                        <div class="col-12">
+                            <div id="strategy-period-parent-horizon-hint" class="small text-muted">Parent cycle horizon constraints are validated automatically.</div>
+                        </div>
                     </div>
-                </div>
+                </section>
+
+                <section class="es-workspace-section" id="strategy-period-sec-notes">
+                    @await Html.PartialAsync(
+                        "Components/Planning/_SectionCardHeader",
+                        viewData: new ViewDataDictionary(ViewData)
+                        {
+                            ["SectionNumber"] = "4",
+                            ["SectionTitle"] = "Notes",
+                            ["SectionSubtitle"] = "Context notes for operating teams and governance reviewers.",
+                            ["SectionStatusText"] = "Optional",
+                            ["SectionStatusClass"] = "is-info"
+                        })
+                    <div class="row g-2">
+                        <div class="col-12 form-control-validation">
+                            <label class="form-label" for="strategy-period-notes">Notes <span class="es-field-tag tag-optional">Optional</span></label>
+                            <textarea id="strategy-period-notes" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                @await Html.PartialAsync(
+                    "Components/Planning/_ReadinessPanel",
+                    viewData: new ViewDataDictionary(ViewData)
+                    {
+                        ["ReadinessPanelId"] = "strategy-period-readiness-panel",
+                        ["ReadinessIndicatorId"] = "strategy-period-readiness-indicator",
+                        ["ReadinessIndicatorText"] = "Readiness: Blocked",
+                        ["ReadinessTextId"] = "strategy-period-readiness-text",
+                        ["ReadinessText"] = "Complete required fields to save this Strategy Period.",
+                        ["ReadinessMissingId"] = "strategy-period-readiness-missing",
+                        ["ReadinessMissingTitle"] = "Missing required fields",
+                        ["ReadinessBlockersId"] = "strategy-period-readiness-blockers",
+                        ["ReadinessBlockersTitle"] = "Conflicts / blockers"
+                    })
             </div>
             <div class="modal-footer sticky-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -214,34 +315,6 @@
         </div>
     </div>
 </div>
-
-<style>
-    .planning-module-page .planning-module-subtabs .nav-link { padding: .38rem .75rem; font-size: .82rem; }
-    .planning-module-page .planning-summary-cards .card-body { padding: .75rem .9rem; }
-    .planning-module-page .planning-filter-toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .65rem;
-        align-items: center;
-        justify-content: space-between;
-    }
-    .planning-module-page .planning-filter-group {
-        display: grid;
-        grid-template-columns: minmax(220px, 1.3fr) minmax(150px, .9fr) minmax(210px, 1.1fr) minmax(170px, 1fr) minmax(170px, 1fr);
-        gap: .5rem;
-        flex: 1 1 auto;
-    }
-    .planning-module-page .planning-action-group { display: flex; gap: .5rem; flex-wrap: wrap; }
-    @@media (max-width: 1280px) {
-        .planning-module-page .planning-filter-group { grid-template-columns: repeat(3, minmax(180px, 1fr)); }
-    }
-    @@media (max-width: 900px) {
-        .planning-module-page .planning-filter-group { grid-template-columns: repeat(2, minmax(180px, 1fr)); }
-    }
-    @@media (max-width: 768px) {
-        .planning-module-page .planning-filter-group { grid-template-columns: 1fr; }
-    }
-</style>
 
 @section Scripts {
     <script src="~/assets/js/pages/enterprise-strategy/strategy-apis.js" asp-append-version="true"></script>

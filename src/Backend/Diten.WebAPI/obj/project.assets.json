@@ -1821,38 +1821,46 @@
     ]
   },
   "packageFolders": {
-    "/Users/natig/.nuget/packages/": {}
+    "C:\\Users\\user\\.nuget\\packages\\": {},
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.WebAPI/Diten.WebAPI.csproj",
+      "projectUniqueName": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.WebAPI\\Diten.WebAPI.csproj",
       "projectName": "Diten.WebAPI",
-      "projectPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.WebAPI/Diten.WebAPI.csproj",
-      "packagesPath": "/Users/natig/.nuget/packages/",
-      "outputPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.WebAPI/obj/",
+      "projectPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.WebAPI\\Diten.WebAPI.csproj",
+      "packagesPath": "C:\\Users\\user\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.WebAPI\\obj\\",
       "projectStyle": "PackageReference",
+      "fallbackFolders": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+      ],
       "configFilePaths": [
-        "/Users/natig/.nuget/NuGet/NuGet.Config"
+        "C:\\Users\\user\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
       "originalTargetFrameworks": [
         "net8.0"
       ],
       "sources": {
+        "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
+        "C:\\Program Files\\dotnet\\library-packs": {},
         "https://api.nuget.org/v3/index.json": {}
       },
       "frameworks": {
         "net8.0": {
           "targetAlias": "net8.0",
           "projectReferences": {
-            "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application/Diten.Application.csproj": {
-              "projectPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Application/Diten.Application.csproj"
+            "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Application\\Diten.Application.csproj": {
+              "projectPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Application\\Diten.Application.csproj"
             },
-            "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Infrastructure/Diten.Infrastructure.csproj": {
-              "projectPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Infrastructure/Diten.Infrastructure.csproj"
+            "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Infrastructure\\Diten.Infrastructure.csproj": {
+              "projectPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Infrastructure\\Diten.Infrastructure.csproj"
             },
-            "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/Diten.Persistence.csproj": {
-              "projectPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Persistence/Diten.Persistence.csproj"
+            "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Persistence\\Diten.Persistence.csproj": {
+              "projectPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Persistence\\Diten.Persistence.csproj"
             }
           }
         }
@@ -1866,7 +1874,8 @@
         "enableAudit": "true",
         "auditLevel": "low",
         "auditMode": "direct"
-      }
+      },
+      "SdkAnalysisLevel": "10.0.100"
     },
     "frameworks": {
       "net8.0": {
@@ -1908,7 +1917,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "/Users/natig/.dotnet/sdk/8.0.417/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.100-rc.2.25502.107/PortableRuntimeIdentifierGraph.json"
       }
     }
   }

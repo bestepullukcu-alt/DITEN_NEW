@@ -133,6 +133,22 @@ public sealed class DeleteConnectionCommandHandler : IRequestHandler<DeleteConne
         _service.DeleteAsync(request.ConnectionId, cancellationToken);
 }
 
+public sealed class CreateInitiativeCommandHandler : IRequestHandler<CreateInitiativeCommand, Result<InitiativeStrategyLinkViewDto>>
+{
+    private readonly IInitiativeOrchestrationService _service;
+    public CreateInitiativeCommandHandler(IInitiativeOrchestrationService service) => _service = service;
+    public Task<Result<InitiativeStrategyLinkViewDto>> Handle(CreateInitiativeCommand request, CancellationToken cancellationToken) =>
+        _service.CreateAsync(request.Initiative, request.Actor, request.CorrelationId, cancellationToken);
+}
+
+public sealed class UpdateInitiativeCommandHandler : IRequestHandler<UpdateInitiativeCommand, Result<InitiativeStrategyLinkViewDto>>
+{
+    private readonly IInitiativeOrchestrationService _service;
+    public UpdateInitiativeCommandHandler(IInitiativeOrchestrationService service) => _service = service;
+    public Task<Result<InitiativeStrategyLinkViewDto>> Handle(UpdateInitiativeCommand request, CancellationToken cancellationToken) =>
+        _service.UpdateAsync(request.InitiativeId, request.Initiative, request.ExpectedVersion, request.Actor, request.CorrelationId, cancellationToken);
+}
+
 public sealed class UpsertInitiativeStrategyLinkCommandHandler : IRequestHandler<UpsertInitiativeStrategyLinkCommand, Result<InitiativeStrategyLinkViewDto>>
 {
     private readonly IInitiativeOrchestrationService _service;
@@ -163,6 +179,22 @@ public sealed class SyncInitiativesCommandHandler : IRequestHandler<SyncInitiati
     public SyncInitiativesCommandHandler(IInitiativeOrchestrationService service) => _service = service;
     public Task<Result<SyncResultDto>> Handle(SyncInitiativesCommand request, CancellationToken cancellationToken) =>
         _service.SyncAsync(request.CorrelationId, request.Actor, cancellationToken);
+}
+
+public sealed class CreateProjectCommandHandler : IRequestHandler<CreateProjectCommand, Result<ProjectStrategyLinkViewDto>>
+{
+    private readonly IProjectOrchestrationService _service;
+    public CreateProjectCommandHandler(IProjectOrchestrationService service) => _service = service;
+    public Task<Result<ProjectStrategyLinkViewDto>> Handle(CreateProjectCommand request, CancellationToken cancellationToken) =>
+        _service.CreateAsync(request.Project, request.Actor, request.CorrelationId, cancellationToken);
+}
+
+public sealed class UpdateProjectCommandHandler : IRequestHandler<UpdateProjectCommand, Result<ProjectStrategyLinkViewDto>>
+{
+    private readonly IProjectOrchestrationService _service;
+    public UpdateProjectCommandHandler(IProjectOrchestrationService service) => _service = service;
+    public Task<Result<ProjectStrategyLinkViewDto>> Handle(UpdateProjectCommand request, CancellationToken cancellationToken) =>
+        _service.UpdateAsync(request.ProjectId, request.Project, request.ExpectedVersion, request.Actor, request.CorrelationId, cancellationToken);
 }
 
 public sealed class UpsertProjectStrategyLinkCommandHandler : IRequestHandler<UpsertProjectStrategyLinkCommand, Result<ProjectStrategyLinkViewDto>>

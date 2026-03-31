@@ -7,6 +7,9 @@ public sealed class PlanningCycleListItemDto
     public string Name { get; set; } = string.Empty;
     public string PlanningCycleType { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public string OwnerCompanyId { get; set; } = string.Empty;
+    public string? OwnerPositionId { get; set; }
+    public string? CurrentOwnerPersonId { get; set; }
     public string OwnerId { get; set; } = string.Empty;
     public DateTime EffectiveFrom { get; set; }
     public DateTime EffectiveTo { get; set; }
@@ -20,6 +23,9 @@ public sealed class PlanningCycleDetailDto
     public string PlanningCycleType { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public string OwnerCompanyId { get; set; } = string.Empty;
+    public string? OwnerPositionId { get; set; }
+    public string? CurrentOwnerPersonId { get; set; }
     public string OwnerId { get; set; } = string.Empty;
     public DateTime EffectiveFrom { get; set; }
     public DateTime EffectiveTo { get; set; }
@@ -37,6 +43,9 @@ public sealed class CreatePlanningCycleRequest
     public string PlanningCycleType { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string? Status { get; set; }
+    public string? OwnerCompanyId { get; set; }
+    public string? OwnerPositionId { get; set; }
+    public string? CurrentOwnerPersonId { get; set; }
     public string? OwnerId { get; set; }
     public DateTime EffectiveFrom { get; set; }
     public DateTime EffectiveTo { get; set; }
@@ -49,6 +58,9 @@ public sealed class UpdatePlanningCycleRequest
     public string PlanningCycleType { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string? Status { get; set; }
+    public string? OwnerCompanyId { get; set; }
+    public string? OwnerPositionId { get; set; }
+    public string? CurrentOwnerPersonId { get; set; }
     public string? OwnerId { get; set; }
     public DateTime EffectiveFrom { get; set; }
     public DateTime EffectiveTo { get; set; }
@@ -62,8 +74,10 @@ public sealed class StrategyPeriodListItemDto
     public string PlanningCycleName { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public string OwnerCompanyId { get; set; } = string.Empty;
     public string OwnerEmployeeId { get; set; } = string.Empty;
     public string? OwnerPositionId { get; set; }
+    public string CurrentOwnerPersonId { get; set; } = string.Empty;
     public string CompanyId { get; set; } = string.Empty;
     public string? BusinessUnitId { get; set; }
     public string? RegionId { get; set; }
@@ -82,8 +96,10 @@ public sealed class StrategyPeriodDetailDto
     public string PlanningCycleName { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public string OwnerCompanyId { get; set; } = string.Empty;
     public string OwnerEmployeeId { get; set; } = string.Empty;
     public string? OwnerPositionId { get; set; }
+    public string CurrentOwnerPersonId { get; set; } = string.Empty;
     public string CompanyId { get; set; } = string.Empty;
     public string? BusinessUnitId { get; set; }
     public string? RegionId { get; set; }
@@ -107,8 +123,10 @@ public sealed class CreateStrategyPeriodRequest
     public string PlanningCycleId { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public string OwnerCompanyId { get; set; } = string.Empty;
     public string OwnerEmployeeId { get; set; } = string.Empty;
     public string? OwnerPositionId { get; set; }
+    public string CurrentOwnerPersonId { get; set; } = string.Empty;
     public string CompanyId { get; set; } = string.Empty;
     public string? BusinessUnitId { get; set; }
     public string? RegionId { get; set; }
@@ -127,8 +145,10 @@ public sealed class UpdateStrategyPeriodRequest
     public string PlanningCycleId { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public string OwnerCompanyId { get; set; } = string.Empty;
     public string OwnerEmployeeId { get; set; } = string.Empty;
     public string? OwnerPositionId { get; set; }
+    public string CurrentOwnerPersonId { get; set; } = string.Empty;
     public string CompanyId { get; set; } = string.Empty;
     public string? BusinessUnitId { get; set; }
     public string? RegionId { get; set; }

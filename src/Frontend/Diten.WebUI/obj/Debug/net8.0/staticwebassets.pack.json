@@ -2285,6 +2285,18 @@
       "PackagePath": "staticwebassets/assets/js/pages/decomposition/decompositionPage.js"
     },
     {
+      "Id": "/Users/natig/Documents/DITEN_NEW AG/src/Frontend/Diten.WebUI/wwwroot/assets/js/pages/delivery-execution/initiative-detail.js",
+      "PackagePath": "staticwebassets/assets/js/pages/delivery-execution/initiative-detail.js"
+    },
+    {
+      "Id": "/Users/natig/Documents/DITEN_NEW AG/src/Frontend/Diten.WebUI/wwwroot/assets/js/pages/delivery-execution/initiative-workspace.js",
+      "PackagePath": "staticwebassets/assets/js/pages/delivery-execution/initiative-workspace.js"
+    },
+    {
+      "Id": "/Users/natig/Documents/DITEN_NEW AG/src/Frontend/Diten.WebUI/wwwroot/assets/js/pages/delivery-execution/initiatives.js",
+      "PackagePath": "staticwebassets/assets/js/pages/delivery-execution/initiatives.js"
+    },
+    {
       "Id": "/Users/natig/Documents/DITEN_NEW AG/src/Frontend/Diten.WebUI/wwwroot/assets/js/pages/demand-ideas/demandIdeaCapture.js",
       "PackagePath": "staticwebassets/assets/js/pages/demand-ideas/demandIdeaCapture.js"
     },
@@ -2363,6 +2375,10 @@
     {
       "Id": "/Users/natig/Documents/DITEN_NEW AG/src/Frontend/Diten.WebUI/wwwroot/assets/js/pages/enterprise-strategy/initiative-detail.js",
       "PackagePath": "staticwebassets/assets/js/pages/enterprise-strategy/initiative-detail.js"
+    },
+    {
+      "Id": "/Users/natig/Documents/DITEN_NEW AG/src/Frontend/Diten.WebUI/wwwroot/assets/js/pages/enterprise-strategy/initiative-workspace.js",
+      "PackagePath": "staticwebassets/assets/js/pages/enterprise-strategy/initiative-workspace.js"
     },
     {
       "Id": "/Users/natig/Documents/DITEN_NEW AG/src/Frontend/Diten.WebUI/wwwroot/assets/js/pages/enterprise-strategy/initiatives.js",
@@ -2455,6 +2471,10 @@
     {
       "Id": "/Users/natig/Documents/DITEN_NEW AG/src/Frontend/Diten.WebUI/wwwroot/assets/js/pages/enterprise-strategy/project-ppm-form-init.js",
       "PackagePath": "staticwebassets/assets/js/pages/enterprise-strategy/project-ppm-form-init.js"
+    },
+    {
+      "Id": "/Users/natig/Documents/DITEN_NEW AG/src/Frontend/Diten.WebUI/wwwroot/assets/js/pages/enterprise-strategy/project-workspace.js",
+      "PackagePath": "staticwebassets/assets/js/pages/enterprise-strategy/project-workspace.js"
     },
     {
       "Id": "/Users/natig/Documents/DITEN_NEW AG/src/Frontend/Diten.WebUI/wwwroot/assets/js/pages/enterprise-strategy/projects.js",

@@ -242,7 +242,11 @@
                     <ul class="menu-sub">
                       @foreach (var child in subdomain.SidebarChildren)
                       {
-                        var childActive = currentPath.StartsWith(child.Route.ToLowerInvariant())
+                        var childPath = child.Route.ToLowerInvariant();
+                        var isSubdomainOverview = string.Equals(childPath, subdomainPathPrefix, StringComparison.Ordinal);
+                        var childActive = (isSubdomainOverview
+                                ? string.Equals(currentPath.TrimEnd('/'), childPath.TrimEnd('/'), StringComparison.Ordinal)
+                                : currentPath.StartsWith(childPath))
                             || (child.Route == ManagementGovernanceRegistry.DemandIdeasNestedRoute && isDemandIdeas)
                             || (child.Route == ManagementGovernanceRegistry.DecompositionNestedRoute && isDecomposition);
                         <li class="menu-item @(childActive ? "active" : "")">

@@ -1,4 +1,5 @@
 using Diten.Application.Dtos.EnterpriseStrategy;
+using System.Linq;
 
 namespace Diten.Application.EnterpriseStrategy.Shared;
 
@@ -47,11 +48,7 @@ public static class EnterpriseStrategyLookupCatalog
         ComplexityRiskScale = new[] { "Very High", "High", "Medium", "Low", "Critical", "Moderate" },
         LifecycleStatus = new[] { "Proposed", "Planned", "Approved", "In Progress", "Completed", "Cancelled" },
         ApprovalStatus = new[] { "Draft", "Pending Approval", "Approved", "Rejected", "Rework Required" },
-        GoalObjectiveTypes = new[]
-        {
-            "Growth", "Efficiency", "Risk Reduction", "Compliance",
-            "Customer Experience", "Capability Building", "Innovation", "Sustainability"
-        },
+        GoalObjectiveTypes = GoalTemplateTypeCatalog.AllowedTypes,
         InitiativeTypes = new[]
         {
             "Transformation Initiative", "Improvement Initiative", "Compliance Initiative",
@@ -112,6 +109,7 @@ public static class EnterpriseStrategyLookupCatalog
         BudgetTypeValues = new[] { "CapEx", "OpEx", "Mixed" },
         BudgetBasisValues = new[] { "Top-down", "Bottom-up", "Hybrid" },
         ProjectNumberingScheme = "PROJ-YYYY-NNNN",
+        Positions = new[] { "CEO", "CTO", "CFO", "Director", "Manager", "Analyst" },
         Companies = Companies
     };
 }

@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         pingBtn.addEventListener('click', async () => {
             try {
                 statusText.innerText = 'Checking...';
-                const response = await apiClient.get('system/ping');
+                const response = await apiClient.get('api/v1/system/ping');
 
                 if (response.success) {
                     statusDot.className = 'status-dot online';

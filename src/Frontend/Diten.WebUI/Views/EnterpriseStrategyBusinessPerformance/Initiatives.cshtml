@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "Initiatives";
 }
-@await Html.PartialAsync("Components/_SubdomainShell", Model)
+@await Html.PartialAsync("~/Views/EnterpriseStrategyBusinessPerformance/Components/_SubdomainShell.cshtml", Model)
 
 <div class="card mb-3 esbp-toolbar-card">
     <div class="card-body">
@@ -15,7 +15,7 @@
                 </div>
             </div>
             <div class="esbp-toolbar-actions">
-                <button id="initiative-create-ppm" class="btn btn-primary esbp-create-btn">Create</button>
+                <button id="initiative-create-ppm" class="btn btn-primary esbp-create-btn">Create Initiative</button>
                 <button id="initiative-link-existing" class="btn btn-outline-primary">Link Existing Initiative</button>
                 <div class="dropdown">
                     <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Data Actions</button>
@@ -41,7 +41,7 @@
     <div class="offcanvas-header">
         <div>
             <h5 class="offcanvas-title" id="initiative-filter-drawer-title">Filter Initiatives</h5>
-            <div class="small text-muted">Refine strategy execution initiatives without changing the page action layout.</div>
+            <div class="small text-muted">Refine delivery initiatives without changing the working page action layout.</div>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
@@ -132,7 +132,7 @@
 <div class="card mt-3 d-none" id="initiative-detail-card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <strong>Initiative Detail</strong>
-        <button id="initiative-detail-link-btn" class="btn btn-sm btn-outline-primary">Open Link Existing Initiative</button>
+        <button id="initiative-detail-link-btn" class="btn btn-sm btn-outline-primary">Open Initiative Detail</button>
     </div>
     <div class="card-body">
         <div id="initiative-detail-content" class="small text-muted"></div>
@@ -153,7 +153,7 @@
                 @{
                     ViewData["Id"] = "initiative-ppm-error";
                 }
-                @await Html.PartialAsync("Components/Forms/_ValidationSummary")
+                @await Html.PartialAsync("~/Views/EnterpriseStrategyBusinessPerformance/Components/Forms/_ValidationSummary.cshtml")
                 <div class="es-form-section-header">
                     <h6 class="mb-1">PPM Creation Basics</h6>
                     <p class="text-muted small mb-0">Required core fields for handoff to PPM.</p>
@@ -204,7 +204,7 @@
                 @{
                     ViewData["Id"] = "initiative-link-error";
                 }
-                @await Html.PartialAsync("Components/Forms/_ValidationSummary")
+                @await Html.PartialAsync("~/Views/EnterpriseStrategyBusinessPerformance/Components/Forms/_ValidationSummary.cshtml")
                 <div class="row g-2">
                     <div class="col-12"><label class="form-label es-required">Initiative search</label><input id="link-initiative-id" class="form-control" list="link-initiative-list" required /></div>
                     <div class="col-12"><label class="form-label es-required">Parent Objective</label><input id="link-parent-objective" class="form-control" list="ppm-objective-list" required /></div>

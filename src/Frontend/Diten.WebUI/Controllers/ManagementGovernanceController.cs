@@ -50,6 +50,11 @@ public sealed class ManagementGovernanceController : Controller
             return Redirect("/management-governance/enterprise-strategy-business-performance");
         }
 
+        if (string.Equals(slug, "delivery-execution-management", StringComparison.OrdinalIgnoreCase))
+        {
+            return Redirect("/management-governance/delivery-execution");
+        }
+
         var subdomain = _adapter.UseSubdomainSummary(slug);
         if (subdomain == null)
         {

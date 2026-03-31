@@ -1,77 +1,188 @@
 @model Diten.WebUI.Models.EnterpriseStrategy.EnterpriseStrategyPageViewModel
 @{
     ViewData["Title"] = "Strategy Period Detail";
+    ViewData["Active"] = "periods";
     var periodId = (ViewData["StrategyPeriodId"]?.ToString() ?? string.Empty);
 }
 @await Html.PartialAsync("Components/_SubdomainShell", Model)
 
-<div class="row g-3">
-    <div class="col-12 col-lg-8">
-        <div class="card mb-3">
-            <div class="card-body d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">Strategy Period @periodId</h5>
-                <div class="btn-group btn-group-sm">
-                    <a href="/management-governance/enterprise-strategy-business-performance/planning/strategy-periods" class="btn btn-outline-secondary">Back</a>
-                    <button id="strategy-period-detail-edit" class="btn btn-primary" type="button">Edit</button>
-                    <button id="strategy-period-detail-activate" class="btn btn-outline-success" type="button">Activate</button>
-                    <button id="strategy-period-detail-archive" class="btn btn-outline-danger" type="button">Archive</button>
-                </div>
-            </div>
-        </div>
-        <div class="card mb-3">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <strong>Core Metadata</strong>
-                <span id="strategy-period-status-badge" class="badge bg-secondary">-</span>
-            </div>
+<div class="planning-workspace strategy-period-detail-page es-planning-page-shell row g-3">
+    <div class="col-12">
+        @await Html.PartialAsync("Components/Planning/_WorkspaceSubtabs")
+    </div>
+
+    <div class="col-12">
+        @await Html.PartialAsync(
+            "Components/Planning/_DetailActionHeader",
+            viewData: new ViewDataDictionary(ViewData)
+            {
+                ["DetailTitle"] = $"Strategy Period {periodId}",
+                ["DetailSubtitle"] = "Governed master-data detail for scope, cadence, and downstream assignment readiness.",
+                ["DetailBadgeId"] = "strategy-period-status-badge",
+                ["DetailBackUrl"] = "/management-governance/enterprise-strategy-business-performance/planning/strategy-periods",
+                ["DetailBackLabel"] = "Back",
+                ["DetailEditButtonId"] = "strategy-period-detail-edit",
+                ["DetailActivateButtonId"] = "strategy-period-detail-activate",
+                ["DetailArchiveButtonId"] = "strategy-period-detail-archive"
+            })
+    </div>
+
+    <div class="col-12 col-xl-8">
+        <div class="card es-detail-main-card es-workspace-block-card mb-3">
             <div class="card-body">
+                @await Html.PartialAsync(
+                    "Components/Planning/_SectionCardHeader",
+                    viewData: new ViewDataDictionary(ViewData)
+                    {
+                        ["SectionNumber"] = "01",
+                        ["SectionTitle"] = "Core Metadata",
+                        ["SectionSubtitle"] = "Parent cycle, ownership, scope, cadence, and notes in one governed record view.",
+                        ["SectionStatusText"] = "Record",
+                        ["SectionStatusClass"] = "is-info"
+                    })
                 <div id="strategy-period-detail-metadata" class="small text-muted">Loading...</div>
             </div>
         </div>
-        <div class="card">
-            <div class="card-header"><strong>Linked Usage Summary</strong></div>
+
+        <div class="card es-detail-main-card es-workspace-block-card mb-3">
             <div class="card-body">
+                @await Html.PartialAsync(
+                    "Components/Planning/_SectionCardHeader",
+                    viewData: new ViewDataDictionary(ViewData)
+                    {
+                        ["SectionNumber"] = "02",
+                        ["SectionTitle"] = "Linked Usage Summary",
+                        ["SectionSubtitle"] = "Goals and objectives currently inheriting this period context.",
+                        ["SectionStatusText"] = "Insight",
+                        ["SectionStatusClass"] = "is-info"
+                    })
+                <div class="es-usage-chip-row">
+                    <span id="strategy-period-usage-goals-chip" class="es-usage-chip">Goals: 0</span>
+                    <span id="strategy-period-usage-objectives-chip" class="es-usage-chip">Objectives: 0</span>
+                </div>
                 <div id="strategy-period-usage-summary" class="small text-muted">Loading...</div>
             </div>
         </div>
+
+        <div class="card es-detail-main-card es-workspace-block-card">
+            <div class="card-body">
+                @await Html.PartialAsync(
+                    "Components/Planning/_SectionCardHeader",
+                    viewData: new ViewDataDictionary(ViewData)
+                    {
+                        ["SectionNumber"] = "03",
+                        ["SectionTitle"] = "Constraints / Readiness",
+                        ["SectionSubtitle"] = "Assignment eligibility, scope/date fit, and lifecycle implications.",
+                        ["SectionStatusText"] = "Readiness",
+                        ["SectionStatusClass"] = "is-info"
+                    })
+                <div id="strategy-period-constraints-summary" class="small text-muted">Loading...</div>
+            </div>
+        </div>
     </div>
-    <div class="col-12 col-lg-4">
-        @await Html.PartialAsync("Components/_GovernanceSidePanel")
+
+    <div class="col-12 col-xl-4 d-flex">
+        @await Html.PartialAsync("Components/Planning/_GovernancePanel")
     </div>
 </div>
 
 <div class="modal fade es-modal" id="strategyPeriodDetailEditorModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-scrollable">
+    <div class="modal-dialog modal-dialog-scrollable modal-xl">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Edit Strategy Period</h5>
+                <div>
+                    <h5 class="modal-title es-workspace-modal-title">Edit Strategy Period</h5>
+                    <p class="small text-muted mb-0">Update scope and timing while preserving parent-cycle compatibility.</p>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                <div class="row g-2">
-                    <div class="col-12"><label class="form-label">Parent Planning Cycle</label><select id="strategy-period-detail-cycle" class="form-select"><option value="">Select</option></select></div>
-                    <div class="col-12 col-md-6"><label class="form-label">Name</label><input id="strategy-period-detail-name" class="form-control" /></div>
-                    <input id="strategy-period-detail-code" type="hidden" />
-                    <div class="col-12"><label class="form-label">Owner (Employee)</label><select id="strategy-period-detail-owner" class="form-select"><option value="">Select owner</option></select></div>
-                    <div class="col-12 col-md-6"><label class="form-label">Company</label><select id="strategy-period-detail-company" class="form-select"><option value="">Select company</option></select></div>
-                    <div class="col-12 col-md-6"><label class="form-label">Business Unit / Function</label><select id="strategy-period-detail-bu" class="form-select"><option value="">Select business unit</option></select></div>
-                    <div class="col-12 col-md-6"><label class="form-label">Region / Geography</label><select id="strategy-period-detail-region" class="form-select"><option value="">Select region</option></select></div>
-                    <div class="col-12 col-md-6"><label class="form-label">Review Cadence</label><select id="strategy-period-detail-review" class="form-select"><option value="">Select</option></select></div>
-                    <div class="col-12 col-md-6">
-                        @{ ViewData["FieldId"] = "strategy-period-detail-start"; ViewData["Label"] = "Start Date"; ViewData["Required"] = true; ViewData["ColClass"] = "col-12"; }
-                        @await Html.PartialAsync("Components/Forms/_EsbpHorizonDateField")
+            <div class="modal-body es-workspace-modal-body">
+                <div id="strategy-period-detail-form-error" class="alert alert-danger d-none mb-3 es-validation-summary" role="alert" aria-live="assertive"></div>
+
+                <section class="es-workspace-section">
+                    @await Html.PartialAsync(
+                        "Components/Planning/_SectionCardHeader",
+                        viewData: new ViewDataDictionary(ViewData)
+                        {
+                            ["SectionNumber"] = "1",
+                            ["SectionTitle"] = "Period Identity *",
+                            ["SectionSubtitle"] = "Parent cycle, name, and owner accountabilities.",
+                            ["SectionStatusId"] = "strategy-period-detail-sec-identity-state",
+                            ["SectionStatusText"] = "Blocked",
+                            ["SectionStatusClass"] = "is-blocked"
+                        })
+                    <div class="row g-2">
+                        <div class="col-12 form-control-validation"><label class="form-label es-required" for="strategy-period-detail-cycle">Parent Planning Cycle</label><select id="strategy-period-detail-cycle" class="form-select"><option value="">Select</option></select></div>
+                        <div class="col-12 col-md-6 form-control-validation"><label class="form-label es-required" for="strategy-period-detail-name">Name</label><input id="strategy-period-detail-name" class="form-control" /></div>
+                        <div class="col-12 col-md-6 form-control-validation"><label class="form-label" for="strategy-period-detail-code">Code <span class="es-field-tag tag-system">System-managed</span></label><input id="strategy-period-detail-code" class="form-control" readonly /></div>
+                        <div class="col-12 form-control-validation"><label class="form-label es-required" for="strategy-period-detail-owner">Owner (Employee)</label><select id="strategy-period-detail-owner" class="form-select"><option value="">Select owner</option></select></div>
                     </div>
-                    <div class="col-12 col-md-6">
-                        @{ ViewData["FieldId"] = "strategy-period-detail-end"; ViewData["Label"] = "End Date"; ViewData["Required"] = true; ViewData["ColClass"] = "col-12"; }
-                        @await Html.PartialAsync("Components/Forms/_EsbpHorizonDateField")
-                    </div>
-                    <div class="col-12 col-md-6 d-flex align-items-end">
-                        <div class="form-check mb-2">
-                            <input class="form-check-input" type="checkbox" id="strategy-period-detail-default" />
-                            <label class="form-check-label" for="strategy-period-detail-default">Is Default for Scope</label>
+                </section>
+
+                <section class="es-workspace-section">
+                    @await Html.PartialAsync(
+                        "Components/Planning/_SectionCardHeader",
+                        viewData: new ViewDataDictionary(ViewData)
+                        {
+                            ["SectionNumber"] = "2",
+                            ["SectionTitle"] = "Scope *",
+                            ["SectionSubtitle"] = "Scope controls assignment eligibility across goals and objectives.",
+                            ["SectionStatusId"] = "strategy-period-detail-sec-scope-state",
+                            ["SectionStatusText"] = "Blocked",
+                            ["SectionStatusClass"] = "is-blocked"
+                        })
+                    <div class="row g-2">
+                        <div class="col-12 col-md-4 form-control-validation"><label class="form-label es-required" for="strategy-period-detail-company">Company</label><select id="strategy-period-detail-company" class="form-select"><option value="">Select company</option></select></div>
+                        <div class="col-12 col-md-4 form-control-validation"><label class="form-label" for="strategy-period-detail-bu">Business Unit / Function</label><select id="strategy-period-detail-bu" class="form-select"><option value="">Select business unit</option></select></div>
+                        <div class="col-12 col-md-4 form-control-validation"><label class="form-label" for="strategy-period-detail-region">Region / Geography</label><select id="strategy-period-detail-region" class="form-select"><option value="">Select region</option></select></div>
+                        <div class="col-12 col-md-6 d-flex align-items-end">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="strategy-period-detail-default" />
+                                <label class="form-check-label" for="strategy-period-detail-default">Is Default for Scope</label>
+                            </div>
                         </div>
                     </div>
-                    <div class="col-12"><label class="form-label">Notes</label><textarea id="strategy-period-detail-notes" class="form-control" rows="2"></textarea></div>
-                </div>
+                </section>
+
+                <section class="es-workspace-section">
+                    @await Html.PartialAsync(
+                        "Components/Planning/_SectionCardHeader",
+                        viewData: new ViewDataDictionary(ViewData)
+                        {
+                            ["SectionNumber"] = "3",
+                            ["SectionTitle"] = "Timing & Review *",
+                            ["SectionSubtitle"] = "Date range and cadence must remain valid within parent cycle horizon.",
+                            ["SectionStatusId"] = "strategy-period-detail-sec-timing-state",
+                            ["SectionStatusText"] = "Blocked",
+                            ["SectionStatusClass"] = "is-blocked"
+                        })
+                    <div class="row g-2">
+                        <div class="col-12 col-md-6 form-control-validation">
+                            @{ ViewData["FieldId"] = "strategy-period-detail-start"; ViewData["Label"] = "Start Date"; ViewData["Required"] = true; ViewData["ColClass"] = "col-12"; }
+                            @await Html.PartialAsync("Components/Forms/_EsbpHorizonDateField")
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation">
+                            @{ ViewData["FieldId"] = "strategy-period-detail-end"; ViewData["Label"] = "End Date"; ViewData["Required"] = true; ViewData["ColClass"] = "col-12"; }
+                            @await Html.PartialAsync("Components/Forms/_EsbpHorizonDateField")
+                        </div>
+                        <div class="col-12 col-md-6 form-control-validation"><label class="form-label es-required" for="strategy-period-detail-review">Review Cadence</label><select id="strategy-period-detail-review" class="form-select"><option value="">Select</option></select></div>
+                        <div class="col-12 form-control-validation"><label class="form-label" for="strategy-period-detail-notes">Notes <span class="es-field-tag tag-optional">Optional</span></label><textarea id="strategy-period-detail-notes" class="form-control" rows="2"></textarea></div>
+                    </div>
+                </section>
+
+                @await Html.PartialAsync(
+                    "Components/Planning/_ReadinessPanel",
+                    viewData: new ViewDataDictionary(ViewData)
+                    {
+                        ["ReadinessIndicatorId"] = "strategy-period-detail-readiness-indicator",
+                        ["ReadinessIndicatorText"] = "Readiness: Blocked",
+                        ["ReadinessTextId"] = "strategy-period-detail-readiness-text",
+                        ["ReadinessText"] = "Resolve required fields and date/scope conflicts before save.",
+                        ["ReadinessMissingId"] = "strategy-period-detail-readiness-missing",
+                        ["ReadinessMissingTitle"] = "Missing required fields",
+                        ["ReadinessBlockersId"] = "strategy-period-detail-readiness-blockers",
+                        ["ReadinessBlockersTitle"] = "Conflicts / blockers"
+                    })
             </div>
             <div class="modal-footer sticky-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>

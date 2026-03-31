@@ -4,6 +4,7 @@ using Diten.Domain.Aggregates.DemandIdea;
 using Diten.Domain.Aggregates.Task;
 using Diten.Persistence.Context;
 using Diten.Persistence.EnterpriseStrategy;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Threading.Tasks;
@@ -16,7 +17,10 @@ public static class DbInitializer
     {
         using var scope = serviceProvider.CreateScope();
         var mongoContext = scope.ServiceProvider.GetRequiredService<MongoDbContext>();
+        var configuration = scope.ServiceProvider.GetService<IConfiguration>();
         await PlanningCycleMongoMigration.EnsureAppliedAsync(mongoContext);
+        await StrategyLibraryMongoMigration.EnsureAppliedAsync(mongoContext);
+        await StrategicGoalMongoMigration.EnsureAppliedAsync(mongoContext, configuration);
 
         var repository = scope.ServiceProvider.GetRequiredService<ITaskRepository>();
 

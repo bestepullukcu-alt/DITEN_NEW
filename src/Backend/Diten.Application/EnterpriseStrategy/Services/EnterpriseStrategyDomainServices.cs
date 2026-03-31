@@ -145,12 +145,21 @@ public sealed class GoalService : IGoalService
     {
         goal.Version = 1;
         NormalizeGoalPlanningDates(goal);
-        goal.OwnerId = string.IsNullOrWhiteSpace(goal.OwnerId) ? goal.Owner : goal.OwnerId;
+        goal.OwnerRole = string.IsNullOrWhiteSpace(goal.OwnerRole)
+            ? (string.IsNullOrWhiteSpace(goal.OwnerId) ? goal.Owner : goal.OwnerId)
+            : goal.OwnerRole;
+        if (string.IsNullOrWhiteSpace(goal.OwnerCompanyId))
+            goal.OwnerCompanyId = !string.IsNullOrWhiteSpace(goal.PrimaryCompanyId)
+                ? goal.PrimaryCompanyId!
+                : ((goal.ApplicableCompanyIds ?? new()).FirstOrDefault() ?? string.Empty);
+        if (string.IsNullOrWhiteSpace(goal.ApplicabilityMode))
+            goal.ApplicabilityMode = goal.ScopeMode;
+        goal.AppliesToAllCompanies = goal.AppliesToAllCompanies || goal.AppliesToAllCompaniesFlag;
         goal.ApplicableCompanyIds = (goal.ApplicableCompanyIds ?? new())
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        if (string.Equals(goal.ScopeMode, "SingleCompany", StringComparison.OrdinalIgnoreCase) &&
+        if (string.Equals(goal.ApplicabilityMode, "SingleCompany", StringComparison.OrdinalIgnoreCase) &&
             !string.IsNullOrWhiteSpace(goal.PrimaryCompanyId))
         {
             if (goal.ApplicableCompanyIds.Count == 0)
@@ -162,6 +171,12 @@ public sealed class GoalService : IGoalService
         }
 
         GoalContractNormalizer.Normalize(goal);
+        if (string.IsNullOrWhiteSpace(goal.OwnerCompanyId) && !string.IsNullOrWhiteSpace(goal.StrategyPeriodId))
+        {
+            var strategyPeriod = await _strategyPeriods.GetByIdAsync(goal.StrategyPeriodId.Trim(), cancellationToken);
+            if (strategyPeriod is not null && !string.IsNullOrWhiteSpace(strategyPeriod.CompanyId))
+                goal.OwnerCompanyId = strategyPeriod.CompanyId.Trim();
+        }
 
         if (string.IsNullOrWhiteSpace(goal.Id))
         {
@@ -216,6 +231,12 @@ public sealed class GoalService : IGoalService
 
         NormalizeGoalPlanningDates(goal);
         GoalContractNormalizer.Normalize(goal);
+        if (string.IsNullOrWhiteSpace(goal.OwnerCompanyId) && !string.IsNullOrWhiteSpace(goal.StrategyPeriodId))
+        {
+            var strategyPeriod = await _strategyPeriods.GetByIdAsync(goal.StrategyPeriodId.Trim(), cancellationToken);
+            if (strategyPeriod is not null && !string.IsNullOrWhiteSpace(strategyPeriod.CompanyId))
+                goal.OwnerCompanyId = strategyPeriod.CompanyId.Trim();
+        }
 
         var validation = EnterpriseStrategyValidators.ValidateGoal(goal);
         if (validation.Count > 0) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validation);
@@ -358,30 +379,28 @@ public sealed class GoalService : IGoalService
 
     private static GoalAggregate ToAggregate(GoalDto dto, string actor)
     {
-        var goalId = string.IsNullOrWhiteSpace(dto.Id) ? Guid.NewGuid().ToString("N") : dto.Id;
+        var goalId = string.IsNullOrWhiteSpace(dto.GoalId) ? Guid.NewGuid().ToString("N") : dto.GoalId;
         return new GoalAggregate
         {
-            Id = goalId,
-            Name = dto.Name,
+            GoalId = goalId,
+            GoalTitle = string.IsNullOrWhiteSpace(dto.GoalTitle) ? dto.Name : dto.GoalTitle,
             Category = dto.Category,
-            Statement = dto.Statement,
-            OwnerId = string.IsNullOrWhiteSpace(dto.OwnerId) ? dto.Owner : dto.OwnerId,
-            Owner = dto.Owner,
-            OwnerDisplayName = string.IsNullOrWhiteSpace(dto.OwnerDisplayName) ? dto.Owner : dto.OwnerDisplayName,
+            StrategicThemeId = dto.StrategicThemeId,
+            GoalStatement = string.IsNullOrWhiteSpace(dto.GoalStatement) ? dto.Statement : dto.GoalStatement,
+            OwnerRole = string.IsNullOrWhiteSpace(dto.OwnerRole) ? (string.IsNullOrWhiteSpace(dto.OwnerId) ? dto.Owner : dto.OwnerId) : dto.OwnerRole,
+            OwnerCompanyId = !string.IsNullOrWhiteSpace(dto.OwnerCompanyId) ? dto.OwnerCompanyId : dto.PrimaryCompanyId ?? string.Empty,
+            OwnerPersonId = dto.OwnerPersonId,
             Status = dto.Status,
-            PlanningHorizonStart = dto.PlanningHorizonStart,
-            PlanningHorizonEnd = dto.PlanningHorizonEnd,
+            StartDate = dto.StartDate ?? dto.PlanningHorizonStart,
+            EndDate = dto.EndDate ?? dto.PlanningHorizonEnd,
             Priority = dto.Priority,
-            EntityScope = dto.EntityScope,
-            ScopeMode = dto.ScopeMode,
+            RelatedEntityScope = string.IsNullOrWhiteSpace(dto.RelatedEntityScope) ? dto.EntityScope : dto.RelatedEntityScope,
+            ApplicabilityMode = string.IsNullOrWhiteSpace(dto.ApplicabilityMode) ? dto.ScopeMode : dto.ApplicabilityMode,
             StrategyPeriodId = string.IsNullOrWhiteSpace(dto.StrategyPeriodId) ? null : dto.StrategyPeriodId.Trim(),
-            AppliesToSelectedCompaniesFlag = dto.ApplicableCompanyIds is { Count: > 0 } || dto.AppliesToSelectedCompaniesFlag,
-            AppliesToAllCompaniesFlag = string.Equals(dto.ScopeMode, "Enterprise", StringComparison.OrdinalIgnoreCase) || dto.AppliesToAllCompaniesFlag,
-            PrimaryCompanyId = dto.PrimaryCompanyId,
+            AppliesToAllCompanies = dto.AppliesToAllCompanies || string.Equals(dto.ApplicabilityMode, "Enterprise", StringComparison.OrdinalIgnoreCase) || dto.AppliesToAllCompaniesFlag,
             ApplicableCompanyIds = dto.ApplicableCompanyIds?.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList() ?? new(),
-            RelatedEntityScopeSummary = string.IsNullOrWhiteSpace(dto.RelatedEntityScopeSummary) ? dto.EntityScope : dto.RelatedEntityScopeSummary,
             DecisionReference = dto.DecisionReference,
-            EvidenceReference = dto.EvidenceReference,
+            EvidenceLink = string.IsNullOrWhiteSpace(dto.EvidenceLink) ? dto.EvidenceReference : dto.EvidenceLink,
             ChangeLogRef = dto.ChangeLogRef,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
@@ -394,7 +413,7 @@ public sealed class GoalService : IGoalService
             InstantiationBatchId = dto.InstantiationBatchId,
             CreatedFromLibrary = dto.CreatedFromLibrary,
             Version = 1,
-            YearlyBudgets = (dto.YearlyBudgets ?? new()).Select(b => new GoalYearlyBudgetEnvelope
+            YearlyBudgets = (dto.BudgetEnvelopes ?? new()).Select(b => new GoalYearlyBudgetEnvelope
             {
                 Year = b.Year,
                 RevenueTarget = b.RevenueTarget,
@@ -402,24 +421,24 @@ public sealed class GoalService : IGoalService
                 CapexEnvelope = b.CapexEnvelope,
                 OpexEnvelope = b.OpexEnvelope,
                 SavingsTarget = b.SavingsTarget,
-                FundingPoolEnvelope = b.FundingPoolEnvelope,
+                FundingPool = b.FundingPoolEnvelope ?? b.FundingPool,
                 Commentary = b.Commentary
             }).ToList(),
-            Metrics = dto.Metrics.Select((x, index) => new GoalMetric
+            Metrics = (dto.Metrics ?? new()).Select((x, index) => new GoalMetric
             {
                 Id = string.IsNullOrWhiteSpace(x.Id) ? Guid.NewGuid().ToString("N") : x.Id,
                 MetricAssignmentId = string.IsNullOrWhiteSpace(x.MetricAssignmentId) ? (x.Id ?? string.Empty) : x.MetricAssignmentId,
                 GoalId = goalId,
-                MetricDefId = x.MetricDefId,
+                MetricDefinitionId = string.IsNullOrWhiteSpace(x.MetricDefinitionId) ? x.MetricDefId : x.MetricDefinitionId,
                 MetricName = x.MetricName,
                 MetricType = x.MetricType,
                 BaselineValue = ResolveBaselineValue(x),
                 TargetValue = ResolveTargetValue(x),
                 UnitOfMeasure = x.UnitOfMeasure,
                 AggregationMethod = x.AggregationMethod,
-                PolarityCode = x.PolarityCode,
-                ThresholdModelCode = x.ThresholdModelCode,
-                ReportingFrequencyCode = x.ReportingFrequencyCode,
+                DirectionPolarity = x.DirectionPolarity,
+                ThresholdModel = x.ThresholdModel,
+                ReportingFrequency = x.ReportingFrequency,
                 CascadeMetric = x.CascadeMetric,
                 MetricOrigin = NormalizeIncomingMetricOrigin(x.MetricOrigin),
                 MetricRole = string.IsNullOrWhiteSpace(x.MetricRole) ? "Strategic" : x.MetricRole.Trim(),
@@ -447,26 +466,24 @@ public sealed class GoalService : IGoalService
 
     private static void MapInto(GoalAggregate target, GoalDto dto, string actor)
     {
-        target.Name = dto.Name;
+        target.GoalTitle = string.IsNullOrWhiteSpace(dto.GoalTitle) ? dto.Name : dto.GoalTitle;
         target.Category = dto.Category;
-        target.Statement = dto.Statement;
-        target.OwnerId = string.IsNullOrWhiteSpace(dto.OwnerId) ? dto.Owner : dto.OwnerId;
-        target.Owner = dto.Owner;
-        target.OwnerDisplayName = string.IsNullOrWhiteSpace(dto.OwnerDisplayName) ? dto.Owner : dto.OwnerDisplayName;
+        target.StrategicThemeId = dto.StrategicThemeId;
+        target.GoalStatement = string.IsNullOrWhiteSpace(dto.GoalStatement) ? dto.Statement : dto.GoalStatement;
+        target.OwnerRole = string.IsNullOrWhiteSpace(dto.OwnerRole) ? (string.IsNullOrWhiteSpace(dto.OwnerId) ? dto.Owner : dto.OwnerId) : dto.OwnerRole;
+        target.OwnerCompanyId = !string.IsNullOrWhiteSpace(dto.OwnerCompanyId) ? dto.OwnerCompanyId : dto.PrimaryCompanyId ?? string.Empty;
+        target.OwnerPersonId = dto.OwnerPersonId;
         target.Status = dto.Status;
-        target.PlanningHorizonStart = dto.PlanningHorizonStart;
-        target.PlanningHorizonEnd = dto.PlanningHorizonEnd;
+        target.StartDate = dto.StartDate ?? dto.PlanningHorizonStart;
+        target.EndDate = dto.EndDate ?? dto.PlanningHorizonEnd;
         target.Priority = dto.Priority;
-        target.EntityScope = dto.EntityScope;
-        target.ScopeMode = dto.ScopeMode;
+        target.RelatedEntityScope = string.IsNullOrWhiteSpace(dto.RelatedEntityScope) ? dto.EntityScope : dto.RelatedEntityScope;
+        target.ApplicabilityMode = string.IsNullOrWhiteSpace(dto.ApplicabilityMode) ? dto.ScopeMode : dto.ApplicabilityMode;
         target.StrategyPeriodId = string.IsNullOrWhiteSpace(dto.StrategyPeriodId) ? null : dto.StrategyPeriodId.Trim();
-        target.AppliesToSelectedCompaniesFlag = dto.ApplicableCompanyIds is { Count: > 0 } || dto.AppliesToSelectedCompaniesFlag;
-        target.AppliesToAllCompaniesFlag = string.Equals(dto.ScopeMode, "Enterprise", StringComparison.OrdinalIgnoreCase) || dto.AppliesToAllCompaniesFlag;
-        target.PrimaryCompanyId = dto.PrimaryCompanyId;
+        target.AppliesToAllCompanies = dto.AppliesToAllCompanies || string.Equals(dto.ApplicabilityMode, "Enterprise", StringComparison.OrdinalIgnoreCase) || dto.AppliesToAllCompaniesFlag;
         target.ApplicableCompanyIds = dto.ApplicableCompanyIds?.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList() ?? new();
-        target.RelatedEntityScopeSummary = string.IsNullOrWhiteSpace(dto.RelatedEntityScopeSummary) ? dto.EntityScope : dto.RelatedEntityScopeSummary;
         target.DecisionReference = dto.DecisionReference;
-        target.EvidenceReference = dto.EvidenceReference;
+        target.EvidenceLink = string.IsNullOrWhiteSpace(dto.EvidenceLink) ? dto.EvidenceReference : dto.EvidenceLink;
         target.ChangeLogRef = dto.ChangeLogRef;
         target.UpdatedBy = actor;
         target.SourceTemplateType = dto.SourceTemplateType;
@@ -475,7 +492,7 @@ public sealed class GoalService : IGoalService
         target.SourceBlueprintPackId = dto.SourceBlueprintPackId;
         target.InstantiationBatchId = dto.InstantiationBatchId;
         target.CreatedFromLibrary = dto.CreatedFromLibrary;
-        target.YearlyBudgets = (dto.YearlyBudgets ?? new()).Select(b => new GoalYearlyBudgetEnvelope
+        target.YearlyBudgets = (dto.BudgetEnvelopes ?? new()).Select(b => new GoalYearlyBudgetEnvelope
         {
             Year = b.Year,
             RevenueTarget = b.RevenueTarget,
@@ -483,24 +500,24 @@ public sealed class GoalService : IGoalService
             CapexEnvelope = b.CapexEnvelope,
             OpexEnvelope = b.OpexEnvelope,
             SavingsTarget = b.SavingsTarget,
-            FundingPoolEnvelope = b.FundingPoolEnvelope,
+            FundingPool = b.FundingPoolEnvelope ?? b.FundingPool,
             Commentary = b.Commentary
         }).ToList();
-        target.Metrics = dto.Metrics.Select((x, index) => new GoalMetric
+        target.Metrics = (dto.Metrics ?? new()).Select((x, index) => new GoalMetric
         {
             Id = string.IsNullOrWhiteSpace(x.Id) ? Guid.NewGuid().ToString("N") : x.Id,
             MetricAssignmentId = string.IsNullOrWhiteSpace(x.MetricAssignmentId) ? (x.Id ?? string.Empty) : x.MetricAssignmentId,
             GoalId = target.Id,
-            MetricDefId = x.MetricDefId,
+            MetricDefinitionId = string.IsNullOrWhiteSpace(x.MetricDefinitionId) ? x.MetricDefId : x.MetricDefinitionId,
             MetricName = x.MetricName,
             MetricType = x.MetricType,
             BaselineValue = ResolveBaselineValue(x),
             TargetValue = ResolveTargetValue(x),
             UnitOfMeasure = x.UnitOfMeasure,
             AggregationMethod = x.AggregationMethod,
-            PolarityCode = x.PolarityCode,
-            ThresholdModelCode = x.ThresholdModelCode,
-            ReportingFrequencyCode = x.ReportingFrequencyCode,
+            DirectionPolarity = x.DirectionPolarity,
+            ThresholdModel = x.ThresholdModel,
+            ReportingFrequency = x.ReportingFrequency,
             CascadeMetric = x.CascadeMetric,
             MetricOrigin = NormalizeIncomingMetricOrigin(x.MetricOrigin),
             MetricRole = string.IsNullOrWhiteSpace(x.MetricRole) ? "Strategic" : x.MetricRole.Trim(),
@@ -547,10 +564,10 @@ public sealed class GoalService : IGoalService
 
     private static void NormalizeGoalPlanningDates(GoalDto goal)
     {
-        if (goal.PlanningHorizonStart.HasValue)
-            goal.PlanningHorizonStart = DateTime.SpecifyKind(goal.PlanningHorizonStart.Value.Date, DateTimeKind.Utc);
-        if (goal.PlanningHorizonEnd.HasValue)
-            goal.PlanningHorizonEnd = DateTime.SpecifyKind(goal.PlanningHorizonEnd.Value.Date, DateTimeKind.Utc);
+        if (goal.StartDate.HasValue)
+            goal.StartDate = DateTime.SpecifyKind(goal.StartDate.Value.Date, DateTimeKind.Utc);
+        if (goal.EndDate.HasValue)
+            goal.EndDate = DateTime.SpecifyKind(goal.EndDate.Value.Date, DateTimeKind.Utc);
     }
 
     private async Task<Dictionary<string, List<string>>> ValidateGoalStrategyPeriodAssignmentAsync(GoalDto goal, string? existingStrategyPeriodId, CancellationToken cancellationToken)
@@ -574,19 +591,21 @@ public sealed class GoalService : IGoalService
                 ["strategyPeriodId"] = new() { "Only Active strategy periods can be assigned to a goal." }
             };
 
-        if (goal.PlanningHorizonStart.HasValue && goal.PlanningHorizonStart.Value.Date < period.StartDate.Date)
+        if (goal.StartDate.HasValue && goal.StartDate.Value.Date < period.StartDate.Date)
             return new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
             {
                 ["planning.startDate"] = new() { "Start Date must be on or after the Strategy Period Start Date." }
             };
 
-        if (goal.PlanningHorizonEnd.HasValue && goal.PlanningHorizonEnd.Value.Date > period.EndDate.Date)
+        if (goal.EndDate.HasValue && goal.EndDate.Value.Date > period.EndDate.Date)
             return new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
             {
                 ["planning.endDate"] = new() { "End Date must be on or before the Strategy Period End Date." }
             };
 
         var companyScope = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(goal.OwnerCompanyId))
+            companyScope.Add(goal.OwnerCompanyId.Trim());
         if (!string.IsNullOrWhiteSpace(goal.PrimaryCompanyId))
             companyScope.Add(goal.PrimaryCompanyId.Trim());
         foreach (var c in goal.ApplicableCompanyIds ?? new())
@@ -689,27 +708,7 @@ public sealed class ObjectiveService : IObjectiveService
         {
             Objective = objective.ToDto(),
             ParentGoal = parentGoal?.ToDto(),
-            LinkedInitiatives = initiatives.Select(x => new InitiativeStrategyLinkViewDto
-            {
-                LinkId = x.Id,
-                InitiativeId = x.InitiativeId,
-                SourceSystem = x.SourceSystem,
-                SourceRecordId = x.SourceRecordId,
-                ParentObjectiveId = x.ParentObjectiveId,
-                ParentGoalId = x.ParentGoalId,
-                StrategyLinkStatus = x.StrategyLinkStatus,
-                ContributionType = x.ContributionType,
-                ContributionWeight = x.ContributionWeight,
-                MetricBindingsJson = x.MetricBindingsJson,
-                DecisionReference = x.DecisionReference,
-                EvidenceReference = x.EvidenceReference,
-                SponsoringCompanyId = x.SponsoringCompanyId,
-                ParticipatingCompanyIds = x.ParticipatingCompanyIds,
-                Notes = x.Notes,
-                Version = x.Version,
-                SyncedAt = x.SyncedAt,
-                SyncFreshness = x.SyncedAt.HasValue && x.SyncedAt.Value >= DateTime.UtcNow.AddHours(-24) ? "Fresh" : "Stale"
-            }).ToList(),
+            LinkedInitiatives = initiatives.Select(MapInitiativeReference).ToList(),
             LinkedProjects = projects.Select(x => new ProjectStrategyLinkViewDto
             {
                 LinkId = x.Id,
@@ -893,27 +892,7 @@ public sealed class ObjectiveService : IObjectiveService
     public async Task<Result<IReadOnlyList<InitiativeStrategyLinkViewDto>>> GetInitiativesAsync(string objectiveId, CancellationToken cancellationToken = default)
     {
         var rows = await _initiativeLinks.ListByObjectiveIdAsync(objectiveId, cancellationToken);
-        return Result<IReadOnlyList<InitiativeStrategyLinkViewDto>>.Success(rows.Select(x => new InitiativeStrategyLinkViewDto
-        {
-            LinkId = x.Id,
-            InitiativeId = x.InitiativeId,
-            SourceSystem = x.SourceSystem,
-            SourceRecordId = x.SourceRecordId,
-            ParentObjectiveId = x.ParentObjectiveId,
-            ParentGoalId = x.ParentGoalId,
-            StrategyLinkStatus = x.StrategyLinkStatus,
-            ContributionType = x.ContributionType,
-            ContributionWeight = x.ContributionWeight,
-            MetricBindingsJson = x.MetricBindingsJson,
-            DecisionReference = x.DecisionReference,
-            EvidenceReference = x.EvidenceReference,
-            SponsoringCompanyId = x.SponsoringCompanyId,
-            ParticipatingCompanyIds = x.ParticipatingCompanyIds,
-            Notes = x.Notes,
-            Version = x.Version,
-            SyncedAt = x.SyncedAt,
-            SyncFreshness = x.SyncedAt.HasValue && x.SyncedAt.Value >= DateTime.UtcNow.AddHours(-24) ? "Fresh" : "Stale"
-        }).ToList());
+        return Result<IReadOnlyList<InitiativeStrategyLinkViewDto>>.Success(rows.Select(MapInitiativeReference).ToList());
     }
 
     public async Task<Result<IReadOnlyList<ProjectStrategyLinkViewDto>>> GetProjectsAsync(string objectiveId, CancellationToken cancellationToken = default)
@@ -953,6 +932,106 @@ public sealed class ObjectiveService : IObjectiveService
             HasCoverageGap = initiatives.Count == 0 || projects.Count == 0,
             AuditSummary = $"initiativeLinks={initiatives.Count}; projectLinks={projects.Count}"
         });
+    }
+
+    private static InitiativeStrategyLinkViewDto MapInitiativeReference(InitiativeStrategyLinkAggregate aggregate)
+    {
+        var contributionPlanValues = aggregate.ContributionPlanValues?
+            .Select(x => new InitiativeContributionPlanValueDto
+            {
+                PeriodKey = x.PeriodKey,
+                PeriodLabel = x.PeriodLabel,
+                PeriodStart = x.PeriodStart,
+                PeriodEnd = x.PeriodEnd,
+                PlannedValue = x.PlannedValue,
+                ActualValue = x.ActualValue,
+                ForecastValue = x.ForecastValue,
+                Commentary = x.Commentary
+            })
+            .ToList() ?? new List<InitiativeContributionPlanValueDto>();
+
+        return new InitiativeStrategyLinkViewDto
+        {
+            LinkId = aggregate.Id,
+            InitiativeId = aggregate.InitiativeId,
+            InitiativeName = aggregate.InitiativeName,
+            Description = aggregate.Description,
+            Owner = string.IsNullOrWhiteSpace(aggregate.Owner) ? aggregate.DeliveryOwnerPersonId : aggregate.Owner,
+            DeliveryOwnerCompanyId = aggregate.DeliveryOwnerCompanyId,
+            DeliveryOwnerPositionId = aggregate.DeliveryOwnerPositionId,
+            DeliveryOwnerPersonId = aggregate.DeliveryOwnerPersonId,
+            ExecutiveSponsor = aggregate.ExecutiveSponsor,
+            AccountableSponsorRole = aggregate.AccountableSponsorRole,
+            Status = aggregate.Status,
+            Type = aggregate.Type,
+            WaveOrPhase = aggregate.WaveOrPhase,
+            Priority = aggregate.Priority,
+            Complexity = aggregate.Complexity,
+            Maturity = aggregate.Maturity,
+            StartDate = aggregate.StartDate,
+            EndDate = aggregate.EndDate,
+            ReportingFrequency = aggregate.ReportingFrequency,
+            ContributionMetricName = aggregate.ContributionMetricName,
+            ContributionUnitOfMeasure = aggregate.ContributionUnitOfMeasure,
+            ContributionPlanGranularity = aggregate.ContributionPlanGranularity,
+            ContributionMethod = aggregate.ContributionMethod,
+            ContributionTiming = aggregate.ContributionTiming,
+            BenefitHypothesis = aggregate.BenefitHypothesis,
+            BenefitRealizationStart = aggregate.BenefitRealizationStart,
+            BenefitRealizationEnd = aggregate.BenefitRealizationEnd,
+            ContributionPlanValues = contributionPlanValues,
+            SourceSystem = aggregate.SourceSystem,
+            SourceRecordId = aggregate.SourceRecordId,
+            ParentObjectiveId = aggregate.ParentObjectiveId,
+            ParentGoalId = aggregate.ParentGoalId,
+            StrategyLinkStatus = aggregate.StrategyLinkStatus,
+            ContributionType = aggregate.ContributionType,
+            ContributionWeight = aggregate.ContributionWeight,
+            MetricBindingsJson = aggregate.MetricBindingsJson,
+            DecisionReference = aggregate.DecisionReference,
+            EvidenceReference = aggregate.EvidenceReference,
+            SponsoringCompanyId = aggregate.SponsoringCompanyId,
+            ParticipatingCompanyIds = aggregate.ParticipatingCompanyIds,
+            EntityScope = aggregate.EntityScope,
+            InitiativeClass = aggregate.InitiativeClass,
+            BudgetEnvelope = aggregate.BudgetEnvelope,
+            BudgetAmount = aggregate.BudgetAmount,
+            CurrencyCode = aggregate.CurrencyCode,
+            FundingSource = aggregate.FundingSource,
+            StrategyAlignmentNote = aggregate.StrategyAlignmentNote,
+            GovernanceStage = aggregate.GovernanceStage,
+            GovernanceNotes = aggregate.GovernanceNotes,
+            DependencyFlag = aggregate.DependencyFlag,
+            Notes = aggregate.Notes,
+            Version = aggregate.Version,
+            SyncedAt = aggregate.SyncedAt,
+            SyncFreshness = aggregate.SyncedAt.HasValue && aggregate.SyncedAt.Value >= DateTime.UtcNow.AddHours(-24) ? "Fresh" : "Stale",
+            ReadinessStatus = DeriveInitiativeReferenceReadinessStatus(aggregate)
+        };
+    }
+
+    private static string DeriveInitiativeReferenceReadinessStatus(InitiativeStrategyLinkAggregate aggregate)
+    {
+        var missingCoreAnchor =
+            string.IsNullOrWhiteSpace(aggregate.ParentObjectiveId) ||
+            string.IsNullOrWhiteSpace(aggregate.InitiativeName) ||
+            string.IsNullOrWhiteSpace(aggregate.Type) ||
+            (string.IsNullOrWhiteSpace(aggregate.DeliveryOwnerPersonId) && string.IsNullOrWhiteSpace(aggregate.Owner)) ||
+            string.IsNullOrWhiteSpace(aggregate.SponsoringCompanyId) ||
+            !aggregate.StartDate.HasValue ||
+            !aggregate.EndDate.HasValue;
+
+        if (missingCoreAnchor)
+            return "Blocked";
+
+        var contributionReady =
+            !string.IsNullOrWhiteSpace(aggregate.ContributionMetricName) &&
+            !string.IsNullOrWhiteSpace(aggregate.ContributionMethod) &&
+            !string.IsNullOrWhiteSpace(aggregate.BenefitHypothesis) &&
+            (aggregate.ContributionPlanValues?.Count ?? 0) > 0 &&
+            aggregate.ContributionPlanValues.All(x => x.PlannedValue.HasValue);
+
+        return contributionReady ? "Planning Ready" : "Draft Ready";
     }
 
     private async Task<Result<ObjectiveDto>> ChangeStatusInternal(string objectiveId, string status, int expectedVersion, string actor, string eventName, string correlationId, CancellationToken cancellationToken)
@@ -1138,10 +1217,12 @@ public sealed class ObjectiveService : IObjectiveService
     {
         if (!objective.TimeHorizonStart.HasValue || !objective.TimeHorizonEnd.HasValue)
             return;
+        objective.TargetPlanGranularity = ObjectiveTargetPlanPeriodHelper.NormalizeGranularity(objective.TargetPlanGranularity);
         var startYear = objective.TimeHorizonStart.Value.Year;
         var endYear = objective.TimeHorizonEnd.Value.Year;
         if (endYear < startYear)
             return;
+        var planPeriods = ObjectiveTargetPlanPeriodHelper.BuildPeriods(objective.TimeHorizonStart, objective.TimeHorizonEnd, objective.TargetPlanGranularity);
 
         objective.YearlyBudgets ??= new List<ObjectiveYearlyBudgetDto>();
         var budgetByYear = objective.YearlyBudgets
@@ -1161,16 +1242,32 @@ public sealed class ObjectiveService : IObjectiveService
         foreach (var metric in objective.Metrics ?? new List<ObjectiveMetricDto>())
         {
             metric.YearlyValues ??= new List<ObjectiveMetricYearValueDto>();
-            var valuesByYear = metric.YearlyValues
-                .Where(x => x.Year > 0)
-                .GroupBy(x => x.Year)
-                .ToDictionary(g => g.Key, g => g.First());
+            var valuesByPeriodKey = metric.YearlyValues
+                .Select(x =>
+                {
+                    x.PeriodGranularity = ObjectiveTargetPlanPeriodHelper.NormalizeGranularity(string.IsNullOrWhiteSpace(x.PeriodGranularity) ? objective.TargetPlanGranularity : x.PeriodGranularity);
+                    if (string.IsNullOrWhiteSpace(x.PeriodKey) && x.Year > 0)
+                        x.PeriodKey = x.Year.ToString();
+                    if (string.IsNullOrWhiteSpace(x.PeriodLabel) && x.Year > 0)
+                        x.PeriodLabel = x.Year.ToString();
+                    return x;
+                })
+                .Where(x => !string.IsNullOrWhiteSpace(x.PeriodKey) || x.Year > 0)
+                .GroupBy(x => string.IsNullOrWhiteSpace(x.PeriodKey) ? x.Year.ToString() : x.PeriodKey)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
             var normalizedValues = new List<ObjectiveMetricYearValueDto>();
-            for (var year = startYear; year <= endYear; year++)
+            foreach (var period in planPeriods)
             {
-                if (!valuesByYear.TryGetValue(year, out var row))
-                    row = new ObjectiveMetricYearValueDto { Year = year };
-                row.Year = year;
+                if (!valuesByPeriodKey.TryGetValue(period.PeriodKey, out var row))
+                    row = new ObjectiveMetricYearValueDto();
+                row.Year = period.Year;
+                row.PeriodKey = period.PeriodKey;
+                row.PeriodLabel = period.PeriodLabel;
+                row.PeriodStart = period.PeriodStart;
+                row.PeriodEnd = period.PeriodEnd;
+                row.PeriodGranularity = objective.TargetPlanGranularity;
+                row.SortOrder = period.SortOrder;
                 normalizedValues.Add(row);
             }
             metric.YearlyValues = normalizedValues;
@@ -1179,8 +1276,17 @@ public sealed class ObjectiveService : IObjectiveService
 
     private static void ApplyParentDerivedObjectiveDefaults(GoalAggregate parentGoal, GoalPlanningContextDto planningContext, ObjectiveDto objective)
     {
-        objective.StrategicTheme = parentGoal.Category;
-        objective.StrategyPeriodId = planningContext.StrategyPeriodId;
+        var inheritedStrategicThemeId = string.IsNullOrWhiteSpace(parentGoal.StrategicThemeId)
+            ? (parentGoal.Category ?? string.Empty).Trim()
+            : parentGoal.StrategicThemeId.Trim();
+        if (string.IsNullOrWhiteSpace(objective.StrategicThemeId))
+            objective.StrategicThemeId = inheritedStrategicThemeId;
+        if (string.IsNullOrWhiteSpace(objective.StrategicTheme))
+            objective.StrategicTheme = objective.StrategicThemeId;
+        if (string.IsNullOrWhiteSpace(objective.StrategyPeriodId))
+            objective.StrategyPeriodId = planningContext.StrategyPeriodId;
+        if (string.IsNullOrWhiteSpace(objective.OwnerCompanyId))
+            objective.OwnerCompanyId = parentGoal.PrimaryCompanyId ?? string.Empty;
         if (objective.TimeHorizonStart is null)
             objective.TimeHorizonStart = parentGoal.PlanningHorizonStart;
         if (objective.TimeHorizonEnd is null)
@@ -1203,6 +1309,9 @@ public sealed class ObjectiveService : IObjectiveService
         Name = dto.Name,
         Statement = dto.Statement,
         StrategicTheme = dto.StrategicTheme,
+        OwnerCompanyId = dto.OwnerCompanyId,
+        OwnerPositionId = dto.OwnerPositionId,
+        CurrentOwnerPersonId = dto.CurrentOwnerPersonId,
         Owner = dto.Owner,
         ExecutiveSponsor = dto.ExecutiveSponsor,
         ApproverId = dto.ApproverId,
@@ -1253,6 +1362,7 @@ public sealed class ObjectiveService : IObjectiveService
         ReviewCadence = dto.ReviewCadence,
         NextReviewDate = dto.NextReviewDate,
         ChangeReason = dto.ChangeReason,
+        TargetPlanGranularity = ObjectiveTargetPlanPeriodHelper.NormalizeGranularity(dto.TargetPlanGranularity),
         Version = Math.Max(1, dto.Version),
         CreatedAt = DateTime.UtcNow,
         UpdatedAt = DateTime.UtcNow,
@@ -1300,6 +1410,12 @@ public sealed class ObjectiveService : IObjectiveService
             YearlyValues = x.YearlyValues.Select(y => new ObjectiveMetricYearValue
             {
                 Year = y.Year,
+                PeriodKey = y.PeriodKey,
+                PeriodLabel = y.PeriodLabel,
+                PeriodStart = y.PeriodStart,
+                PeriodEnd = y.PeriodEnd,
+                PeriodGranularity = y.PeriodGranularity,
+                SortOrder = y.SortOrder,
                 TargetValue = y.TargetValue,
                 ActualValue = y.ActualValue,
                 ForecastValue = y.ForecastValue,
@@ -1324,6 +1440,9 @@ public sealed class ObjectiveService : IObjectiveService
         target.Name = dto.Name;
         target.Statement = dto.Statement;
         target.StrategicTheme = dto.StrategicTheme;
+        target.OwnerCompanyId = dto.OwnerCompanyId;
+        target.OwnerPositionId = dto.OwnerPositionId;
+        target.CurrentOwnerPersonId = dto.CurrentOwnerPersonId;
         target.Owner = dto.Owner;
         target.ExecutiveSponsor = dto.ExecutiveSponsor;
         target.ApproverId = dto.ApproverId;
@@ -1374,6 +1493,7 @@ public sealed class ObjectiveService : IObjectiveService
         target.ReviewCadence = dto.ReviewCadence;
         target.NextReviewDate = dto.NextReviewDate;
         target.ChangeReason = dto.ChangeReason;
+        target.TargetPlanGranularity = ObjectiveTargetPlanPeriodHelper.NormalizeGranularity(dto.TargetPlanGranularity);
         target.UpdatedBy = actor;
         target.SourceTemplateType = dto.SourceTemplateType;
         target.SourceTemplateId = dto.SourceTemplateId;
@@ -1417,6 +1537,12 @@ public sealed class ObjectiveService : IObjectiveService
             YearlyValues = x.YearlyValues.Select(y => new ObjectiveMetricYearValue
             {
                 Year = y.Year,
+                PeriodKey = y.PeriodKey,
+                PeriodLabel = y.PeriodLabel,
+                PeriodStart = y.PeriodStart,
+                PeriodEnd = y.PeriodEnd,
+                PeriodGranularity = y.PeriodGranularity,
+                SortOrder = y.SortOrder,
                 TargetValue = y.TargetValue,
                 ActualValue = y.ActualValue,
                 ForecastValue = y.ForecastValue,

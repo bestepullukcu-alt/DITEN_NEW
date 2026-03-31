@@ -124,6 +124,17 @@ public sealed class GetProjectByIdQuery : IRequest<Result<ProjectDetailDto>>
     public string ProjectId { get; set; } = string.Empty;
 }
 
+public sealed class GetProjectAuditTrailQuery : IRequest<Result<IReadOnlyList<EnterpriseStrategyAuditEventDto>>>
+{
+    public string ProjectId { get; set; } = string.Empty;
+}
+
+public sealed class GetCompatibleProjectTemplatesQuery : IRequest<Result<IReadOnlyList<ProjectCreationTemplateDto>>>
+{
+    public string ParentType { get; set; } = string.Empty;
+    public string EntityScope { get; set; } = string.Empty;
+}
+
 public sealed class GetProjectTraceabilityQuery : IRequest<Result<string>>
 {
     public string ProjectId { get; set; } = string.Empty;

@@ -10,9 +10,15 @@
         <a class="btn btn-sm btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/connections/gaps">Gap View</a>
         <a class="btn btn-sm btn-outline-secondary active" href="/management-governance/enterprise-strategy-business-performance/connections/lineage">Lineage View</a>
         <a class="btn btn-sm btn-outline-secondary" href="/management-governance/enterprise-strategy-business-performance/connections/graph">Graph View</a>
+        <a class="btn btn-sm btn-outline-secondary" href="/management-governance/delivery-execution/initiatives">Aligned Initiatives</a>
+        <a class="btn btn-sm btn-outline-secondary" href="/management-governance/delivery-execution/projects">Aligned Projects</a>
         <input id="lineage-context" class="form-control form-control-sm w-auto ms-auto" placeholder="Goal/Objective/Initiative/Project or register row text" />
         <button id="lineage-load" class="btn btn-sm btn-outline-secondary">Load Context</button>
     </div>
+</div>
+
+<div class="alert alert-info">
+    Downstream Initiative and Project records shown here are delivery-owned references. Use the delivery routes below each card to manage them natively.
 </div>
 
 <div id="lineage-state" class="small text-muted mb-2">Loading lineage context...</div>
@@ -32,7 +38,7 @@
     </div>
     <div class="col-12 col-xl-6">
         <div class="card h-100">
-            <div class="card-header"><strong>Downstream Lineage (Initiative -> Project)</strong></div>
+            <div class="card-header"><strong>Downstream Delivery References (Initiative -> Project)</strong></div>
             <div class="card-body" id="lineage-downstream"></div>
         </div>
     </div>

@@ -11,6 +11,10 @@ namespace Diten.EnterpriseStrategy.EndToEnd.Tests;
 
 public sealed class EnterpriseStrategyLineageE2ETests
 {
+    private const string ActiveStrategyPeriodId = "sp-active";
+    private const string ActiveCompanyId = "cmp-001";
+    private const string StrategicThemeId = "theme-growth";
+
     [Fact]
     public async Task Goal_Objective_Initiative_Project_Lineage_EndToEnd_Works()
     {
@@ -24,9 +28,13 @@ public sealed class EnterpriseStrategyLineageE2ETests
             Category = "Growth",
             OwnerId = "usr-coo",
             Owner = "Chief Operating Officer",
+            OwnerCompanyId = ActiveCompanyId,
+            StrategicThemeId = StrategicThemeId,
             Status = "Draft",
             Priority = "Medium",
             Statement = "Improve enterprise performance over planning horizon.",
+            StrategyPeriodId = ActiveStrategyPeriodId,
+            ApplicabilityMode = "Enterprise",
             PlanningHorizonStart = new DateTime(2027, 1, 1),
             PlanningHorizonEnd = new DateTime(2031, 12, 31),
             ScopeMode = "Enterprise",
@@ -68,17 +76,10 @@ public sealed class EnterpriseStrategyLineageE2ETests
         }, "tester", "corr");
         Assert.True(goal.IsSuccess);
 
-        var objective = await services.Objectives.CreateAsync(new ObjectiveDto
-        {
-            Id = "obj-e2e-1",
-            ParentGoalId = "goal-e2e-1",
-            Name = "Improve adoption",
-            Owner = "COO",
-            Type = "Outcome",
-            Status = "Draft",
-            ContributionType = "Direct",
-            ContributionWeight = 60
-        }, "tester", "corr");
+        var objective = await services.Objectives.CreateAsync(
+            BuildValidObjective("obj-e2e-1", "goal-e2e-1", "Improve adoption", 2027, 2031),
+            "tester",
+            "corr");
         Assert.True(objective.IsSuccess);
 
         var connect = await services.Connections.CreateAsync(new StrategyConnectionDto
@@ -135,14 +136,22 @@ public sealed class EnterpriseStrategyLineageE2ETests
             Category = "Growth",
             OwnerId = "usr-ceo",
             Owner = "Chief Executive Officer",
+            OwnerCompanyId = ActiveCompanyId,
+            StrategicThemeId = StrategicThemeId,
             Status = "Draft",
             Priority = "Medium",
             Statement = "Goal 1 statement",
+            StrategyPeriodId = ActiveStrategyPeriodId,
+            ApplicabilityMode = "Enterprise",
             PlanningHorizonStart = new DateTime(2027, 1, 1),
             PlanningHorizonEnd = new DateTime(2028, 12, 31),
             ScopeMode = "Enterprise"
         }, "tester", "corr");
-        await services.Objectives.CreateAsync(new ObjectiveDto { Id = "o1", ParentGoalId = "g1", Name = "O1", Owner = "B", Type = "Outcome", Status = "Draft", ContributionWeight = 50 }, "tester", "corr");
+        var objective = await services.Objectives.CreateAsync(
+            BuildValidObjective("o1", "g1", "O1", 2027, 2028),
+            "tester",
+            "corr");
+        Assert.True(objective.IsSuccess);
         await services.Connections.CreateAsync(new StrategyConnectionDto { Id = "edge-1", FromType = "Goal", FromId = "g1", ToType = "Objective", ToId = "o1", RelationshipType = "Supports", ContributionType = "Supports" }, "tester", "corr");
 
         var invalid = await services.Connections.CreateAsync(new StrategyConnectionDto
@@ -173,21 +182,30 @@ public sealed class EnterpriseStrategyLineageE2ETests
             Category = "Growth",
             OwnerId = "usr-ceo",
             Owner = "Chief Executive Officer",
+            OwnerCompanyId = ActiveCompanyId,
+            StrategicThemeId = StrategicThemeId,
             Status = "Draft",
             Priority = "Medium",
             Statement = "Goal 2 statement",
+            StrategyPeriodId = ActiveStrategyPeriodId,
+            ApplicabilityMode = "Enterprise",
             PlanningHorizonStart = new DateTime(2027, 1, 1),
             PlanningHorizonEnd = new DateTime(2028, 12, 31),
             ScopeMode = "Enterprise"
         }, "tester", "corr");
-        await services.Objectives.CreateAsync(new ObjectiveDto { Id = "o2", ParentGoalId = "g2", Name = "O2", Owner = "B", Type = "Outcome", Status = "Draft", ContributionWeight = 55 }, "tester", "corr");
-        await services.Initiatives.UpsertStrategyLinkAsync("init-001", new InitiativeStrategyLinkViewDto
+        var objective = await services.Objectives.CreateAsync(
+            BuildValidObjective("o2", "g2", "O2", 2027, 2028),
+            "tester",
+            "corr");
+        Assert.True(objective.IsSuccess);
+        var link = await services.Initiatives.UpsertStrategyLinkAsync("init-001", new InitiativeStrategyLinkViewDto
         {
             InitiativeId = "init-001",
             ParentObjectiveId = "o2",
             StrategyLinkStatus = "Linked",
             SponsoringCompanyId = "cmp-001"
         }, 0, "tester", "corr");
+        Assert.True(link.IsSuccess);
 
         var stale = await services.Initiatives.UpsertStrategyLinkAsync("init-001", new InitiativeStrategyLinkViewDto
         {
@@ -204,6 +222,73 @@ public sealed class EnterpriseStrategyLineageE2ETests
         var principal = new ClaimsPrincipal(new ClaimsIdentity());
         var allowed = await auth.HasPermissionAsync(EnterpriseStrategyPermissions.GoalView, principal);
         Assert.False(allowed);
+    }
+
+    private static ObjectiveDto BuildValidObjective(string id, string parentGoalId, string name, int startYear, int endYear)
+    {
+        var yearlyValues = Enumerable.Range(startYear, endYear - startYear + 1)
+            .Select(y => new ObjectiveMetricYearValueDto
+            {
+                Year = y,
+                TargetValue = 10 + (y - startYear)
+            })
+            .ToList();
+
+        var yearlyBudgets = Enumerable.Range(startYear, endYear - startYear + 1)
+            .Select(y => new ObjectiveYearlyBudgetDto
+            {
+                Year = y
+            })
+            .ToList();
+
+        return new ObjectiveDto
+        {
+            Id = id,
+            ParentGoalId = parentGoalId,
+            Name = name,
+            Statement = $"{name} statement",
+            StrategicThemeId = StrategicThemeId,
+            StrategyPeriodId = ActiveStrategyPeriodId,
+            OwnerCompanyId = ActiveCompanyId,
+            OwnerPositionId = "pos-owner",
+            CurrentOwnerPersonId = "usr-owner",
+            Owner = "usr-owner",
+            ExecutiveSponsor = "usr-sponsor",
+            ApproverId = "usr-approver",
+            Type = "Growth",
+            Status = "Draft",
+            ApprovalStatus = "Draft",
+            Priority = "High",
+            ContributionType = "Direct",
+            ContributionWeight = 40,
+            DependencyType = "Predecessor",
+            PrimaryKpiMetric = "CustomerRetentionRate",
+            UnitOfMeasure = "Percentage",
+            DirectionOfPerformance = "Increase",
+            ReportingFrequency = "Quarterly",
+            ThresholdModel = "None",
+            TimeHorizonStart = new DateTime(startYear, 1, 1),
+            TimeHorizonEnd = new DateTime(endYear, 12, 31),
+            InheritCompanyScope = false,
+            PrimaryCompanyId = ActiveCompanyId,
+            ReviewOwner = "usr-review",
+            NextReviewDate = new DateTime(startYear, 6, 30),
+            Metrics = new()
+            {
+                new ObjectiveMetricDto
+                {
+                    Id = $"{id}-metric-1",
+                    MetricName = "CustomerRetentionRate",
+                    Direction = "Increase",
+                    AggregationMethod = "Average",
+                    UnitOfMeasure = "Percentage",
+                    MetricClass = "Local",
+                    MetricRole = "Local",
+                    YearlyValues = yearlyValues
+                }
+            },
+            YearlyBudgets = yearlyBudgets
+        };
     }
 
     [Fact]
@@ -224,6 +309,8 @@ public sealed class EnterpriseStrategyLineageE2ETests
 
 file sealed class InMemoryContext
 {
+    private const string ActiveStrategyPeriodId = "sp-active";
+    private const string ActiveCompanyId = "cmp-001";
     private readonly bool _failInitiativeSync;
     private readonly bool _failProjectSync;
 
@@ -240,7 +327,19 @@ file sealed class InMemoryContext
         var connections = new InMemoryConnectionRepository();
         var initiativeLinks = new InMemoryInitiativeLinkRepository();
         var projectLinks = new InMemoryProjectLinkRepository();
-        var strategyPeriods = new InMemoryStrategyPeriodRepository();
+        var strategyPeriods = new InMemoryStrategyPeriodRepository(new StrategyPeriodAggregate
+        {
+            Id = ActiveStrategyPeriodId,
+            PlanningCycleId = "pc-1",
+            Code = "SP-ACT",
+            Name = "Active Strategy Period",
+            CompanyId = ActiveCompanyId,
+            StartDate = new DateTime(2026, 1, 1),
+            EndDate = new DateTime(2035, 12, 31),
+            Status = "Active",
+            OwnerEmployeeId = "usr-ceo",
+            ReviewCadence = "Quarterly"
+        });
         var initiativeCache = new InMemoryPpmInitiativeCacheRepository();
         var projectCache = new InMemoryPpmProjectCacheRepository();
         IPpmInitiativeReadAdapter initiativeAdapter = _failInitiativeSync ? new ThrowingInitiativeAdapter() : new MockPpmInitiativeReadAdapter();
@@ -251,7 +350,7 @@ file sealed class InMemoryContext
         var objectiveService = new ObjectiveService(objectives, goals, strategyPeriods, initiativeLinks, projectLinks, audit);
         var connectionService = new ConnectionService(connections, goals, objectives, audit);
         var initiativeService = new InitiativeOrchestrationService(initiativeAdapter, initiativeCache, initiativeLinks, projectLinks, objectives, goals, audit);
-        var projectService = new ProjectOrchestrationService(projectAdapter, projectCache, projectLinks, initiativeLinks, objectives, audit);
+        var projectService = new ProjectOrchestrationService(projectAdapter, projectCache, projectLinks, initiativeLinks, objectives, goals, new InMemoryStrategyLibraryRepository(), audit);
 
         return (goalService, objectiveService, connectionService, initiativeService, projectService);
     }
@@ -410,4 +509,47 @@ file sealed class ThrowingProjectAdapter : IPpmProjectReadAdapter
     public Task<PpmProjectReadModel?> GetByIdAsync(string projectId, CancellationToken cancellationToken = default) => throw new InvalidOperationException("ppm unavailable");
     public Task<IReadOnlyList<PpmProjectReadModel>> ListAsync(int page, int pageSize, CancellationToken cancellationToken = default) => throw new InvalidOperationException("ppm unavailable");
     public Task<IReadOnlyList<PpmProjectReadModel>> SyncAsync(string correlationId, CancellationToken cancellationToken = default) => throw new InvalidOperationException("ppm unavailable");
+}
+
+file sealed class InMemoryStrategyLibraryRepository : IStrategyLibraryRepository
+{
+    public Task<TemplateImportBatch?> GetImportBatchAsync(string batchId, CancellationToken cancellationToken = default) => Task.FromResult<TemplateImportBatch?>(null);
+    public Task<IReadOnlyList<TemplateImportIssue>> ListImportIssuesAsync(string batchId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<TemplateImportIssue>>(Array.Empty<TemplateImportIssue>());
+    public Task UpsertImportBatchAsync(TemplateImportBatch batch, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task UpsertImportIssuesAsync(IReadOnlyList<TemplateImportIssue> issues, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<IReadOnlyList<GoalTemplate>> ListGoalTemplatesAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<GoalTemplate>>(Array.Empty<GoalTemplate>());
+    public Task<GoalTemplate?> GetGoalTemplateAsync(string id, CancellationToken cancellationToken = default) => Task.FromResult<GoalTemplate?>(null);
+    public Task UpsertGoalTemplatesAsync(IReadOnlyList<GoalTemplate> rows, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task ReplaceGoalTemplateMetricsAsync(string goalTemplateId, IReadOnlyList<GoalTemplateMetric> rows, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<IReadOnlyList<GoalTemplateMetric>> ListGoalTemplateMetricsAsync(string goalTemplateId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<GoalTemplateMetric>>(Array.Empty<GoalTemplateMetric>());
+    public Task<IReadOnlyList<ObjectiveTemplate>> ListObjectiveTemplatesAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ObjectiveTemplate>>(Array.Empty<ObjectiveTemplate>());
+    public Task<ObjectiveTemplate?> GetObjectiveTemplateAsync(string id, CancellationToken cancellationToken = default) => Task.FromResult<ObjectiveTemplate?>(null);
+    public Task UpsertObjectiveTemplatesAsync(IReadOnlyList<ObjectiveTemplate> rows, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task ReplaceObjectiveTemplateMetricsAsync(string objectiveTemplateId, IReadOnlyList<ObjectiveTemplateMetric> rows, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<IReadOnlyList<ObjectiveTemplateMetric>> ListObjectiveTemplateMetricsAsync(string objectiveTemplateId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ObjectiveTemplateMetric>>(Array.Empty<ObjectiveTemplateMetric>());
+    public Task<IReadOnlyList<InitiativeTemplate>> ListInitiativeTemplatesAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<InitiativeTemplate>>(Array.Empty<InitiativeTemplate>());
+    public Task<InitiativeTemplate?> GetInitiativeTemplateAsync(string id, CancellationToken cancellationToken = default) => Task.FromResult<InitiativeTemplate?>(null);
+    public Task UpsertInitiativeTemplatesAsync(IReadOnlyList<InitiativeTemplate> rows, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task ReplaceInitiativeTemplateMetricsAsync(string initiativeTemplateId, IReadOnlyList<InitiativeTemplateMetric> rows, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<IReadOnlyList<InitiativeTemplateMetric>> ListInitiativeTemplateMetricsAsync(string initiativeTemplateId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<InitiativeTemplateMetric>>(Array.Empty<InitiativeTemplateMetric>());
+    public Task<IReadOnlyList<ProjectTemplate>> ListProjectTemplatesAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ProjectTemplate>>(Array.Empty<ProjectTemplate>());
+    public Task<ProjectTemplate?> GetProjectTemplateAsync(string id, CancellationToken cancellationToken = default) => Task.FromResult<ProjectTemplate?>(null);
+    public Task UpsertProjectTemplatesAsync(IReadOnlyList<ProjectTemplate> rows, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task ReplaceProjectTemplateMetricsAsync(string projectTemplateId, IReadOnlyList<ProjectTemplateMetric> rows, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<IReadOnlyList<ProjectTemplateMetric>> ListProjectTemplateMetricsAsync(string projectTemplateId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ProjectTemplateMetric>>(Array.Empty<ProjectTemplateMetric>());
+    public Task<IReadOnlyDictionary<string, int>> CountProjectTemplateMetricsByProjectAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyDictionary<string, int>>(new Dictionary<string, int>());
+    public Task<IReadOnlyList<StrategyBlueprintPack>> ListBlueprintPacksAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<StrategyBlueprintPack>>(Array.Empty<StrategyBlueprintPack>());
+    public Task<StrategyBlueprintPack?> GetBlueprintPackAsync(string id, CancellationToken cancellationToken = default) => Task.FromResult<StrategyBlueprintPack?>(null);
+    public Task UpsertBlueprintPacksAsync(IReadOnlyList<StrategyBlueprintPack> rows, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task ReplaceBlueprintPackItemsAsync(string packId, IReadOnlyList<StrategyBlueprintPackItem> rows, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<IReadOnlyList<StrategyBlueprintPackItem>> ListBlueprintPackItemsAsync(string packId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<StrategyBlueprintPackItem>>(Array.Empty<StrategyBlueprintPackItem>());
+    public Task AddTemplateVersionAsync(TemplateVersion version, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<IReadOnlyList<TemplateVersion>> ListTemplateVersionsAsync(string templateType, string templateId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<TemplateVersion>>(Array.Empty<TemplateVersion>());
+    public Task AddPublishHistoryAsync(TemplatePublishHistory row, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task AddInstantiationBatchAsync(InstantiationBatch batch, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task AddInstantiationRecordsAsync(IReadOnlyList<InstantiationRecord> rows, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task AddOverrideLogsAsync(IReadOnlyList<TemplateOverrideLog> rows, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<IReadOnlyList<InstantiationBatch>> ListInstantiationBatchesAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<InstantiationBatch>>(Array.Empty<InstantiationBatch>());
+    public Task UpsertUsageStatsAsync(IReadOnlyList<TemplateUsageStat> rows, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<IReadOnlyList<TemplateUsageStat>> ListUsageStatsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<TemplateUsageStat>>(Array.Empty<TemplateUsageStat>());
 }

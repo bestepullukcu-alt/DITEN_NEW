@@ -54,6 +54,7 @@ public sealed class EnterpriseStrategyWorkbookLookupsDto
     public IReadOnlyList<string> BudgetTypeValues { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> BudgetBasisValues { get; init; } = Array.Empty<string>();
     public string ProjectNumberingScheme { get; init; } = string.Empty;
+    public IReadOnlyList<string> Positions { get; init; } = Array.Empty<string>();
     public IReadOnlyList<CompanyReferenceDto> Companies { get; init; } = Array.Empty<CompanyReferenceDto>();
 }
 

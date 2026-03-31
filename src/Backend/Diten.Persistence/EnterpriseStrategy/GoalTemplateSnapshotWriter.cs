@@ -22,7 +22,7 @@ public sealed class GoalTemplateSnapshotWriter : IGoalTemplateSnapshotWriter
         {
             Id = id,
             Name = metadata.TemplateName.Trim(),
-            Category = string.IsNullOrWhiteSpace(goal.Category) ? "General" : goal.Category,
+            Category = GoalTemplateTypeCatalog.NormalizeOrDefault(goal.Category),
             Statement = goal.Statement,
             Owner = goal.Owner,
             Status = goal.Status,

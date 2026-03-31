@@ -112,7 +112,7 @@ public sealed class MockManagementGovernanceFrontendAdapter : IManagementGoverna
             Activity("ra-003", "Strategic KPI variance flagged", "Strategy Analyst", "Alert", now.AddHours(-8), "/management-governance/executive-cockpit"),
             Activity("ra-004", "Action reassigned", "Governance Secretary", "Assignment", now.AddHours(-12), "/management-governance/work-queue"),
             Activity("ra-005", "New review pack published", "Portfolio Ops", "Cadence", now.AddHours(-18), "/management-governance/cadence"),
-            Activity("ra-006", "Dependency blocker raised", "Delivery Lead", "Dependency", now.AddHours(-23), "/management-governance/subdomains/delivery-execution-management")
+            Activity("ra-006", "Dependency blocker raised", "Delivery Lead", "Dependency", now.AddHours(-23), "/management-governance/delivery-execution/delivery-map")
         };
     }
 
@@ -120,7 +120,7 @@ public sealed class MockManagementGovernanceFrontendAdapter : IManagementGoverna
     {
         return new[]
         {
-            Risk("rs-001", "Blocked dependency impacts stage gate", "High", "delivery-execution-management", "mod-milestone-dependency", "Cross-program dependency remains unresolved before gate.", "/management-governance/work-queue"),
+            Risk("rs-001", "Blocked dependency impacts stage gate", "High", "delivery-execution-management", "mod-milestone-dependency", "Cross-program dependency remains unresolved before gate.", "/management-governance/delivery-execution/delivery-map"),
             Risk("rs-002", "Evidence gap in compliance package", "High", "governance-risk-control", "mod-compliance-oversight", "Critical evidence set missing for upcoming committee review.", "/management-governance/subdomains/governance-risk-control"),
             Risk("rs-003", "Transformation adoption lag", "Medium", "change-transformation-management", "mod-stakeholder-adoption", "Adoption metrics below plan in two business units.", "/management-governance/executive-cockpit"),
             Risk("rs-004", "Portfolio variance above threshold", "Medium", "portfolio-investment-value-management", "mod-portfolio-management", "Investment variance exceeds tolerance for current cycle.", "/management-governance/executive-cockpit"),

@@ -251,6 +251,22 @@ public sealed class GetProjectByIdQueryHandler : IRequestHandler<GetProjectByIdQ
         _service.GetAsync(request.ProjectId, cancellationToken);
 }
 
+public sealed class GetProjectAuditTrailQueryHandler : IRequestHandler<GetProjectAuditTrailQuery, Result<IReadOnlyList<EnterpriseStrategyAuditEventDto>>>
+{
+    private readonly IProjectOrchestrationService _service;
+    public GetProjectAuditTrailQueryHandler(IProjectOrchestrationService service) => _service = service;
+    public Task<Result<IReadOnlyList<EnterpriseStrategyAuditEventDto>>> Handle(GetProjectAuditTrailQuery request, CancellationToken cancellationToken) =>
+        _service.GetAuditTrailAsync(request.ProjectId, cancellationToken);
+}
+
+public sealed class GetCompatibleProjectTemplatesQueryHandler : IRequestHandler<GetCompatibleProjectTemplatesQuery, Result<IReadOnlyList<ProjectCreationTemplateDto>>>
+{
+    private readonly IProjectOrchestrationService _service;
+    public GetCompatibleProjectTemplatesQueryHandler(IProjectOrchestrationService service) => _service = service;
+    public Task<Result<IReadOnlyList<ProjectCreationTemplateDto>>> Handle(GetCompatibleProjectTemplatesQuery request, CancellationToken cancellationToken) =>
+        _service.GetCompatibleTemplatesAsync(request.ParentType, request.EntityScope, cancellationToken);
+}
+
 public sealed class GetProjectTraceabilityQueryHandler : IRequestHandler<GetProjectTraceabilityQuery, Result<string>>
 {
     private readonly IProjectOrchestrationService _service;

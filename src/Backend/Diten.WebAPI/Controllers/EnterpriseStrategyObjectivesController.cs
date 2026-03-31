@@ -91,12 +91,12 @@ public sealed class EnterpriseStrategyObjectivesController : EnterpriseStrategyA
         }, ct), _correlation.CorrelationId);
 
     [HttpGet("{objectiveId}/initiatives")]
-    [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.InitiativeView)]
+    [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ObjectiveView)]
     public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<InitiativeStrategyLinkViewDto>>>> Initiatives(string objectiveId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetObjectiveInitiativesQuery { ObjectiveId = objectiveId }, ct), _correlation.CorrelationId);
 
     [HttpGet("{objectiveId}/projects")]
-    [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ProjectView)]
+    [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ObjectiveView)]
     public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<ProjectStrategyLinkViewDto>>>> Projects(string objectiveId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetObjectiveProjectsQuery { ObjectiveId = objectiveId }, ct), _correlation.CorrelationId);
 

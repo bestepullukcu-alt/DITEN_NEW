@@ -117,6 +117,22 @@ public sealed class DeleteConnectionCommand : IRequest<Result<bool>>
     public string ConnectionId { get; set; } = string.Empty;
 }
 
+public sealed class CreateInitiativeCommand : IRequest<Result<InitiativeStrategyLinkViewDto>>
+{
+    public InitiativeStrategyLinkViewDto Initiative { get; set; } = new();
+    public string Actor { get; set; } = "anonymous";
+    public string CorrelationId { get; set; } = string.Empty;
+}
+
+public sealed class UpdateInitiativeCommand : IRequest<Result<InitiativeStrategyLinkViewDto>>
+{
+    public string InitiativeId { get; set; } = string.Empty;
+    public InitiativeStrategyLinkViewDto Initiative { get; set; } = new();
+    public int ExpectedVersion { get; set; }
+    public string Actor { get; set; } = "anonymous";
+    public string CorrelationId { get; set; } = string.Empty;
+}
+
 public sealed class UpsertInitiativeStrategyLinkCommand : IRequest<Result<InitiativeStrategyLinkViewDto>>
 {
     public string InitiativeId { get; set; } = string.Empty;
@@ -146,6 +162,22 @@ public sealed class SyncInitiativesCommand : IRequest<Result<SyncResultDto>>
 {
     public string CorrelationId { get; set; } = string.Empty;
     public string Actor { get; set; } = "anonymous";
+}
+
+public sealed class CreateProjectCommand : IRequest<Result<ProjectStrategyLinkViewDto>>
+{
+    public ProjectStrategyLinkViewDto Project { get; set; } = new();
+    public string Actor { get; set; } = "anonymous";
+    public string CorrelationId { get; set; } = string.Empty;
+}
+
+public sealed class UpdateProjectCommand : IRequest<Result<ProjectStrategyLinkViewDto>>
+{
+    public string ProjectId { get; set; } = string.Empty;
+    public ProjectStrategyLinkViewDto Project { get; set; } = new();
+    public int ExpectedVersion { get; set; }
+    public string Actor { get; set; } = "anonymous";
+    public string CorrelationId { get; set; } = string.Empty;
 }
 
 public sealed class UpsertProjectStrategyLinkCommand : IRequest<Result<ProjectStrategyLinkViewDto>>

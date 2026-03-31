@@ -117,7 +117,7 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
         [FromQuery] string? search,
         CancellationToken ct)
     {
-        var periodsResult = await _mediator.Send(new ListStrategyPeriodsQuery { Status = "Active", Search = search }, ct);
+        var periodsResult = await _mediator.Send(new ListStrategyPeriodsQuery { Search = search }, ct);
         if (!periodsResult.IsSuccess)
             return HandleResult(Result<IReadOnlyList<StrategyPeriodListItemDto>>.Failure(periodsResult.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, periodsResult.Errors), _correlation.CorrelationId);
 
@@ -135,6 +135,9 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
             rows = rows.Where(x => string.Equals(x.BusinessUnitId, businessUnitId.Trim(), StringComparison.OrdinalIgnoreCase));
         if (!string.IsNullOrWhiteSpace(regionId))
             rows = rows.Where(x => string.Equals(x.RegionId, regionId.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        // Filter out Archived ones
+        rows = rows.Where(x => !string.Equals(x.Status, "Archived", StringComparison.OrdinalIgnoreCase));
 
         var response = rows.Select(x => ToListItem(x, cycleMap)).ToList();
         return HandleResult(Result<IReadOnlyList<StrategyPeriodListItemDto>>.Success(response), _correlation.CorrelationId);
@@ -284,6 +287,9 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
         PlanningCycleType = request.PlanningCycleType,
         Description = request.Description ?? string.Empty,
         Status = string.IsNullOrWhiteSpace(request.Status) ? "Draft" : request.Status,
+        OwnerCompanyId = request.OwnerCompanyId ?? string.Empty,
+        OwnerPositionId = request.OwnerPositionId,
+        CurrentOwnerPersonId = request.CurrentOwnerPersonId,
         OwnerId = request.OwnerId ?? string.Empty,
         EffectiveFrom = request.EffectiveFrom,
         EffectiveTo = request.EffectiveTo
@@ -296,6 +302,9 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
         PlanningCycleType = request.PlanningCycleType,
         Description = request.Description ?? string.Empty,
         Status = request.Status ?? string.Empty,
+        OwnerCompanyId = request.OwnerCompanyId ?? string.Empty,
+        OwnerPositionId = request.OwnerPositionId,
+        CurrentOwnerPersonId = request.CurrentOwnerPersonId,
         OwnerId = request.OwnerId ?? string.Empty,
         EffectiveFrom = request.EffectiveFrom,
         EffectiveTo = request.EffectiveTo
@@ -306,8 +315,10 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
         PlanningCycleId = request.PlanningCycleId,
         Code = request.Code,
         Name = request.Name,
-        OwnerEmployeeId = request.OwnerEmployeeId,
+        OwnerCompanyId = request.OwnerCompanyId,
+        OwnerEmployeeId = string.IsNullOrWhiteSpace(request.CurrentOwnerPersonId) ? request.OwnerEmployeeId : request.CurrentOwnerPersonId,
         OwnerPositionId = request.OwnerPositionId,
+        CurrentOwnerPersonId = string.IsNullOrWhiteSpace(request.CurrentOwnerPersonId) ? request.OwnerEmployeeId : request.CurrentOwnerPersonId,
         CompanyId = request.CompanyId,
         BusinessUnitId = request.BusinessUnitId,
         RegionId = request.RegionId,
@@ -326,8 +337,10 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
         PlanningCycleId = request.PlanningCycleId,
         Code = request.Code,
         Name = request.Name,
-        OwnerEmployeeId = request.OwnerEmployeeId,
+        OwnerCompanyId = request.OwnerCompanyId,
+        OwnerEmployeeId = string.IsNullOrWhiteSpace(request.CurrentOwnerPersonId) ? request.OwnerEmployeeId : request.CurrentOwnerPersonId,
         OwnerPositionId = request.OwnerPositionId,
+        CurrentOwnerPersonId = string.IsNullOrWhiteSpace(request.CurrentOwnerPersonId) ? request.OwnerEmployeeId : request.CurrentOwnerPersonId,
         CompanyId = request.CompanyId,
         BusinessUnitId = request.BusinessUnitId,
         RegionId = request.RegionId,
@@ -348,6 +361,9 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
         Name = dto.Name,
         PlanningCycleType = dto.PlanningCycleType,
         Status = dto.Status,
+        OwnerCompanyId = dto.OwnerCompanyId,
+        OwnerPositionId = dto.OwnerPositionId,
+        CurrentOwnerPersonId = dto.CurrentOwnerPersonId,
         OwnerId = dto.OwnerId,
         EffectiveFrom = dto.EffectiveFrom,
         EffectiveTo = dto.EffectiveTo
@@ -361,6 +377,9 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
         PlanningCycleType = dto.PlanningCycleType,
         Description = dto.Description,
         Status = dto.Status,
+        OwnerCompanyId = dto.OwnerCompanyId,
+        OwnerPositionId = dto.OwnerPositionId,
+        CurrentOwnerPersonId = dto.CurrentOwnerPersonId,
         OwnerId = dto.OwnerId,
         EffectiveFrom = dto.EffectiveFrom,
         EffectiveTo = dto.EffectiveTo,
@@ -382,8 +401,10 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
             PlanningCycleName = cycle?.Name ?? string.Empty,
             Code = dto.Code,
             Name = dto.Name,
+            OwnerCompanyId = dto.OwnerCompanyId,
             OwnerEmployeeId = dto.OwnerEmployeeId,
             OwnerPositionId = dto.OwnerPositionId,
+            CurrentOwnerPersonId = dto.CurrentOwnerPersonId,
             CompanyId = dto.CompanyId,
             BusinessUnitId = dto.BusinessUnitId,
             RegionId = dto.RegionId,
@@ -403,8 +424,10 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
         PlanningCycleName = cycle?.Name ?? string.Empty,
         Code = dto.Code,
         Name = dto.Name,
+        OwnerCompanyId = dto.OwnerCompanyId,
         OwnerEmployeeId = dto.OwnerEmployeeId,
         OwnerPositionId = dto.OwnerPositionId,
+        CurrentOwnerPersonId = dto.CurrentOwnerPersonId,
         CompanyId = dto.CompanyId,
         BusinessUnitId = dto.BusinessUnitId,
         RegionId = dto.RegionId,

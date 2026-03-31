@@ -247,6 +247,13 @@ public sealed class StrategyLibraryService :
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         var rows = new List<StrategyLibraryCatalogItemDto>();
+        var objectiveTemplates = (await SafeListAsync(
+            () => _library.ListObjectiveTemplatesAsync(cancellationToken),
+            () => Array.Empty<ObjectiveTemplate>())).ToList();
+        var objectiveTemplateNamesById = objectiveTemplates
+            .Where(x => !string.IsNullOrWhiteSpace(x.Id))
+            .GroupBy(x => x.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().Name ?? string.Empty, StringComparer.OrdinalIgnoreCase);
         var goalTemplates = await SafeListAsync(
             () => _library.ListGoalTemplatesAsync(cancellationToken),
             () => EnterpriseStrategyLibraryFallbackStore.ListGoalTemplates());
@@ -266,9 +273,7 @@ public sealed class StrategyLibraryService :
             Priority = x.Priority,
             UpdatedAt = x.UpdatedAt
         }));
-        rows.AddRange((await SafeListAsync(
-            () => _library.ListObjectiveTemplatesAsync(cancellationToken),
-            () => Array.Empty<ObjectiveTemplate>())).Select(x => new StrategyLibraryCatalogItemDto
+        rows.AddRange(objectiveTemplates.Select(x => new StrategyLibraryCatalogItemDto
         {
             ItemType = "Template",
             TemplateType = "Objective",
@@ -279,9 +284,12 @@ public sealed class StrategyLibraryService :
             Version = x.Version,
             CategoryOrType = x.Type,
             Category = x.Type,
+            ParentGoalTemplateId = x.ParentGoalTemplateId,
             Statement = x.Statement,
             EntityScope = x.EntityScope,
             Priority = x.Priority,
+            TimeHorizonStart = x.TimeHorizonStart,
+            TimeHorizonEnd = x.TimeHorizonEnd,
             UpdatedAt = x.UpdatedAt
         }));
         rows.AddRange((await SafeListAsync(
@@ -297,6 +305,10 @@ public sealed class StrategyLibraryService :
             Version = x.Version,
             CategoryOrType = x.Type,
             Category = x.Type,
+            ParentObjectiveTemplateId = x.ParentObjectiveTemplateId,
+            ParentObjectiveName = objectiveTemplateNamesById.TryGetValue(x.ParentObjectiveTemplateId ?? string.Empty, out var parentObjectiveName)
+                ? parentObjectiveName
+                : string.Empty,
             Statement = x.Description,
             EntityScope = x.EntityScope,
             Priority = x.Priority,
@@ -315,6 +327,10 @@ public sealed class StrategyLibraryService :
             Version = x.Version,
             CategoryOrType = x.DeliveryType,
             Category = x.DeliveryType,
+            ParentObjectiveTemplateId = x.ParentObjectiveTemplateId,
+            ParentObjectiveName = objectiveTemplateNamesById.TryGetValue(x.ParentObjectiveTemplateId ?? string.Empty, out var parentObjectiveName)
+                ? parentObjectiveName
+                : string.Empty,
             Statement = x.Description,
             EntityScope = x.EntityScope,
             Priority = x.RiskRating,
@@ -355,7 +371,14 @@ public sealed class StrategyLibraryService :
         if (request.PublishedOnly)
             query = query.Where(x => string.Equals(x.Status, "Published", StringComparison.OrdinalIgnoreCase));
         if (!string.IsNullOrWhiteSpace(request.Search))
-            query = query.Where(x => $"{x.Id} {x.Name} {x.Owner} {x.CategoryOrType}".Contains(request.Search, StringComparison.OrdinalIgnoreCase));
+            query = query.Where(x => $"{x.Id} {x.Name} {x.Owner} {x.CategoryOrType} {x.Statement} {x.ParentGoalTemplateId}".Contains(request.Search, StringComparison.OrdinalIgnoreCase));
+
+        if (!string.IsNullOrWhiteSpace(request.CategoryOrType))
+            query = query.Where(x => string.Equals(x.CategoryOrType, request.CategoryOrType, StringComparison.OrdinalIgnoreCase));
+        if (!string.IsNullOrWhiteSpace(request.Status))
+            query = query.Where(x => string.Equals(x.Status, request.Status, StringComparison.OrdinalIgnoreCase));
+        if (!string.IsNullOrWhiteSpace(request.ParentGoalTemplateId))
+            query = query.Where(x => string.Equals(x.ParentGoalTemplateId, request.ParentGoalTemplateId, StringComparison.OrdinalIgnoreCase));
 
         if (request.Filters.TryGetValue("status", out var status))
             query = query.Where(x => string.Equals(x.Status, status, StringComparison.OrdinalIgnoreCase));
@@ -368,7 +391,7 @@ public sealed class StrategyLibraryService :
 
         query = query.OrderByDescending(x => x.UpdatedAt);
         var page = Math.Max(1, request.Page);
-        var pageSize = Math.Clamp(request.PageSize, 1, 200);
+        var pageSize = Math.Clamp(request.PageSize, 1, 5000);
         var total = query.Count();
         var items = query.Skip((page - 1) * pageSize).Take(pageSize).ToList();
         return Result<PagedResponseDto<StrategyLibraryCatalogItemDto>>.Success(new PagedResponseDto<StrategyLibraryCatalogItemDto>
@@ -614,8 +637,36 @@ public sealed class StrategyLibraryService :
                     ["ParentGoalTemplateId"] = objective.ParentGoalTemplateId,
                     ["Type"] = objective.Type,
                     ["Statement"] = objective.Statement,
+                    ["Owner"] = objective.Owner,
+                    ["Priority"] = objective.Priority,
+                    ["EntityScope"] = objective.EntityScope,
+                    ["LifecycleStatus"] = objective.LifecycleStatus,
+                    ["Status"] = objective.Status,
+                    ["TimeHorizonStart"] = objective.TimeHorizonStart?.ToString("yyyy-MM-dd") ?? string.Empty,
+                    ["TimeHorizonEnd"] = objective.TimeHorizonEnd?.ToString("yyyy-MM-dd") ?? string.Empty,
+                    ["DependencyNotes"] = objective.DependencyNotes,
+                    ["DecisionReference"] = objective.DecisionReference,
+                    ["EvidenceReference"] = objective.EvidenceReference,
                     ["ContributionType"] = objective.ContributionType,
                     ["ContributionWeight"] = objective.ContributionWeight.ToString()
+                },
+                ObjectivePrefill = new ObjectiveTemplatePrefillDto
+                {
+                    TemplateId = objective.Id,
+                    Version = objective.Version,
+                    ParentGoalTemplateId = objective.ParentGoalTemplateId,
+                    Name = objective.Name,
+                    Statement = objective.Statement,
+                    Owner = objective.Owner,
+                    Type = objective.Type,
+                    Priority = objective.Priority,
+                    EntityScope = objective.EntityScope,
+                    LifecycleStatus = objective.LifecycleStatus,
+                    TimeHorizonStart = objective.TimeHorizonStart,
+                    TimeHorizonEnd = objective.TimeHorizonEnd,
+                    DependencyNotes = string.IsNullOrWhiteSpace(objective.DependencyNotes) ? null : objective.DependencyNotes,
+                    DecisionReference = string.IsNullOrWhiteSpace(objective.DecisionReference) ? null : objective.DecisionReference,
+                    EvidenceReference = string.IsNullOrWhiteSpace(objective.EvidenceReference) ? null : objective.EvidenceReference
                 },
                 Metrics = metrics.Select(x => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
@@ -652,7 +703,39 @@ public sealed class StrategyLibraryService :
                     ["ParentObjectiveTemplateId"] = initiative.ParentObjectiveTemplateId,
                     ["Type"] = initiative.Type,
                     ["WaveOrPhase"] = initiative.WaveOrPhase,
-                    ["Complexity"] = initiative.Complexity
+                    ["Complexity"] = initiative.Complexity,
+                    ["Description"] = initiative.Description,
+                    ["BudgetEnvelope"] = initiative.BudgetEnvelope,
+                    ["MaturityReadiness"] = initiative.MaturityReadiness,
+                    ["InitiativeClass"] = initiative.InitiativeClass,
+                    ["LifecycleStatus"] = initiative.LifecycleStatus,
+                    ["StartDate"] = initiative.StartDate?.ToString("yyyy-MM-dd") ?? string.Empty,
+                    ["EndDate"] = initiative.EndDate?.ToString("yyyy-MM-dd") ?? string.Empty,
+                    ["DecisionReference"] = initiative.DecisionReference,
+                    ["EvidenceReference"] = initiative.EvidenceReference
+                },
+                InitiativePrefill = new InitiativeTemplatePrefillDto
+                {
+                    TemplateId = initiative.Id,
+                    Version = initiative.Version,
+                    ParentGoalTemplateId = initiative.ParentGoalTemplateId,
+                    ParentObjectiveTemplateId = initiative.ParentObjectiveTemplateId,
+                    Name = initiative.Name,
+                    Description = initiative.Description,
+                    Owner = initiative.Owner,
+                    OwnerRole = initiative.Owner,
+                    Type = initiative.Type,
+                    Priority = initiative.Priority,
+                    Complexity = initiative.Complexity,
+                    EntityScope = initiative.EntityScope,
+                    BudgetEnvelope = initiative.BudgetEnvelope,
+                    MaturityReadiness = initiative.MaturityReadiness,
+                    InitiativeClass = initiative.InitiativeClass,
+                    LifecycleStatus = initiative.LifecycleStatus,
+                    StartDate = initiative.StartDate,
+                    EndDate = initiative.EndDate,
+                    DecisionReference = string.IsNullOrWhiteSpace(initiative.DecisionReference) ? null : initiative.DecisionReference,
+                    EvidenceReference = string.IsNullOrWhiteSpace(initiative.EvidenceReference) ? null : initiative.EvidenceReference
                 },
                 Metrics = metrics.Select(x => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
@@ -1147,7 +1230,7 @@ public sealed class StrategyLibraryService :
                 {
                     Id = id,
                     Name = ReadValue(row, "Goal"),
-                    Category = ReadValue(row, "Goal Category"),
+                    Category = GoalTemplateTypeCatalog.NormalizeOrDefault(EmptyAs(ReadValue(row, "Goal Type"), ReadValue(row, "Goal Category"))),
                     Statement = ReadValue(row, "Goal Statement"),
                     Owner = ReadValue(row, "Goal Owner"),
                     Status = ReadValue(row, "Goal Status", "Draft"),
@@ -1832,6 +1915,7 @@ public sealed class StrategyLibraryService :
             Statement = ApplyOverride(template.Statement, overrides, "statement"),
             Status = ApplyOverride(string.IsNullOrWhiteSpace(template.Status) ? "Draft" : template.Status, overrides, "status"),
             Owner = ApplyOverride(template.Owner, overrides, "owner"),
+            OwnerRole = ApplyOverride(template.Owner, overrides, "owner"),
             PlanningHorizonStart = template.PlanningHorizonStart,
             PlanningHorizonEnd = template.PlanningHorizonEnd,
             Priority = ApplyOverride(template.Priority, overrides, "priority"),
@@ -2521,7 +2605,7 @@ public sealed class StrategyLibraryService :
             {
                 Id = kv.Key,
                 Name = Get(first, "Goal"),
-                Category = Get(first, "Goal Category"),
+                Category = GoalTemplateTypeCatalog.NormalizeOrDefault(EmptyAs(Get(first, "Goal Type"), Get(first, "Goal Category"))),
                 Statement = Get(first, "Goal Statement"),
                 Owner = Get(first, "Goal Owner"),
                 Status = EmptyAs(Get(first, "Goal Status"), "Draft"),

@@ -1,25 +1,32 @@
 {
   "format": 1,
   "restore": {
-    "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/Diten.Domain.csproj": {}
+    "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Domain\\Diten.Domain.csproj": {}
   },
   "projects": {
-    "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/Diten.Domain.csproj": {
+    "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Domain\\Diten.Domain.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/Diten.Domain.csproj",
+        "projectUniqueName": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Domain\\Diten.Domain.csproj",
         "projectName": "Diten.Domain",
-        "projectPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/Diten.Domain.csproj",
-        "packagesPath": "/Users/natig/.nuget/packages/",
-        "outputPath": "/Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/obj/",
+        "projectPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Domain\\Diten.Domain.csproj",
+        "packagesPath": "C:\\Users\\user\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\user\\Desktop\\DITEN_NEW AG-3\\src\\Backend\\Diten.Domain\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "/Users/natig/.nuget/NuGet/NuGet.Config"
+          "C:\\Users\\user\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net8.0"
         ],
         "sources": {
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
+          "C:\\Program Files\\dotnet\\library-packs": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -54,22 +61,12 @@
           ],
           "assetTargetFallback": true,
           "warn": true,
-          "downloadDependencies": [
-            {
-              "name": "Microsoft.AspNetCore.App.Ref",
-              "version": "[8.0.23, 8.0.23]"
-            },
-            {
-              "name": "Microsoft.NETCore.App.Ref",
-              "version": "[8.0.23, 8.0.23]"
-            }
-          ],
           "frameworkReferences": {
             "Microsoft.NETCore.App": {
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/10.0.102/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.100-rc.2.25502.107/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

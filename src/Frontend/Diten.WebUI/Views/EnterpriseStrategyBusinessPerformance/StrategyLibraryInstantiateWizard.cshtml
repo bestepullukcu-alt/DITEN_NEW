@@ -12,7 +12,6 @@
             <div class="col-md-3">
                 <label class="form-label">Source Type</label>
                 <select id="library-inst-source-type" class="form-select form-select-sm">
-                    <option value="BlueprintPack">Blueprint Pack</option>
                     <option value="Goal">Goal Template</option>
                     <option value="Objective">Objective Template</option>
                     <option value="Initiative">Initiative Template</option>
@@ -20,13 +19,13 @@
                 </select>
             </div>
             <div class="col-md-5">
-                <label class="form-label">Template / pack</label>
+                <label class="form-label">Template</label>
                 <input type="hidden" id="library-inst-source-id" value="@sourceId" />
                 <div class="d-flex flex-wrap gap-2 align-items-center">
                     <button type="button" class="btn btn-sm btn-outline-primary" id="library-inst-open-picker">Browse catalog…</button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="library-inst-clear-selection">Clear</button>
                 </div>
-                <div class="small text-muted mt-1">Select a published template or blueprint from the searchable catalog—no manual ID entry required.</div>
+                <div class="small text-muted mt-1">Select a published template from the searchable catalog—no manual ID entry required.</div>
             </div>
             <div class="col-md-2 d-flex align-items-end">
                 <div class="form-check">
@@ -68,7 +67,7 @@
     <div class="modal-dialog modal-dialog-scrollable modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Select template or blueprint</h5>
+                <h5 class="modal-title">Select template</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

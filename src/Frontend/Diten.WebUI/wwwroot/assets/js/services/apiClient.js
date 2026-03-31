@@ -5,7 +5,7 @@
 
 const API_CONFIG = {
     // Falls back to a default if window.APP_CONFIG is not defined (e.g. in tests)
-    BASE_URL: window.APP_CONFIG?.API_BASE_URL || 'https://localhost:6004',
+    BASE_URL: window.APP_CONFIG?.API_BASE_URL || 'https://localhost:5004',
 };
 
 class ApiClient {

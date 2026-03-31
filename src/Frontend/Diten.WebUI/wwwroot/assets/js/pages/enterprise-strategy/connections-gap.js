@@ -105,8 +105,8 @@
             { action: "edit", label: "Edit Row", href: "/management-governance/enterprise-strategy-business-performance/connections" },
             { action: "openGoal", label: "Open Goal", href: row.goalId ? `/management-governance/enterprise-strategy-business-performance/goals/${encodeURIComponent(row.goalId)}` : "#" },
             { action: "openObjective", label: "Open Objective", href: "/management-governance/enterprise-strategy-business-performance/objectives/alignment" },
-            { action: "openInitiative", label: "Open Initiative", href: row.initiativeId ? `/management-governance/enterprise-strategy-business-performance/initiatives/${encodeURIComponent(row.initiativeId)}` : "#" },
-            { action: "openProject", label: "Open Project", href: row.projectId ? `/management-governance/enterprise-strategy-business-performance/projects/${encodeURIComponent(row.projectId)}` : "#" }
+            { action: "openInitiative", label: "Open Initiative in Delivery", href: row.initiativeId ? `/management-governance/delivery-execution/initiatives/${encodeURIComponent(row.initiativeId)}` : "#" },
+            { action: "openProject", label: "Open Project in Delivery", href: row.projectId ? `/management-governance/delivery-execution/projects/${encodeURIComponent(row.projectId)}` : "#" }
           ]) || ""}
         </td>
       </tr>

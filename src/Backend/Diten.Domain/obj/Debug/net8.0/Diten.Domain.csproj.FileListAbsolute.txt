@@ -33,3 +33,15 @@ C:/Users/user/Desktop/DITEN_NEW/src/Backend/Diten.Domain/obj/Debug/net8.0/ref/Di
 /Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/obj/Debug/net8.0/refint/Diten.Domain.dll
 /Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/obj/Debug/net8.0/Diten.Domain.pdb
 /Users/natig/Documents/DITEN_NEW AG/src/Backend/Diten.Domain/obj/Debug/net8.0/ref/Diten.Domain.dll
+C:\Users\user\Desktop\DITEN_NEW AG-3\src\Backend\Diten.Domain\bin\Debug\net8.0\Diten.Domain.deps.json
+C:\Users\user\Desktop\DITEN_NEW AG-3\src\Backend\Diten.Domain\bin\Debug\net8.0\Diten.Domain.dll
+C:\Users\user\Desktop\DITEN_NEW AG-3\src\Backend\Diten.Domain\bin\Debug\net8.0\Diten.Domain.pdb
+C:\Users\user\Desktop\DITEN_NEW AG-3\src\Backend\Diten.Domain\obj\Debug\net8.0\Diten.Domain.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\user\Desktop\DITEN_NEW AG-3\src\Backend\Diten.Domain\obj\Debug\net8.0\Diten.Domain.AssemblyInfoInputs.cache
+C:\Users\user\Desktop\DITEN_NEW AG-3\src\Backend\Diten.Domain\obj\Debug\net8.0\Diten.Domain.AssemblyInfo.cs
+C:\Users\user\Desktop\DITEN_NEW AG-3\src\Backend\Diten.Domain\obj\Debug\net8.0\Diten.Domain.csproj.CoreCompileInputs.cache
+C:\Users\user\Desktop\DITEN_NEW AG-3\src\Backend\Diten.Domain\obj\Debug\net8.0\Diten.Domain.sourcelink.json
+C:\Users\user\Desktop\DITEN_NEW AG-3\src\Backend\Diten.Domain\obj\Debug\net8.0\Diten.Domain.dll
+C:\Users\user\Desktop\DITEN_NEW AG-3\src\Backend\Diten.Domain\obj\Debug\net8.0\refint\Diten.Domain.dll
+C:\Users\user\Desktop\DITEN_NEW AG-3\src\Backend\Diten.Domain\obj\Debug\net8.0\Diten.Domain.pdb
+C:\Users\user\Desktop\DITEN_NEW AG-3\src\Backend\Diten.Domain\obj\Debug\net8.0\ref\Diten.Domain.dll

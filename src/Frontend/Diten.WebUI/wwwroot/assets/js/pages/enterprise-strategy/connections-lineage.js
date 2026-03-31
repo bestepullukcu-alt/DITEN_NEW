@@ -93,12 +93,12 @@
       <div class="border rounded p-2 mb-2">
         <div><strong>Initiative</strong>: ${escapeHtml(first.initiative || "-")}</div>
         <div class="small text-muted">Initiative ID: ${escapeHtml(first.initiativeId || "-")}</div>
-        <a class="btn btn-sm btn-outline-secondary mt-1" href="${first.initiativeId ? `/management-governance/enterprise-strategy-business-performance/initiatives/${encodeURIComponent(first.initiativeId)}` : '/management-governance/enterprise-strategy-business-performance/initiatives'}">Open Initiative</a>
+        <a class="btn btn-sm btn-outline-secondary mt-1" href="${first.initiativeId ? `/management-governance/delivery-execution/initiatives/${encodeURIComponent(first.initiativeId)}` : '/management-governance/delivery-execution/initiatives'}">Open in Delivery</a>
       </div>
       <div class="border rounded p-2">
         <div><strong>Project</strong>: ${escapeHtml(first.project || "-")}</div>
         <div class="small text-muted">Project ID: ${escapeHtml(first.projectId || "-")}</div>
-        <a class="btn btn-sm btn-outline-secondary mt-1" href="${first.projectId ? `/management-governance/enterprise-strategy-business-performance/projects/${encodeURIComponent(first.projectId)}` : '/management-governance/enterprise-strategy-business-performance/projects'}">Open Project</a>
+        <a class="btn btn-sm btn-outline-secondary mt-1" href="${first.projectId ? `/management-governance/delivery-execution/projects/${encodeURIComponent(first.projectId)}` : '/management-governance/delivery-execution/projects'}">Open in Delivery</a>
       </div>
     `;
 

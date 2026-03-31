@@ -14,9 +14,14 @@ public sealed class StrategyLibraryCatalogItemDto
     public int Version { get; set; }
     public string CategoryOrType { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
+    public string ParentGoalTemplateId { get; set; } = string.Empty;
+    public string ParentObjectiveTemplateId { get; set; } = string.Empty;
+    public string ParentObjectiveName { get; set; } = string.Empty;
     public string Statement { get; set; } = string.Empty;
     public string EntityScope { get; set; } = string.Empty;
     public string Priority { get; set; } = string.Empty;
+    public DateTime? TimeHorizonStart { get; set; }
+    public DateTime? TimeHorizonEnd { get; set; }
     public bool PublishedOnly { get; set; }
     public int UsageCount { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
@@ -75,6 +80,10 @@ public sealed class StrategyTemplateDetailDto
     public IReadOnlyList<GoalYearlyBudgetEnvelopeDto> GoalYearlyBudgets { get; set; } = Array.Empty<GoalYearlyBudgetEnvelopeDto>();
     /// <summary>Populated for Goal templates: structured prefill alongside <see cref="GoalMetrics"/> / <see cref="GoalYearlyBudgets"/>.</summary>
     public GoalTemplatePrefillDto? GoalPrefill { get; set; }
+    /// <summary>Populated for Objective templates: typed create-from-template prefill and advisory metadata.</summary>
+    public ObjectiveTemplatePrefillDto? ObjectivePrefill { get; set; }
+    /// <summary>Populated for Initiative templates: typed create-from-template prefill and advisory metadata.</summary>
+    public InitiativeTemplatePrefillDto? InitiativePrefill { get; set; }
 }
 
 public sealed class GoalTemplateMetricSnapshotDto
@@ -200,6 +209,9 @@ public sealed class StrategyLibraryCatalogRequestDto
     public string? SortDirection { get; set; } = "desc";
     public Dictionary<string, string> Filters { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public string TemplateType { get; set; } = string.Empty;
+    public string CategoryOrType { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string ParentGoalTemplateId { get; set; } = string.Empty;
     public bool PublishedOnly { get; set; }
 }
 
