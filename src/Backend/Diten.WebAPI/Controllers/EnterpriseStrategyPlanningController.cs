@@ -121,4 +121,9 @@ public sealed class EnterpriseStrategyPlanningController : EnterpriseStrategyApi
             BusinessUnitId = businessUnitId,
             RegionId = regionId
         }, ct), _correlation.CorrelationId);
+
+    [HttpGet("strategy-periods/{id}/usage-summary")]
+    [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.StrategyPeriodView)]
+    public async Task<ActionResult<ApiResponseEnvelope<StrategyPeriodUsageSummaryDto>>> GetStrategyPeriodUsageSummary(string id, CancellationToken ct)
+        => HandleResult(await _mediator.Send(new GetStrategyPeriodUsageSummaryQuery { StrategyPeriodId = id }, ct), _correlation.CorrelationId);
 }

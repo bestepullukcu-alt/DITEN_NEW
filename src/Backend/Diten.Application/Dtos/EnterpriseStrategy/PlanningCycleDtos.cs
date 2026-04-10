@@ -62,3 +62,19 @@ public sealed class StrategyPeriodDto
     public string UpdatedBy { get; set; } = string.Empty;
     public DateTime? ArchivedAt { get; set; }
 }
+
+public sealed class StrategyPeriodUsageSummaryDto
+{
+    public string StrategyPeriodId { get; set; } = string.Empty;
+    public int GoalCount { get; set; }
+    public int ObjectiveCount { get; set; }
+    public bool IsInUse => GoalCount > 0 || ObjectiveCount > 0;
+    public List<StrategyPeriodUsageGoalRef> Goals { get; set; } = new();
+}
+
+public sealed class StrategyPeriodUsageGoalRef
+{
+    public string GoalId { get; set; } = string.Empty;
+    public string GoalTitle { get; set; } = string.Empty;
+    public int ObjectiveCount { get; set; }
+}

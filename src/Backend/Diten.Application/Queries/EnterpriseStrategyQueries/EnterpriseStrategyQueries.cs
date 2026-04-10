@@ -174,3 +174,8 @@ public sealed class ResolveDefaultStrategyPeriodQuery : IRequest<Result<Strategy
     public string? BusinessUnitId { get; set; }
     public string? RegionId { get; set; }
 }
+
+public sealed class GetStrategyPeriodUsageSummaryQuery : IRequest<Result<StrategyPeriodUsageSummaryDto>>
+{
+    public string StrategyPeriodId { get; set; } = string.Empty;
+}

@@ -487,6 +487,15 @@
     return usersForOwnershipContext(companyIdOrLabel, positionIdOrLabel, { activeOnly: true })[0] || null;
   }
 
+  function positionIncumbent(positionIdOrLabel, companyIdOrLabel) {
+    const incumbent = resolveActiveIncumbent(companyIdOrLabel || "", positionIdOrLabel);
+    if (!incumbent) return null;
+    return {
+      ...incumbent,
+      incumbentPersonId: String(incumbent.id || incumbent.value || "").trim()
+    };
+  }
+
   function userReferenceList() {
     return usersCache.map((user) => ({
       ownerId: user.id,
@@ -838,6 +847,7 @@
     positionMatchesUser,
     usersForOwnershipContext,
     positionOptionsForCompany,
+    positionIncumbent,
     resolveActiveIncumbent,
     async hydrateLookupsFromServer() {
       const data = await fetchLookupCatalog(true);

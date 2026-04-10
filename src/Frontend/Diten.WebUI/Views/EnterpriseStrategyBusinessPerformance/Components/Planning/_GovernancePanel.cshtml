@@ -1,4 +1,8 @@
-<div class="card esbp-table-card es-governance-panel-card h-100">
+@{
+    var isSoon = ViewData["IsSoon"] != null && (bool)ViewData["IsSoon"];
+    var disabledClass = isSoon ? "is-soon-disabled" : "";
+}
+<div class="card esbp-table-card es-governance-panel-card h-100 @disabledClass">
     <div class="card-body">
         @await Html.PartialAsync(
             "Components/Planning/_SectionCardHeader",
@@ -7,8 +11,9 @@
                 ["SectionNumber"] = "04",
                 ["SectionTitle"] = "Governance & Traceability",
                 ["SectionSubtitle"] = "Decision references, evidence hooks, and policy context for controlled lifecycle actions.",
-                ["SectionStatusText"] = "Governed",
-                ["SectionStatusClass"] = "is-info"
+                ["SectionStatusText"] = isSoon ? "Upcoming" : "Governed",
+                ["SectionStatusClass"] = isSoon ? "bg-label-secondary" : "is-info",
+                ["ShowSoonBadge"] = isSoon
             })
 
         <div class="es-governance-kv-list mb-3">

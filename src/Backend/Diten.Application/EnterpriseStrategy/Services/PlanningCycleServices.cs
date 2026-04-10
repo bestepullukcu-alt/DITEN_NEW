@@ -20,6 +20,7 @@ public interface IPlanningCycleService
     Task<Result<StrategyPeriodDto>> UpdateStrategyPeriodAsync(string strategyPeriodId, StrategyPeriodDto input, string actor, CancellationToken cancellationToken = default);
     Task<Result<StrategyPeriodDto>> ChangeStrategyPeriodStatusAsync(string strategyPeriodId, string newStatus, string actor, CancellationToken cancellationToken = default);
     Task<Result<StrategyPeriodDto>> ResolveDefaultForScopeAsync(string companyId, string? businessUnitId, string? regionId, CancellationToken cancellationToken = default);
+    Task<Result<StrategyPeriodUsageSummaryDto>> GetStrategyPeriodUsageSummaryAsync(string strategyPeriodId, CancellationToken cancellationToken = default);
 }
 
 public sealed class PlanningCycleService : IPlanningCycleService
@@ -28,17 +29,20 @@ public sealed class PlanningCycleService : IPlanningCycleService
     private readonly IStrategyPeriodRepository _strategyPeriods;
     private readonly IGoalRepository _goals;
     private readonly IObjectiveRepository _objectives;
+    private readonly IInitiativeStrategyLinkRepository _initiativeLinks;
 
     public PlanningCycleService(
         IPlanningCycleRepository planningCycles,
         IStrategyPeriodRepository strategyPeriods,
         IGoalRepository goals,
-        IObjectiveRepository objectives)
+        IObjectiveRepository objectives,
+        IInitiativeStrategyLinkRepository initiativeLinks)
     {
         _planningCycles = planningCycles;
         _strategyPeriods = strategyPeriods;
         _goals = goals;
         _objectives = objectives;
+        _initiativeLinks = initiativeLinks;
     }
 
     public async Task<Result<IReadOnlyList<PlanningCycleDto>>> ListPlanningCyclesAsync(string? search = null, string? status = null, CancellationToken cancellationToken = default)
@@ -131,6 +135,17 @@ public sealed class PlanningCycleService : IPlanningCycleService
         if (duplicate is not null && !string.Equals(duplicate.Id, planningCycleId, StringComparison.OrdinalIgnoreCase))
             return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, NewError("code", "PlanningCycle Code must be unique."));
 
+        var shrinkErrors = await ValidatePlanningCycleDateShrinkAsync(planningCycleId, input.EffectiveFrom, input.EffectiveTo, cancellationToken);
+        if (shrinkErrors.Count > 0)
+            return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, shrinkErrors);
+
+        if (string.Equals(input.Status, "Archived", StringComparison.OrdinalIgnoreCase))
+        {
+            var archiveErrors = await ValidatePlanningCycleArchiveUsageGuardAsync(planningCycleId, cancellationToken);
+            if (archiveErrors.Count > 0)
+                return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, archiveErrors);
+        }
+
         existing.Code = normalizedCode;
         existing.Name = input.Name.Trim();
         existing.PlanningCycleType = input.PlanningCycleType.Trim();
@@ -168,6 +183,13 @@ public sealed class PlanningCycleService : IPlanningCycleService
             var errors = ValidatePlanningCycle(existing.ToDto());
             if (errors.Count > 0)
                 return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, errors);
+        }
+
+        if (string.Equals(status, "Archived", StringComparison.OrdinalIgnoreCase))
+        {
+            var archiveErrors = await ValidatePlanningCycleArchiveUsageGuardAsync(planningCycleId, cancellationToken);
+            if (archiveErrors.Count > 0)
+                return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, archiveErrors);
         }
 
         existing.Status = status;
@@ -320,6 +342,18 @@ public sealed class PlanningCycleService : IPlanningCycleService
             UpdatedBy = actor,
             ArchivedAt = string.Equals(input.Status, "Archived", StringComparison.OrdinalIgnoreCase) ? (existing.ArchivedAt ?? DateTime.UtcNow) : null
         };
+
+        // ─── Usage-Aware Governing Guards ───
+        var structuralLockErrors = await ValidateStructuralFieldLockAsync(existing, candidate, cancellationToken);
+        if (structuralLockErrors.Count > 0)
+            return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, structuralLockErrors);
+
+        if (existing.StartDate.Date != candidate.StartDate.Date || existing.EndDate.Date != candidate.EndDate.Date)
+        {
+            var dateShrinkErrors = await ValidateDateShrinkAgainstUsageAsync(existing.Id, candidate.StartDate, candidate.EndDate, cancellationToken);
+            if (dateShrinkErrors.Count > 0)
+                return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, dateShrinkErrors);
+        }
 
         if (string.Equals(candidate.Status, "Active", StringComparison.OrdinalIgnoreCase))
         {
@@ -516,6 +550,100 @@ public sealed class PlanningCycleService : IPlanningCycleService
             "isDefaultForScope",
             $"Scope already has an active default Strategy Period ('{conflict.Code}'). Keep only one active default per Company/Business Unit/Region scope.");
     }
+    public async Task<Result<StrategyPeriodUsageSummaryDto>> GetStrategyPeriodUsageSummaryAsync(string strategyPeriodId, CancellationToken cancellationToken = default)
+    {
+        var period = await _strategyPeriods.GetByIdAsync(strategyPeriodId, cancellationToken);
+        if (period is null)
+            return Result<StrategyPeriodUsageSummaryDto>.Failure(EnterpriseStrategyErrorCodes.NotFound, NewError("strategyPeriodId", "StrategyPeriod was not found."));
+
+        var goals = await _goals.ListAsync(cancellationToken);
+        var scopedGoals = goals
+            .Where(x => string.Equals((x.StrategyPeriodId ?? string.Empty).Trim(), strategyPeriodId, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        var goalIds = new HashSet<string>(scopedGoals.Select(x => x.Id), StringComparer.OrdinalIgnoreCase);
+        var objectives = (await _objectives.ListAsync(cancellationToken))
+            .Where(o => goalIds.Contains((o.ParentGoalId ?? string.Empty).Trim()))
+            .ToList();
+
+        var dto = new StrategyPeriodUsageSummaryDto
+        {
+            StrategyPeriodId = strategyPeriodId,
+            GoalCount = scopedGoals.Count,
+            ObjectiveCount = objectives.Count,
+            Goals = scopedGoals.Select(g => new StrategyPeriodUsageGoalRef
+            {
+                GoalId = g.Id,
+                GoalTitle = g.GoalTitle,
+                ObjectiveCount = objectives.Count(o => string.Equals((o.ParentGoalId ?? string.Empty).Trim(), g.Id, StringComparison.OrdinalIgnoreCase))
+            }).ToList()
+        };
+
+        return Result<StrategyPeriodUsageSummaryDto>.Success(dto);
+    }
+
+    private async Task<Dictionary<string, List<string>>> ValidateStructuralFieldLockAsync(StrategyPeriodAggregate existing, StrategyPeriodAggregate candidate, CancellationToken cancellationToken)
+    {
+        var errors = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+
+        if (!string.Equals(existing.Status, "Active", StringComparison.OrdinalIgnoreCase))
+            return errors;
+
+        var usage = await GetStrategyPeriodUsageCountsAsync(existing.Id, cancellationToken);
+        if (usage.Goals == 0 && usage.Objectives == 0)
+            return errors;
+
+        if (!string.Equals(existing.PlanningCycleId, candidate.PlanningCycleId, StringComparison.OrdinalIgnoreCase))
+            AddIf(errors, true, "planningCycleId", $"Parent Planning Cycle, {usage.Goals} goal(s) ve {usage.Objectives} objective(s) bağlı olduğu için değiştirilemez.");
+
+        if (!string.Equals(existing.CompanyId, candidate.CompanyId, StringComparison.OrdinalIgnoreCase))
+            AddIf(errors, true, "companyId", "Company, bağlı kayıtlar mevcut olduğu için değiştirilemez. Önce Goal atamalarını kaldırın.");
+
+        if (!ScopeMatchesOrBothNull(existing.BusinessUnitId, candidate.BusinessUnitId))
+            AddIf(errors, true, "businessUnitId", "Business Unit, bağlı kayıtlar mevcut olduğu için değiştirilemez.");
+
+        if (!ScopeMatchesOrBothNull(existing.RegionId, candidate.RegionId))
+            AddIf(errors, true, "regionId", "Region, bağlı kayıtlar mevcut olduğu için değiştirilemez.");
+
+        return errors;
+    }
+
+    private async Task<Dictionary<string, List<string>>> ValidateDateShrinkAgainstUsageAsync(string strategyPeriodId, DateTime candidateStart, DateTime candidateEnd, CancellationToken cancellationToken)
+    {
+        var errors = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+
+        var goals = await _goals.ListAsync(cancellationToken);
+        var goalList = goals
+            .Where(g => string.Equals((g.StrategyPeriodId ?? string.Empty).Trim(), strategyPeriodId, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (goalList.Count == 0)
+            return errors;
+
+        foreach (var goal in goalList)
+        {
+            if (goal.StartDate.HasValue && goal.StartDate.Value.Date < candidateStart.Date)
+                AddIf(errors, true, "startDate", $"Goal '{goal.GoalTitle}' başlangıç tarihi ({goal.StartDate.Value:yyyy-MM-dd}), yeni period başlangıcından ({candidateStart:yyyy-MM-dd}) öncedir.");
+            if (goal.EndDate.HasValue && goal.EndDate.Value.Date > candidateEnd.Date)
+                AddIf(errors, true, "endDate", $"Goal '{goal.GoalTitle}' bitiş tarihi ({goal.EndDate.Value:yyyy-MM-dd}), yeni period bitişinden ({candidateEnd:yyyy-MM-dd}) sonradır.");
+        }
+
+        var goalIds = new HashSet<string>(goalList.Select(g => g.Id), StringComparer.OrdinalIgnoreCase);
+        var objectives = await _objectives.ListAsync(cancellationToken);
+        var objList = objectives
+            .Where(o => goalIds.Contains((o.ParentGoalId ?? string.Empty).Trim()))
+            .ToList();
+
+        foreach (var obj in objList)
+        {
+            if (obj.TimeHorizonStart.HasValue && obj.TimeHorizonStart.Value.Date < candidateStart.Date)
+                AddIf(errors, true, "startDate", $"Objective '{obj.Name}' başlangıç tarihi, yeni period başlangıcından öncedir.");
+            if (obj.TimeHorizonEnd.HasValue && obj.TimeHorizonEnd.Value.Date > candidateEnd.Date)
+                AddIf(errors, true, "endDate", $"Objective '{obj.Name}' bitiş tarihi, yeni period bitişinden sonradır.");
+        }
+
+        return errors;
+    }
 
     private async Task<Dictionary<string, List<string>>> ValidateArchiveUsageGuardAsync(string strategyPeriodId, CancellationToken cancellationToken)
     {
@@ -526,6 +654,45 @@ public sealed class PlanningCycleService : IPlanningCycleService
         return NewError(
             "inUse",
             $"Strategy Period is currently in use by {usage.Goals} goal(s) and {usage.Objectives} objective(s). Remove assignments before archiving.");
+    }
+
+    private async Task<Dictionary<string, List<string>>> ValidatePlanningCycleArchiveUsageGuardAsync(string planningCycleId, CancellationToken cancellationToken)
+    {
+        var usage = await GetPlanningCycleUsageCountsAsync(planningCycleId, cancellationToken);
+        if (usage.Periods == 0 && usage.Goals == 0 && usage.Objectives == 0 && usage.Initiatives == 0)
+            return new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+
+        return NewError(
+            "inUse",
+            $"Planning Cycle is currently in use by {usage.Periods} strategy period(s), {usage.Goals} goal(s), {usage.Objectives} objective(s), and {usage.Initiatives} initiative(s). Remove or re-home downstream assignments before archiving.");
+    }
+
+    private async Task<Dictionary<string, List<string>>> ValidatePlanningCycleDateShrinkAsync(
+        string planningCycleId,
+        DateTime candidateEffectiveFrom,
+        DateTime candidateEffectiveTo,
+        CancellationToken cancellationToken)
+    {
+        var periods = (await _strategyPeriods.ListByPlanningCycleIdAsync(planningCycleId, cancellationToken)).ToList();
+        if (periods.Count == 0)
+            return new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+
+        var earliestPeriodStart = periods.Min(x => x.StartDate).Date;
+        var latestPeriodEnd = periods.Max(x => x.EndDate).Date;
+        var errors = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+
+        AddIf(
+            errors,
+            candidateEffectiveFrom.Date > earliestPeriodStart,
+            "effectiveFrom",
+            $"Effective From cannot be moved later than {earliestPeriodStart:yyyy-MM-dd} while linked Strategy Periods exist.");
+        AddIf(
+            errors,
+            candidateEffectiveTo.Date < latestPeriodEnd,
+            "effectiveTo",
+            $"Effective To cannot be moved earlier than {latestPeriodEnd:yyyy-MM-dd} while linked Strategy Periods exist.");
+
+        return errors;
     }
 
     private async Task<(int Goals, int Objectives)> GetStrategyPeriodUsageCountsAsync(string strategyPeriodId, CancellationToken cancellationToken)
@@ -543,6 +710,33 @@ public sealed class PlanningCycleService : IPlanningCycleService
         var objectiveCount = objectives.Count(x => goalIds.Contains((x.ParentGoalId ?? string.Empty).Trim()));
 
         return (scopedGoals.Count, objectiveCount);
+    }
+
+    private async Task<(int Periods, int Goals, int Objectives, int Initiatives)> GetPlanningCycleUsageCountsAsync(string planningCycleId, CancellationToken cancellationToken)
+    {
+        var periods = (await _strategyPeriods.ListByPlanningCycleIdAsync(planningCycleId, cancellationToken)).ToList();
+        if (periods.Count == 0)
+            return (0, 0, 0, 0);
+
+        var periodIds = periods.Select(x => x.Id).Where(x => !string.IsNullOrWhiteSpace(x)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var goals = (await _goals.ListAsync(cancellationToken))
+            .Where(x => periodIds.Contains((x.StrategyPeriodId ?? string.Empty).Trim()))
+            .ToList();
+        var goalIds = goals.Select(x => x.Id).Where(x => !string.IsNullOrWhiteSpace(x)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var objectives = (await _objectives.ListAsync(cancellationToken))
+            .Where(x => goalIds.Contains((x.ParentGoalId ?? string.Empty).Trim()))
+            .ToList();
+        var objectiveIds = objectives.Select(x => x.Id).Where(x => !string.IsNullOrWhiteSpace(x)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var initiatives = (await _initiativeLinks.ListAsync(cancellationToken))
+            .Where(x =>
+                goalIds.Contains((x.ParentGoalId ?? string.Empty).Trim()) ||
+                objectiveIds.Contains((x.ParentObjectiveId ?? string.Empty).Trim()))
+            .Select(x => string.IsNullOrWhiteSpace(x.InitiativeId) ? x.Id : x.InitiativeId)
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+
+        return (periods.Count, goals.Count, objectives.Count, initiatives);
     }
 
     private static bool ScopeMatchesOrBothNull(string? a, string? b)

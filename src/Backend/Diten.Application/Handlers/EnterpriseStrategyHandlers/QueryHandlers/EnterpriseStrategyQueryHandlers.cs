@@ -314,11 +314,18 @@ public sealed class GetStrategyPeriodByIdQueryHandler : IRequestHandler<GetStrat
     public Task<Result<StrategyPeriodDto>> Handle(GetStrategyPeriodByIdQuery request, CancellationToken cancellationToken) =>
         _service.GetStrategyPeriodAsync(request.StrategyPeriodId, cancellationToken);
 }
-
 public sealed class ResolveDefaultStrategyPeriodQueryHandler : IRequestHandler<ResolveDefaultStrategyPeriodQuery, Result<StrategyPeriodDto>>
 {
     private readonly IPlanningCycleService _service;
     public ResolveDefaultStrategyPeriodQueryHandler(IPlanningCycleService service) => _service = service;
     public Task<Result<StrategyPeriodDto>> Handle(ResolveDefaultStrategyPeriodQuery request, CancellationToken cancellationToken) =>
         _service.ResolveDefaultForScopeAsync(request.CompanyId, request.BusinessUnitId, request.RegionId, cancellationToken);
+}
+
+public sealed class GetStrategyPeriodUsageSummaryQueryHandler : IRequestHandler<GetStrategyPeriodUsageSummaryQuery, Result<StrategyPeriodUsageSummaryDto>>
+{
+    private readonly IPlanningCycleService _service;
+    public GetStrategyPeriodUsageSummaryQueryHandler(IPlanningCycleService service) => _service = service;
+    public Task<Result<StrategyPeriodUsageSummaryDto>> Handle(GetStrategyPeriodUsageSummaryQuery request, CancellationToken cancellationToken) =>
+        _service.GetStrategyPeriodUsageSummaryAsync(request.StrategyPeriodId, cancellationToken);
 }

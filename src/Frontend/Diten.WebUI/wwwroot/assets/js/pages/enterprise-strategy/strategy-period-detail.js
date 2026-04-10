@@ -7,29 +7,26 @@
   const objectivesApi = window.strategyObjectivesApi;
   const ui = window.enterpriseStrategyUi || {};
   const workbook = window.enterpriseWorkbookOptions || {};
-  const modalEl = document.getElementById("strategyPeriodDetailEditorModal");
-  const modal = modalEl ? new bootstrap.Modal(modalEl) : null;
+  
+  const offcanvasEl = document.getElementById("strategyPeriodOffcanvas");
+  const offcanvas = offcanvasEl ? new bootstrap.Offcanvas(offcanvasEl) : null;
 
-  const readinessIndicatorEl = document.getElementById("strategy-period-detail-readiness-indicator");
-  const readinessTextEl = document.getElementById("strategy-period-detail-readiness-text");
-  const readinessMissingEl = document.getElementById("strategy-period-detail-readiness-missing");
-  const readinessBlockersEl = document.getElementById("strategy-period-detail-readiness-blockers");
-  const identityStateEl = document.getElementById("strategy-period-detail-sec-identity-state");
-  const scopeStateEl = document.getElementById("strategy-period-detail-sec-scope-state");
-  const timingStateEl = document.getElementById("strategy-period-detail-sec-timing-state");
+  const readinessIndicatorEl = document.getElementById("cycle-period-readiness-indicator");
+  const readinessTextEl = document.getElementById("cycle-period-readiness-text");
+  const readinessMissingEl = document.getElementById("cycle-period-readiness-missing");
+  const readinessBlockersEl = document.getElementById("cycle-period-readiness-blockers");
+  
+  const identityStateEl = document.getElementById("cycle-period-sec-identity-state");
+  const scopeStateEl = document.getElementById("cycle-period-sec-scope-state");
+  const timingStateEl = document.getElementById("cycle-period-sec-timing-state");
 
   let period = null;
   let cycles = [];
   let lookups = {};
-  let usageSnapshot = { goals: 0, objectives: 0 };
-  let ownerLookup = [];
+  let usageSnapshot = { goalCount: 0, objectiveCount: 0, isInUse: false, goals: [] };
+  let companyOptions = [];
 
   function text(v) { return String(v || "").trim(); }
-  function fmtDate(v) {
-    if (!v) return "-";
-    const d = new Date(v);
-    return Number.isNaN(d.getTime()) ? "-" : d.toLocaleDateString();
-  }
   function isoDate(v) { return text(v).slice(0, 10); }
   function parseDateValue(raw) {
     const s = text(raw);
@@ -39,23 +36,15 @@
       const y = Number(iso[1]);
       const m = Number(iso[2]);
       const d = Number(iso[3]);
-      const dt = new Date(y, m - 1, d);
-      return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d ? dt : null;
+      return new Date(y, m - 1, d);
     }
-    const dmy = s.match(/^(\d{2})[./-](\d{2})[./-](\d{4})$/);
-    if (dmy) {
-      const d = Number(dmy[1]);
-      const m = Number(dmy[2]);
-      const y = Number(dmy[3]);
-      const dt = new Date(y, m - 1, d);
-      return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d ? dt : null;
-    }
-    const fallback = new Date(s);
-    return Number.isNaN(fallback.getTime()) ? null : fallback;
+    return new Date(s);
   }
+
   function notify(message, kind) { ui.notify?.(message, kind || "success"); }
   function showError(err, fallback) { notify(ui.getErrorMessage?.(err, fallback) || fallback, "danger"); }
   function byId(id) { return document.getElementById(id); }
+
   function statusPill(status) {
     const normalized = text(status).toLowerCase();
     if (normalized === "active") return { cls: "es-status-pill is-active", label: "Active" };
@@ -68,58 +57,23 @@
     const key = text(id).toLowerCase();
     return cycles.find((x) => text(x.id).toLowerCase() === key) || null;
   }
-  function cycleLabel(id) {
-    const row = cycleById(id);
-    return row ? `${row.name} - ${ownerLabel(row.ownerId)}` : id || "-";
-  }
 
   function companyLabel(id) {
+    const key = text(id).toLowerCase();
+    if (!key) return "-";
+    // Check local options first
+    let hit = companyOptions.find((x) => text(x.value).toLowerCase() === key);
+    if (hit) return hit.label;
+    // Fallback to workbook global options
     const options = workbook.companyOptions?.() || [];
-    const row = options.find((x) => text(x.value).toLowerCase() === text(id).toLowerCase());
-    return row?.label || id || "-";
+    hit = options.find((x) => text(x.value).toLowerCase() === key);
+    return hit?.label || id || "-";
   }
 
   function ownerLabel(id) {
     const key = text(id).toLowerCase();
     if (!key) return "-";
-    const row = ownerLookup.find((x) => text(x.ownerId || x.value).toLowerCase() === key);
-    if (row) return text(row.displayName || row.label || row.ownerId || id);
     return workbook.userDisplayName?.(id) || id;
-  }
-  function ownerRoleLabel(value) {
-    if (!value) return "";
-    const fromPositions = workbook.positionDisplayName?.(value);
-    if (text(fromPositions)) return text(fromPositions);
-    if (typeof value === "string") return text(value);
-    return text(value.positionName || value.name || value.roleName || value.title || value.code || value.id || "");
-  }
-  function normalizeOwnerOption(row) {
-    const ownerId = text(row?.ownerId || row?.value || row?.id);
-    if (!ownerId) return null;
-    const baseLabel = text(row?.fullName || row?.displayName || row?.label || ownerId);
-    if (baseLabel.includes("—")) {
-      return { ownerId, value: ownerId, displayName: baseLabel, label: baseLabel };
-    }
-    const role = ownerRoleLabel(Array.isArray(row?.userRoles) ? row.userRoles[0] : (row?.role || row?.position || row?.positionName));
-    const company = text(row?.companyName || row?.company || row?.companyLabel);
-    const label = [baseLabel, role, company].filter(Boolean).join(" — ");
-    return { ownerId, value: ownerId, displayName: label || baseLabel, label: label || baseLabel };
-  }
-  function ownerReferencesFromSources() {
-    const workbookRefs = Array.isArray(workbook.ownerReferences)
-      ? workbook.ownerReferences
-      : (typeof workbook.ownerReferences === "function" ? workbook.ownerReferences() : []);
-    const source = workbookRefs.length ? workbookRefs : (lookups.ownerReferences || []);
-    const seen = new Set();
-    return source
-      .map(normalizeOwnerOption)
-      .filter(Boolean)
-      .filter((x) => {
-        const key = text(x.ownerId).toLowerCase();
-        if (!key || seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
   }
 
   function setSectionState(el, ok) {
@@ -127,48 +81,46 @@
     el.className = `es-status-pill ${ok ? "is-ready" : "is-blocked"}`;
     el.textContent = ok ? "Complete" : "Blocked";
   }
+
   function renderReadinessList(el, items) {
     if (!el) return;
     const list = (items || []).filter(Boolean);
-    if (!list.length) {
-      el.innerHTML = '<li class="text-muted">None</li>';
-      return;
-    }
-    el.innerHTML = list.map((x) => `<li>${x}</li>`).join("");
+    el.innerHTML = list.length ? list.map((x) => `<li>${x}</li>`).join("") : '<li class="text-muted">None</li>';
   }
+
   function clearFormError() {
-    const host = byId("strategy-period-detail-form-error");
-    if (!host) return;
-    host.classList.add("d-none");
-    host.innerHTML = "";
+    const host = byId("cycle-period-form-error");
+    if (host) { host.classList.add("d-none"); host.innerHTML = ""; }
   }
+
   function showFormError(messages) {
-    const host = byId("strategy-period-detail-form-error");
+    const host = byId("cycle-period-form-error");
     if (!host) return;
     const list = (messages || []).filter(Boolean);
     if (!list.length) return clearFormError();
     host.classList.remove("d-none");
-    host.innerHTML = `<strong>Could not update Strategy Period.</strong><ul class="mb-0">${list.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+    host.innerHTML = `<strong>Could not save Strategy Period.</strong><ul class="mb-0">${list.map((x) => `<li>${x}</li>`).join("")}</ul>`;
   }
 
   function collectReadiness() {
-    const payload = payload();
+    const p = getPayload();
     const missing = [];
-    if (!payload.planningCycleId) missing.push("Parent Planning Cycle");
-    if (!payload.name) missing.push("Name");
-    if (!payload.ownerEmployeeId) missing.push("Owner (Employee)");
-    if (!payload.companyId) missing.push("Company");
-    if (!payload.reviewCadence) missing.push("Review Cadence");
-    if (!payload.startDate) missing.push("Start Date");
-    if (!payload.endDate) missing.push("End Date");
+    if (!p.planningCycleId) missing.push("Parent Planning Cycle");
+    if (!p.name) missing.push("Name");
+    if (!p.ownerCompanyId) missing.push("Owner Company");
+    if (!p.ownerPositionId) missing.push("Owner Position");
+    if (!p.companyId) missing.push("Company");
+    if (!p.reviewCadence) missing.push("Review Cadence");
+    if (!p.startDate) missing.push("Start Date");
+    if (!p.endDate) missing.push("End Date");
 
     const blockers = [];
-    const startDt = parseDateValue(payload.startDate);
-    const endDt = parseDateValue(payload.endDate);
+    const startDt = parseDateValue(p.startDate);
+    const endDt = parseDateValue(p.endDate);
     if (startDt && endDt && endDt.getTime() < startDt.getTime()) {
       blockers.push("End Date must be on or after Start Date.");
     }
-    const parent = cycleById(payload.planningCycleId);
+    const parent = cycleById(p.planningCycleId);
     const cycleFrom = parseDateValue(parent?.effectiveFrom);
     const cycleTo = parseDateValue(parent?.effectiveTo);
     if (startDt && cycleFrom && startDt.getTime() < cycleFrom.getTime()) {
@@ -178,24 +130,106 @@
       blockers.push("End Date is after parent planning cycle Effective To.");
     }
 
-    const identityReady = Boolean(payload.planningCycleId && payload.name && payload.ownerEmployeeId);
-    const scopeReady = Boolean(payload.companyId);
-    const timingReady = Boolean(payload.reviewCadence && payload.startDate && payload.endDate) && blockers.length === 0;
-    const ready = missing.length === 0 && blockers.length === 0;
-    return { payload, missing, blockers, identityReady, scopeReady, timingReady, ready };
+    const identityReady = Boolean(p.planningCycleId && p.name && p.ownerCompanyId && p.ownerPositionId);
+    const scopeReady = Boolean(p.companyId);
+    const timingReady = Boolean(p.reviewCadence && p.startDate && p.endDate) && blockers.length === 0;
+    return { p, missing, blockers, identityReady, scopeReady, timingReady, ready: missing.length === 0 && blockers.length === 0 };
+  }
+
+  function applyFieldLocking() {
+    const isActive = text(period?.status).toLowerCase() === "active";
+    const isInUse = usageSnapshot.isInUse || (usageSnapshot.goalCount > 0 || usageSnapshot.objectiveCount > 0);
+    const lockStructural = isActive && isInUse;
+
+    // Structural Fields
+    const structuralFieldIds = [
+      "cycle-period-cycle",
+      "cycle-period-company",
+      "cycle-period-bu",
+      "cycle-period-region",
+      "cycle-period-start",
+      "cycle-period-end"
+    ];
+
+    structuralFieldIds.forEach((fieldId) => {
+      const el = byId(fieldId);
+      if (!el) return;
+      const $el = $(el);
+      if (lockStructural) {
+        $el.prop("disabled", true).addClass("bg-light").removeClass("border-warning");
+        el.title = `Bu alan, ${usageSnapshot.goalCount} goal ve ${usageSnapshot.objectiveCount} objective bağlı olduğu için kilitlidir.`;
+      } else if (isActive) {
+        $el.prop("disabled", false).removeClass("bg-light").addClass("border-warning");
+        el.title = "Bu alan aktif durumda. Değişiklik gelecekteki atamaları etkileyebilir.";
+      } else {
+        $el.prop("disabled", false).removeClass("bg-light border-warning");
+        el.title = "";
+      }
+      if ($el.hasClass("select2-hidden-accessible")) $el.trigger("change.select2");
+    });
+
+    // Behavioral Fields
+    ["cycle-period-review", "cycle-period-default"].forEach((fieldId) => {
+      const el = byId(fieldId);
+      if (!el) return;
+      const $el = $(el);
+      if (isActive && isInUse) $el.addClass("border-warning");
+      else $el.removeClass("border-warning");
+    });
+
+    // Banner Sync
+    const banner = byId("cycle-period-in-use-banner");
+    if (banner) {
+      banner.classList.toggle("d-none", !lockStructural);
+      if (lockStructural) {
+        const gc = byId("in-use-goal-count");
+        const oc = byId("in-use-obj-count");
+        if (gc) gc.textContent = usageSnapshot.goalCount;
+        if (oc) oc.textContent = usageSnapshot.objectiveCount;
+      }
+    }
+  }
+
+  function syncDetailActionButtons() {
+    const isActive = text(period?.status).toLowerCase() === "active";
+    const isDraft = text(period?.status).toLowerCase() === "draft";
+    const isArchived = text(period?.status).toLowerCase() === "archived";
+    const isInUse = usageSnapshot.isInUse || (usageSnapshot.goalCount > 0 || usageSnapshot.objectiveCount > 0);
+
+    const editBtn = byId("strategy-period-detail-edit");
+    const activateBtn = byId("strategy-period-detail-activate");
+    const archiveBtn = byId("strategy-period-detail-archive");
+    const cluster = document.querySelector(".es-action-cluster");
+
+    if (isArchived && cluster) {
+        cluster.classList.add("d-none");
+        return;
+    }
+    if (cluster) cluster.classList.remove("d-none");
+
+    if (editBtn) editBtn.closest("li").classList.toggle("d-none", isArchived);
+    if (activateBtn) activateBtn.closest("li").classList.toggle("d-none", !isDraft);
+    if (archiveBtn) {
+        archiveBtn.closest("li").classList.toggle("d-none", isArchived);
+        if (isInUse) {
+            archiveBtn.classList.add("disabled", "text-muted");
+            archiveBtn.classList.remove("text-danger");
+            archiveBtn.title = `Bağlı ${usageSnapshot.goalCount} goal/objective olduğu için arşivlenemez.`;
+        } else {
+            archiveBtn.classList.remove("disabled", "text-muted");
+            archiveBtn.classList.add("text-danger");
+            archiveBtn.title = "";
+        }
+    }
   }
 
   function updateReadiness() {
     const snapshot = collectReadiness();
     if (readinessIndicatorEl) {
       readinessIndicatorEl.className = `es-status-pill ${snapshot.ready ? "is-ready" : "is-blocked"}`;
-      readinessIndicatorEl.textContent = `Readiness: ${snapshot.ready ? "Ready" : "Blocked"}`;
+      readinessIndicatorEl.textContent = snapshot.ready ? "Readiness: Ready" : "Readiness: Blocked";
     }
-    if (readinessTextEl) {
-      readinessTextEl.textContent = snapshot.ready
-        ? "Strategy period changes are ready to save."
-        : "Resolve required fields and conflicts before saving.";
-    }
+    if (readinessTextEl) readinessTextEl.textContent = snapshot.ready ? "Form is complete." : "Resolve required fields.";
     renderReadinessList(readinessMissingEl, snapshot.missing);
     renderReadinessList(readinessBlockersEl, snapshot.blockers);
     setSectionState(identityStateEl, snapshot.identityReady);
@@ -204,224 +238,290 @@
     return snapshot;
   }
 
-  function render() {
-    const badge = byId("strategy-period-status-badge");
-    const metadata = byId("strategy-period-detail-metadata");
-    if (!period) {
-      if (badge) {
-        badge.className = "es-status-pill is-info";
-        badge.textContent = "-";
-      }
-      if (metadata) metadata.textContent = "Strategy period not found.";
-      syncDetailActionButtons();
+  async function refreshOwnerPositions() {
+    const positionEl = byId("cycle-period-owner-position");
+    if (!positionEl) return;
+    const $pos = $(positionEl);
+    const options = lookups.positions || [];
+    workbook.fillSelect?.(positionEl, options, { placeholder: options.length ? "Select position" : "No positions available" });
+    
+    if ($pos.length && $.fn.select2) {
+        $pos.prop("disabled", false).trigger("change"); // Force enabled
+    } else {
+        $pos.removeAttr("disabled");
+    }
+  }
+
+  async function syncCurrentOwnerPerson() {
+    const posId = byId("cycle-period-owner-position")?.value;
+    const $person = $("#cycle-period-current-owner-person");
+    if (!posId) {
+      $person.empty().append('<option value="">Select position first</option>').trigger("change.select2");
       return;
     }
-    const status = statusPill(period.status);
-    if (badge) {
-      badge.className = status.cls;
-      badge.textContent = status.label;
-    }
-    if (metadata) {
-      metadata.innerHTML = `
-      <div class="es-meta-grid">
-        <div class="es-meta-item"><span class="es-meta-label">Name</span><div class="es-meta-value">${period.name || "-"}</div></div>
-        <div class="es-meta-item"><span class="es-meta-label">Code</span><div class="es-meta-value">${period.code || "-"}</div></div>
-        <div class="es-meta-item"><span class="es-meta-label">Parent Planning Cycle</span><div class="es-meta-value">${cycleLabel(period.planningCycleId)}</div></div>
-        <div class="es-meta-item"><span class="es-meta-label">Owner</span><div class="es-meta-value">${ownerLabel(period.ownerEmployeeId)}</div></div>
-        <div class="es-meta-item"><span class="es-meta-label">Company</span><div class="es-meta-value">${companyLabel(period.companyId)}</div></div>
-        <div class="es-meta-item"><span class="es-meta-label">Business Unit / Function</span><div class="es-meta-value">${period.businessUnitId || "-"}</div></div>
-        <div class="es-meta-item"><span class="es-meta-label">Region / Geography</span><div class="es-meta-value">${period.regionId || "-"}</div></div>
-        <div class="es-meta-item"><span class="es-meta-label">Review Cadence</span><div class="es-meta-value">${period.reviewCadence || "-"}</div></div>
-        <div class="es-meta-item"><span class="es-meta-label">Start Date</span><div class="es-meta-value">${fmtDate(period.startDate)}</div></div>
-        <div class="es-meta-item"><span class="es-meta-label">End Date</span><div class="es-meta-value">${fmtDate(period.endDate)}</div></div>
-        <div class="es-meta-item"><span class="es-meta-label">Default for Scope</span><div class="es-meta-value">${period.isDefaultForScope ? "Yes" : "No"}</div></div>
-        <div class="es-meta-item"><span class="es-meta-label">Notes</span><div class="es-meta-value">${period.notes || "-"}</div></div>
-      </div>
-    `;
-    }
-    syncDetailActionButtons();
-  }
-
-  function syncDetailActionButtons() {
-    const editBtn = byId("strategy-period-detail-edit");
-    const activateBtn = byId("strategy-period-detail-activate");
-    const archiveBtn = byId("strategy-period-detail-archive");
-    const status = text(period?.status).toLowerCase();
-    const canEdit = status === "draft" || status === "active";
-    const canActivate = status === "draft";
-    const canArchive = status === "draft" || status === "active";
-    const archiveBlockedByUsage = usageSnapshot.goals > 0 || usageSnapshot.objectives > 0;
-
-    if (editBtn) editBtn.classList.toggle("d-none", !canEdit);
-    if (activateBtn) activateBtn.classList.toggle("d-none", !canActivate);
-    if (archiveBtn) {
-      archiveBtn.classList.toggle("d-none", !canArchive);
-      archiveBtn.disabled = canArchive && archiveBlockedByUsage;
-      archiveBtn.title = archiveBlockedByUsage
-        ? `Cannot archive while linked to ${usageSnapshot.goals} goal(s) and ${usageSnapshot.objectives} objective(s).`
-        : "";
+    try {
+      const response = await window.strategyEnterpriseMetaApi?.getUsersByTenantId?.();
+      const users = Array.isArray(response)
+        ? response
+        : (Array.isArray(response?.data) ? response.data : []);
+      const options = users
+        .map((user) => ({
+          value: String(user?.id || "").trim(),
+          label: String(user?.fullName || "").trim()
+        }))
+        .filter((user) => user.value && user.label);
+      workbook.fillSelect?.(byId("cycle-period-current-owner-person"), options, { placeholder: "Select person" });
+      $person.trigger("change.select2");
+    } catch {
+      $person.empty().append('<option value="">Error loading persons</option>').trigger("change.select2");
     }
   }
 
-  function fillForm() {
-    byId("strategy-period-detail-cycle").value = period?.planningCycleId || "";
-    byId("strategy-period-detail-name").value = period?.name || "";
-    byId("strategy-period-detail-code").value = period?.code || "";
-    byId("strategy-period-detail-owner").value = period?.ownerEmployeeId || "";
-    byId("strategy-period-detail-company").value = period?.companyId || "";
-    byId("strategy-period-detail-bu").value = period?.businessUnitId || "";
-    byId("strategy-period-detail-region").value = period?.regionId || "";
-    byId("strategy-period-detail-start").value = isoDate(period?.startDate);
-    byId("strategy-period-detail-end").value = isoDate(period?.endDate);
-    byId("strategy-period-detail-review").value = period?.reviewCadence || "";
-    byId("strategy-period-detail-default").checked = Boolean(period?.isDefaultForScope);
-    byId("strategy-period-detail-notes").value = period?.notes || "";
+  async function fillForm() {
+    if (!period) return;
     clearFormError();
+
+    // 1. Set simple values and trigger Select2
+    $("#cycle-period-cycle").val(text(period.planningCycleId)).trigger("change.select2");
+    byId("cycle-period-name").value = text(period.name);
+    byId("cycle-period-code").value = text(period.code);
+    
+    // 2. Hierarchical: Company -> Position -> Person
+    $("#cycle-period-owner-company").val(text(period.ownerCompanyId)).trigger("change.select2");
+    await refreshOwnerPositions();
+    if (period.ownerPositionId) {
+      $("#cycle-period-owner-position").val(text(period.ownerPositionId)).trigger("change.select2");
+      await syncCurrentOwnerPerson();
+      const ownerId = text(period.currentOwnerPersonId || period.ownerEmployeeId);
+      if (ownerId) {
+        $("#cycle-period-current-owner-person").val(ownerId).trigger("change.select2");
+      }
+    }
+
+    // 3. Scope
+    $("#cycle-period-company").val(text(period.companyId)).trigger("change.select2");
+    $("#cycle-period-bu").val(text(period.businessUnitId)).trigger("change.select2");
+    $("#cycle-period-region").val(text(period.regionId)).trigger("change.select2");
+    byId("cycle-period-default").checked = Boolean(period.isDefaultForScope);
+    
+    // 4. Timing
+    $("#cycle-period-review").val(text(period.reviewCadence)).trigger("change.select2");
+    byId("cycle-period-start").value = isoDate(period.startDate);
+    byId("cycle-period-end").value = isoDate(period.endDate);
+    byId("cycle-period-notes").value = text(period.notes);
+    
+    // Lock company fields
+    $("#cycle-period-company, #cycle-period-owner-company").prop("disabled", true).trigger("change");
+
     updateReadiness();
+    applyFieldLocking();
   }
 
-  function payload() {
+  function getPayload() {
     return {
-      planningCycleId: text(byId("strategy-period-detail-cycle")?.value),
-      name: text(byId("strategy-period-detail-name")?.value),
-      code: text(byId("strategy-period-detail-code")?.value),
-      ownerEmployeeId: text(byId("strategy-period-detail-owner")?.value),
-      companyId: text(byId("strategy-period-detail-company")?.value),
-      businessUnitId: text(byId("strategy-period-detail-bu")?.value) || null,
-      regionId: text(byId("strategy-period-detail-region")?.value) || null,
-      startDate: text(byId("strategy-period-detail-start")?.value),
-      endDate: text(byId("strategy-period-detail-end")?.value),
-      reviewCadence: text(byId("strategy-period-detail-review")?.value),
-      isDefaultForScope: Boolean(byId("strategy-period-detail-default")?.checked),
-      notes: text(byId("strategy-period-detail-notes")?.value),
-      status: period?.status || "Draft",
-      scenarioType: period?.scenarioType || null,
-      versionLabel: period?.versionLabel || null
+      planningCycleId: text(byId("cycle-period-cycle")?.value),
+      name: text(byId("cycle-period-name")?.value),
+      code: text(byId("cycle-period-code")?.value),
+      ownerCompanyId: text(byId("cycle-period-owner-company")?.value),
+      ownerPositionId: text(byId("cycle-period-owner-position")?.value),
+      currentOwnerPersonId: text(byId("cycle-period-current-owner-person")?.value) || null,
+      companyId: text(byId("cycle-period-company")?.value),
+      businessUnitId: text(byId("cycle-period-bu")?.value) || null,
+      regionId: text(byId("cycle-period-region")?.value) || null,
+      startDate: text(byId("cycle-period-start")?.value),
+      endDate: text(byId("cycle-period-end")?.value),
+      reviewCadence: text(byId("cycle-period-review")?.value),
+      isDefaultForScope: Boolean(byId("cycle-period-default")?.checked),
+      notes: text(byId("cycle-period-notes")?.value),
+      status: period?.status || "Draft"
     };
   }
 
-  async function loadUsageSummary() {
-    const box = byId("strategy-period-usage-summary");
-    const goalsChip = byId("strategy-period-usage-goals-chip");
-    const objectivesChip = byId("strategy-period-usage-objectives-chip");
-    try {
-      const [goalsResp, objectivesResp] = await Promise.all([
-        goalsApi?.list?.("").catch(() => null),
-        objectivesApi?.list?.("").catch(() => null)
-      ]);
-      const goals = Array.isArray(goalsResp?.items) ? goalsResp.items : [];
-      const objectives = Array.isArray(objectivesResp?.items) ? objectivesResp.items : [];
-      const goalIds = goals
-        .filter((g) => text(g.strategyPeriodId).toLowerCase() === periodId.toLowerCase())
-        .map((g) => text(g.id));
-      const objectivesViaGoals = objectives.filter((o) => goalIds.includes(text(o.parentGoalId))).length;
-      if (box) {
-        box.textContent = `Goals using this Strategy Period: ${goalIds.length}. Objectives inheriting via those goals: ${objectivesViaGoals}.`;
-      }
-      if (goalsChip) goalsChip.textContent = `Goals: ${goalIds.length}`;
-      if (objectivesChip) objectivesChip.textContent = `Objectives: ${objectivesViaGoals}`;
-      usageSnapshot = { goals: goalIds.length, objectives: objectivesViaGoals };
-      syncDetailActionButtons();
-    } catch {
-      if (box) box.textContent = "Usage summary unavailable.";
-      usageSnapshot = { goals: 0, objectives: 0 };
-      syncDetailActionButtons();
-    }
+  function getInitials(name) {
+    if (!name) return "";
+    return text(name).split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
   }
 
-  function renderConstraintsSummary() {
-    const box = byId("strategy-period-constraints-summary");
-    if (!box || !period) return;
-    const parent = cycleById(period.planningCycleId);
-    const parentFrom = parseDateValue(parent?.effectiveFrom);
-    const parentTo = parseDateValue(parent?.effectiveTo);
-    const periodFrom = parseDateValue(period.startDate);
-    const periodTo = parseDateValue(period.endDate);
-    const issues = [];
-    if (periodFrom && periodTo && periodTo.getTime() < periodFrom.getTime()) issues.push("Date range conflict: End Date is before Start Date.");
-    if (parentFrom && periodFrom && periodFrom.getTime() < parentFrom.getTime()) issues.push("Scope-date conflict: Start Date is before parent cycle Effective From.");
-    if (parentTo && periodTo && periodTo.getTime() > parentTo.getTime()) issues.push("Scope-date conflict: End Date is after parent cycle Effective To.");
-    const assignable = text(period.status).toLowerCase() === "active" ? "Eligible for goal assignment (subject to scope/date fit)." : "Not assignable until status is Active.";
-    const usageGuard = usageSnapshot.goals > 0 || usageSnapshot.objectives > 0
-      ? `Archive guard: currently in use by ${usageSnapshot.goals} goal(s) and ${usageSnapshot.objectives} objective(s).`
-      : "Archive guard: no linked usage detected.";
-    box.innerHTML = `
-      <div class="mb-2">${assignable}</div>
-      <div class="mb-2">${usageGuard}</div>
-      ${issues.length ? `<div>${issues.map((x) => `<div>${x}</div>`).join("")}</div>` : '<div>No blocking constraints detected.</div>'}
-    `;
+  function fmtNiceDate(v, includeTime = false) {
+    if (!v) return "-";
+    const d = new Date(v);
+    if (Number.isNaN(d.getTime())) return "-";
+    const opt = { day: "numeric", month: "short", year: "numeric" };
+    if (includeTime) { opt.hour = "2-digit"; opt.minute = "2-digit"; }
+    return d.toLocaleDateString("en-GB", opt).replace(",", "");
+  }
+
+  function render() {
+    const badge = byId("strategy-period-status-badge");
+    const metadata = byId("strategy-period-detail-metadata");
+    if (!period) return;
+
+    const statusInfo = statusPill(period.status);
+    const statusColorClass = statusInfo.cls.includes("active") ? "success" : (statusInfo.cls.includes("draft") ? "primary" : "secondary");
+    const titleEl = document.querySelector(".es-detail-title");
+    if (titleEl) titleEl.textContent = period.name;
+
+    if (badge) {
+      badge.className = `badge bg-label-${statusColorClass} text-uppercase ms-2`;
+      badge.innerHTML = `<i class="bx bxs-circle me-1" style="font-size: 6px; vertical-align: middle;"></i> ${statusInfo.label}`;
+    }
+
+    if (metadata) {
+      const ownerName = ownerLabel(period.currentOwnerPersonId || period.ownerEmployeeId);
+      const parentCycle = cycleById(period.planningCycleId);
+      const parentCycleLabel = text(period.planningCycleName || period.planningCycleCode)
+        || text(parentCycle?.name || parentCycle?.code)
+        || "-";
+      metadata.innerHTML = `
+        <div class="row row-cols-2 g-0 border-top">
+          <div class="col p-3 border-bottom border-end">
+            <small class="text-uppercase text-muted fw-bold mb-1 d-block" style="font-size: 0.65rem;">Code</small>
+            <div class="es-modern-meta-value"><span class="es-meta-code-pill">${period.code || "-"}</span></div>
+          </div>
+          <div class="col p-3 border-bottom">
+            <small class="text-uppercase text-muted fw-bold mb-1 d-block" style="font-size: 0.65rem;">Parent Cycle</small>
+            <div class="es-modern-meta-value"><span class="badge bg-label-primary">${parentCycleLabel}</span></div>
+          </div>
+          <div class="col p-3 border-bottom border-end">
+            <small class="text-uppercase text-muted fw-bold mb-1 d-block" style="font-size: 0.65rem;">Start Date</small>
+            <div class="es-modern-meta-value">${fmtNiceDate(period.startDate)}</div>
+          </div>
+          <div class="col p-3 border-bottom">
+            <small class="text-uppercase text-muted fw-bold mb-1 d-block" style="font-size: 0.65rem;">End Date</small>
+            <div class="es-modern-meta-value">${fmtNiceDate(period.endDate)}</div>
+          </div>
+          <div class="col p-3 border-bottom border-end">
+            <small class="text-uppercase text-muted fw-bold mb-1 d-block" style="font-size: 0.65rem;">Owner</small>
+            <div class="es-modern-meta-value d-flex align-items-center gap-2">
+              <div class="es-avatar-initials">${getInitials(ownerName)}</div>
+              <span class="fw-medium">${ownerName}</span>
+            </div>
+          </div>
+          <div class="col p-3 border-bottom">
+            <small class="text-uppercase text-muted fw-bold mb-1 d-block" style="font-size: 0.65rem;">Status</small>
+            <div class="es-modern-meta-value"><span class="badge bg-label-${statusColorClass}">${statusInfo.label}</span></div>
+          </div>
+
+          <div class="col p-3 border-bottom border-end">
+            <small class="text-uppercase text-muted fw-bold mb-1 d-block" style="font-size: 0.65rem;">Company (Scope)</small>
+            <div class="es-modern-meta-value"><span class="fw-medium">${companyLabel(period.companyId)}</span></div>
+          </div>
+          <div class="col p-3 border-bottom">
+            <small class="text-uppercase text-muted fw-bold mb-1 d-block" style="font-size: 0.65rem;">BU / Region</small>
+            <div class="es-modern-meta-value"><span class="fw-medium">${[text(period.businessUnitId), text(period.regionId)].filter(Boolean).join(" / ") || "-"}</span></div>
+          </div>
+        </div>
+        <div class="p-4"><small class="text-uppercase text-muted fw-bold mb-2 d-block" style="font-size: 0.65rem;">Notes</small><div class="text-muted small">${period.notes || "No notes."}</div></div>
+      `;
+    }
+  }
+  function initSelect2() {
+    const $offcanvas = $(offcanvasEl);
+    if (!$.fn.select2) return;
+    $offcanvas.find(".select2").each(function () {
+      const $this = $(this);
+      if ($this.hasClass("select2-hidden-accessible")) $this.select2("destroy");
+      $this.select2({ dropdownParent: $offcanvas, placeholder: "Select", allowClear: true, width: "100%" });
+    });
   }
 
   async function load() {
     await workbook.ensureUsersLoaded?.();
-    await workbook.ensurePositionsLoaded?.();
-    const [l, c, p] = await Promise.all([
-      window.strategyEnterpriseMetaApi?.lookups?.().catch(() => ({})),
+    const [l, c, cp, p, posResult, usage] = await Promise.all([
+      (window.strategyEnterpriseMetaApi?.lookups?.() || Promise.resolve({})).catch(() => ({})),
       api.listCycles().catch(() => []),
-      api.getStrategyPeriod(periodId)
+      (window.strategyCompaniesApi?.list() || Promise.resolve({ items: [] })).catch(() => ({ items: [] })),
+      api.getStrategyPeriod(periodId),
+      api.getAllPositions().catch(e => { 
+        console.error("CRITICAL: Global Positions API (GetAllPosition) failed.", e); 
+        return []; 
+      }),
+      api.getStrategyPeriodUsageSummary(periodId).catch(() => ({ goalCount: 0, objectiveCount: 0, isInUse: false, goals: [] }))
     ]);
     lookups = l || {};
-    ownerLookup = ownerReferencesFromSources();
     cycles = Array.isArray(c) ? c : [];
+    const companies = Array.isArray(cp?.items) ? cp.items : [];
+    usageSnapshot = usage;
+    
+    // Sync fetched companies with global workbook state
+    if (companies.length && workbook.syncWorkbookCompanies) {
+        workbook.syncWorkbookCompanies(companies);
+    }
+    
+    companyOptions = companies.map(x => ({ value: x.id, label: x.companyName }));
     period = p || null;
 
-    workbook.fillSelect?.(byId("strategy-period-detail-cycle"), cycles.map((x) => ({ value: x.id, label: `${x.code} - ${x.name}` })), { placeholder: "Select", keepCurrent: true });
-    workbook.fillSelect?.(byId("strategy-period-detail-owner"), ownerLookup.map((x) => ({ value: x.ownerId, label: x.displayName })), { placeholder: "Select owner", keepCurrent: true });
-    workbook.fillSelect?.(byId("strategy-period-detail-review"), lookups.reviewCadences || [], { placeholder: "Select", keepCurrent: true });
-    workbook.fillSelect?.(byId("strategy-period-detail-company"), workbook.companyOptions?.() || [], { placeholder: "Select company", keepCurrent: true });
-    workbook.fillSelect?.(byId("strategy-period-detail-bu"), lookups.businessUnits || [], { placeholder: "Select business unit", keepCurrent: true });
-    workbook.fillSelect?.(byId("strategy-period-detail-region"), lookups.regions || [], { placeholder: "Select region", keepCurrent: true });
+    // Standardize positions
+    lookups.positions = (Array.isArray(posResult) ? posResult : []).map(x => ({
+        value: x.PositionId || x.id,
+        label: x.PositionName || x.name,
+        companyId: x.CompanyId || x.companyId
+    }));
+
+    initSelect2();
+
+    const sortOpt = (arr) => [...(arr || [])].sort((a, b) => (a.label || "").localeCompare(b.label || ""));
+
+    workbook.fillSelect?.(byId("cycle-period-cycle"), cycles.map(x => ({ value: x.id, label: `${x.code} - ${x.name}` })), { placeholder: "Select Cycle" });
+    workbook.fillSelect?.(byId("cycle-period-owner-company"), sortOpt(companyOptions), { placeholder: "Select Company" });
+    workbook.fillSelect?.(byId("cycle-period-company"), sortOpt(companyOptions), { placeholder: "Select Company" });
+    workbook.fillSelect?.(byId("cycle-period-bu"), sortOpt(lookups.businessUnits), { placeholder: "Select BU" });
+    workbook.fillSelect?.(byId("cycle-period-region"), sortOpt(lookups.regions), { placeholder: "Select Region" });
+    workbook.fillSelect?.(byId("cycle-period-review"), sortOpt(lookups.reviewCadences), { placeholder: "Select Cadence" });
+
     render();
-    await loadUsageSummary();
-    renderConstraintsSummary();
-    updateReadiness();
+    syncDetailActionButtons();
   }
 
-  byId("strategy-period-detail-edit")?.addEventListener("click", () => {
-    fillForm();
-    modal.show();
+  byId("strategy-period-detail-edit")?.addEventListener("click", async () => {
+    byId("strategyPeriodOffcanvasLabel").textContent = "Edit Strategy Period";
+    byId("cycle-period-save").textContent = "Save Changes";
+    await fillForm();
+    offcanvas.show();
   });
-  byId("strategy-period-detail-save")?.addEventListener("click", async () => {
+
+  byId("cycle-period-save")?.addEventListener("click", async () => {
     try {
-      const snapshot = updateReadiness();
-      if (!snapshot.ready) {
-        const messages = [...snapshot.missing.map((x) => `${x} is required.`), ...snapshot.blockers];
-        showFormError(messages);
-        return;
-      }
-      clearFormError();
-      await api.updateStrategyPeriod(periodId, payload());
-      modal.hide();
-      notify("Strategy period updated.");
+      if (!updateReadiness().ready) { notify("Please fill required fields.", "warning"); return; }
+      await api.updateStrategyPeriod(periodId, getPayload());
+      offcanvas.hide();
+      notify("Period updated.");
       await load();
-    } catch (err) {
-      showFormError(["Could not update strategy period."]);
-      showError(err, "Could not update strategy period.");
-    }
+    } catch (err) { showError(err, "Update failed."); }
   });
+
   byId("strategy-period-detail-activate")?.addEventListener("click", async () => {
-    try {
-      await api.activatePeriod(periodId);
-      notify("Strategy period activated.");
-      await load();
-    } catch (err) { showError(err, "Could not activate strategy period."); }
+    try { await api.activatePeriod(periodId); notify("Activated."); await load(); } catch (err) { showError(err, "Failed."); }
   });
+
   byId("strategy-period-detail-archive")?.addEventListener("click", async () => {
-    try {
-      if (usageSnapshot.goals > 0 || usageSnapshot.objectives > 0) {
-        showError(null, `Cannot archive: this strategy period is in use by ${usageSnapshot.goals} goal(s) and ${usageSnapshot.objectives} objective(s).`);
+    if (usageSnapshot.isInUse || (usageSnapshot.goalCount > 0 || usageSnapshot.objectiveCount > 0)) {
+        showError(null, `Bu Strategy Period, ${usageSnapshot.goalCount} goal ve ${usageSnapshot.objectiveCount} objective tarafından kullanılmaktadır. Arşivlemeden önce bu atamaları kaldırın.`);
         return;
-      }
-      await api.archivePeriod(periodId);
-      notify("Strategy period archived.");
-      await load();
-    } catch (err) { showError(err, "Could not archive strategy period."); }
+    }
+    if (!confirm("⚠️ DİKKAT: Bu işlem geri alınamaz.\n\n" +
+        "Arşivlenen Strategy Period yeniden aktif hale getirilemez.\n\n" +
+        "Devam etmek istiyor musunuz?")) return;
+
+    try { await api.archivePeriod(periodId); notify("Archived."); await load(); } catch (err) { showError(err, "Failed."); }
   });
 
-  ["strategy-period-detail-cycle", "strategy-period-detail-name", "strategy-period-detail-owner", "strategy-period-detail-company", "strategy-period-detail-bu", "strategy-period-detail-region", "strategy-period-detail-start", "strategy-period-detail-end", "strategy-period-detail-review", "strategy-period-detail-default"]
-    .forEach((id) => byId(id)?.addEventListener("change", updateReadiness));
-  byId("strategy-period-detail-notes")?.addEventListener("input", updateReadiness);
-  byId("strategy-period-detail-name")?.addEventListener("input", updateReadiness);
+  ["cycle-period-name", "cycle-period-cycle", "cycle-period-company", "cycle-period-owner-company", "cycle-period-start", "cycle-period-end", "cycle-period-review"]
+    .forEach(id => byId(id)?.addEventListener("change", () => {
+        updateReadiness();
+        applyFieldLocking();
+    }));
+  
+  byId("cycle-period-owner-company")?.addEventListener("change", refreshOwnerPositions);
+  byId("cycle-period-owner-position")?.addEventListener("change", async () => {
+    await syncCurrentOwnerPerson();
+    updateReadiness();
+  });
 
-  load().catch((err) => showError(err, "Could not load strategy period detail."));
+  // Event-driven refresh for Offcanvas
+  offcanvasEl?.addEventListener("shown.bs.offcanvas", () => {
+    refreshOwnerPositions();
+  });
+
+  load();
 })(window, document);

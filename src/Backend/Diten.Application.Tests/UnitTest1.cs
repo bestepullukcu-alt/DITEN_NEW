@@ -383,6 +383,143 @@ public sealed class EnterpriseStrategyModuleTests
     }
 
     [Fact]
+    public async Task PlanningCycle_Archive_Is_Blocked_When_Downstream_Usage_Exists()
+    {
+        var service = BuildPlanningCycleService(
+            new InMemoryPlanningCycleRepository(new PlanningCycleAggregate
+            {
+                Id = "pc-archive-1",
+                Code = "PC-ARCHIVE-1",
+                Name = "Cycle Archive Guard",
+                PlanningCycleType = "Annual",
+                OwnerCompanyId = ActiveCompanyId,
+                OwnerPositionId = "pos-1",
+                Status = "Active",
+                EffectiveFrom = new DateTime(2026, 4, 1),
+                EffectiveTo = new DateTime(2026, 4, 20)
+            }),
+            new InMemoryStrategyPeriodRepository(new StrategyPeriodAggregate
+            {
+                Id = "sp-archive-1",
+                PlanningCycleId = "pc-archive-1",
+                Code = "SP-ARCHIVE-1",
+                Name = "Cycle Linked Period",
+                CompanyId = ActiveCompanyId,
+                StartDate = new DateTime(2026, 4, 1),
+                EndDate = new DateTime(2026, 4, 20),
+                Status = "Active",
+                OwnerEmployeeId = "usr-ceo",
+                ReviewCadence = "Quarterly"
+            }),
+            new InMemoryGoalRepository(new GoalAggregate { Id = "goal-archive-1", StrategyPeriodId = "sp-archive-1" }),
+            new InMemoryObjectiveRepository(new ObjectiveAggregate { Id = "obj-archive-1", ParentGoalId = "goal-archive-1" }),
+            new InMemoryInitiativeLinkRepository(new InitiativeStrategyLinkAggregate { Id = "lnk-archive-1", InitiativeId = "init-archive-1", ParentGoalId = "goal-archive-1", ParentObjectiveId = "obj-archive-1" }));
+
+        var result = await service.ChangePlanningCycleStatusAsync("pc-archive-1", "Archived", "tester");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(EnterpriseStrategyErrorCodes.Conflict, result.ErrorCode);
+        Assert.Contains("inUse", result.Errors.Keys, StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task PlanningCycle_Update_Blocks_Date_Shrink_When_Linked_Period_Would_Fall_Outside_Horizon()
+    {
+        var service = BuildPlanningCycleService(
+            new InMemoryPlanningCycleRepository(new PlanningCycleAggregate
+            {
+                Id = "pc-shrink-1",
+                Code = "PC-SHRINK-1",
+                Name = "Cycle Shrink Guard",
+                PlanningCycleType = "Annual",
+                OwnerCompanyId = ActiveCompanyId,
+                OwnerPositionId = "pos-1",
+                Status = "Active",
+                EffectiveFrom = new DateTime(2026, 4, 1),
+                EffectiveTo = new DateTime(2026, 4, 20)
+            }),
+            new InMemoryStrategyPeriodRepository(new StrategyPeriodAggregate
+            {
+                Id = "sp-shrink-1",
+                PlanningCycleId = "pc-shrink-1",
+                Code = "SP-SHRINK-1",
+                Name = "Cycle Linked Period",
+                CompanyId = ActiveCompanyId,
+                StartDate = new DateTime(2026, 4, 2),
+                EndDate = new DateTime(2026, 4, 18),
+                Status = "Draft",
+                OwnerEmployeeId = "usr-ceo",
+                ReviewCadence = "Quarterly"
+            }));
+
+        var result = await service.UpdatePlanningCycleAsync("pc-shrink-1", new PlanningCycleDto
+        {
+            Id = "pc-shrink-1",
+            Code = "PC-SHRINK-1",
+            Name = "Cycle Shrink Guard",
+            PlanningCycleType = "Annual",
+            OwnerCompanyId = ActiveCompanyId,
+            OwnerPositionId = "pos-1",
+            Status = "Active",
+            EffectiveFrom = new DateTime(2026, 4, 5),
+            EffectiveTo = new DateTime(2026, 4, 15)
+        }, "tester");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(EnterpriseStrategyErrorCodes.Conflict, result.ErrorCode);
+        Assert.Contains("effectiveFrom", result.Errors.Keys, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("effectiveTo", result.Errors.Keys, StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task PlanningCycle_Update_Allows_Date_Expand_When_Linked_Period_Remains_Inside_Horizon()
+    {
+        var service = BuildPlanningCycleService(
+            new InMemoryPlanningCycleRepository(new PlanningCycleAggregate
+            {
+                Id = "pc-expand-1",
+                Code = "PC-EXPAND-1",
+                Name = "Cycle Expand Guard",
+                PlanningCycleType = "Annual",
+                OwnerCompanyId = ActiveCompanyId,
+                OwnerPositionId = "pos-1",
+                Status = "Active",
+                EffectiveFrom = new DateTime(2026, 4, 1),
+                EffectiveTo = new DateTime(2026, 4, 20)
+            }),
+            new InMemoryStrategyPeriodRepository(new StrategyPeriodAggregate
+            {
+                Id = "sp-expand-1",
+                PlanningCycleId = "pc-expand-1",
+                Code = "SP-EXPAND-1",
+                Name = "Cycle Linked Period",
+                CompanyId = ActiveCompanyId,
+                StartDate = new DateTime(2026, 4, 2),
+                EndDate = new DateTime(2026, 4, 18),
+                Status = "Active",
+                OwnerEmployeeId = "usr-ceo",
+                ReviewCadence = "Quarterly"
+            }));
+
+        var result = await service.UpdatePlanningCycleAsync("pc-expand-1", new PlanningCycleDto
+        {
+            Id = "pc-expand-1",
+            Code = "PC-EXPAND-1",
+            Name = "Cycle Expand Guard",
+            PlanningCycleType = "Annual",
+            OwnerCompanyId = ActiveCompanyId,
+            OwnerPositionId = "pos-1",
+            Status = "Active",
+            EffectiveFrom = new DateTime(2026, 3, 28),
+            EffectiveTo = new DateTime(2026, 4, 25)
+        }, "tester");
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(new DateTime(2026, 3, 28), result.Value!.EffectiveFrom);
+        Assert.Equal(new DateTime(2026, 4, 25), result.Value.EffectiveTo);
+    }
+
+    [Fact]
     public async Task Rbac_Enforcement_Uses_Permission_Claims()
     {
         var service = new DefaultEnterpriseStrategyAuthorizationService();
@@ -1130,6 +1267,19 @@ public sealed class EnterpriseStrategyModuleTests
     private static GoalService BuildGoalService(InMemoryGoalRepository goals)
         => new(goals, new InMemoryObjectiveRepository(), new InMemoryInitiativeLinkRepository(), new InMemoryProjectLinkRepository(), BuildActiveStrategyPeriods(), new NoOpEnterpriseStrategyAuditSink());
 
+    private static PlanningCycleService BuildPlanningCycleService(
+        InMemoryPlanningCycleRepository planningCycles,
+        InMemoryStrategyPeriodRepository? strategyPeriods = null,
+        InMemoryGoalRepository? goals = null,
+        InMemoryObjectiveRepository? objectives = null,
+        InMemoryInitiativeLinkRepository? initiativeLinks = null)
+        => new(
+            planningCycles,
+            strategyPeriods ?? new InMemoryStrategyPeriodRepository(),
+            goals ?? new InMemoryGoalRepository(),
+            objectives ?? new InMemoryObjectiveRepository(),
+            initiativeLinks ?? new InMemoryInitiativeLinkRepository());
+
     private static ObjectiveDto BuildValidObjective(string id, string parentGoalId, string name, int startYear, int endYear)
     {
         var yearlyValues = Enumerable.Range(startYear, endYear - startYear + 1)
@@ -1519,6 +1669,22 @@ sealed class InMemoryStrategyPeriodRepository : IStrategyPeriodRepository
         => Task.FromResult<IReadOnlyList<StrategyPeriodAggregate>>(_rows.Where(x => string.Equals(x.PlanningCycleId, planningCycleId, StringComparison.OrdinalIgnoreCase)).ToList());
     public Task AddAsync(StrategyPeriodAggregate aggregate, CancellationToken cancellationToken = default) { _rows.Add(aggregate); return Task.CompletedTask; }
     public Task UpdateAsync(StrategyPeriodAggregate aggregate, CancellationToken cancellationToken = default)
+    {
+        var idx = _rows.FindIndex(x => x.Id == aggregate.Id);
+        if (idx >= 0) _rows[idx] = aggregate;
+        return Task.CompletedTask;
+    }
+}
+
+sealed class InMemoryPlanningCycleRepository : IPlanningCycleRepository
+{
+    private readonly List<PlanningCycleAggregate> _rows = new();
+    public InMemoryPlanningCycleRepository(params PlanningCycleAggregate[] rows) => _rows.AddRange(rows);
+    public Task<PlanningCycleAggregate?> GetByIdAsync(string id, CancellationToken cancellationToken = default) => Task.FromResult(_rows.FirstOrDefault(x => x.Id == id));
+    public Task<PlanningCycleAggregate?> GetByCodeAsync(string code, CancellationToken cancellationToken = default) => Task.FromResult(_rows.FirstOrDefault(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)));
+    public Task<IReadOnlyList<PlanningCycleAggregate>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<PlanningCycleAggregate>>(_rows.ToList());
+    public Task AddAsync(PlanningCycleAggregate aggregate, CancellationToken cancellationToken = default) { _rows.Add(aggregate); return Task.CompletedTask; }
+    public Task UpdateAsync(PlanningCycleAggregate aggregate, CancellationToken cancellationToken = default)
     {
         var idx = _rows.FindIndex(x => x.Id == aggregate.Id);
         if (idx >= 0) _rows[idx] = aggregate;

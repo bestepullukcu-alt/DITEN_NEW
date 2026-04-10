@@ -432,6 +432,16 @@
       const query = toQueryString({ companyId, businessUnitId, regionId, search });
       return fetchGet(`${esbpBase}/strategy-periods/active-by-scope${query ? `?${query}` : ""}`);
     },
+    getStrategyPeriod: async (id) => {
+        const resp = await fetch(`${planningBase}/strategy-periods/${id}`);
+        if (!resp.ok) throw resp;
+        return (await resp.json()).data;
+    },
+    getStrategyPeriodUsageSummary: async (id) => {
+        const resp = await fetch(`${planningBase}/strategy-periods/${id}/usage-summary`);
+        if (!resp.ok) throw resp;
+        return (await resp.json()).data;
+    },
     createStrategyPeriod: async (payload) => {
       const result = await fetchJson(`${base}/planning/strategy-periods`, {
         method: "POST",
@@ -468,7 +478,8 @@
       if (businessUnitId) p.set("businessUnitId", businessUnitId);
       if (regionId) p.set("regionId", regionId);
       return fetchGet(`${base}/planning/strategy-periods/default?${p.toString()}`);
-    }
+    },
+    getAllPositions: () => fetchGet(`http://my-possibility.eu:5000/api/OldSystem/GetAllPosition`)
   };
   window.strategyCompaniesApi = {
     list: async () => {
@@ -654,5 +665,6 @@
     lookups: () => fetchGet(`${base}/lookups`),
     /** Skip cache so preview reflects latest allocations. */
     runtimeIdPreview: () => fetchJson(`${base}/runtime-ids/preview`),
+    getUsersByTenantId: () => fetchGet(`https://ditenteknoloji.com:5055/api/PvUser/User/GetUsersByTenantId`)
   };
 })(window);
