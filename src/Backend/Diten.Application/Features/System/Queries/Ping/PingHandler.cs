@@ -6,10 +6,10 @@ using MediatR;
 
 namespace Diten.Application.Features.System.Queries.Ping;
 
-public class PingHandler : IRequestHandler<PingQuery, ServiceResponse<string>>
+public class PingHandler : IRequestHandler<PingQuery, Response<string>>
 {
-    public Task<ServiceResponse<string>> Handle(PingQuery request, CancellationToken cancellationToken)
+    public Task<Response<string>> Handle(PingQuery request, CancellationToken cancellationToken)
     {
-        return Task.FromResult(ServiceResponse<string>.ReturnSuccess("Pong! System is up and running.", "Pinger success"));
+        return Task.FromResult(Response<string>.Ok("Pong! System is up and running."));
     }
 }

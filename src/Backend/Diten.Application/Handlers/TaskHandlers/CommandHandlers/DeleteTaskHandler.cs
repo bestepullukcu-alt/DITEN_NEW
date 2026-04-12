@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Diten.Application.Handlers.TaskHandlers.CommandHandlers;
 
-public class DeleteTaskHandler : IRequestHandler<DeleteTaskCommand, ServiceResponse<bool>>
+public class DeleteTaskHandler : IRequestHandler<DeleteTaskCommand, Response<bool>>
 {
     private readonly ITaskRepository _taskRepository;
 
@@ -16,17 +16,17 @@ public class DeleteTaskHandler : IRequestHandler<DeleteTaskCommand, ServiceRespo
         _taskRepository = taskRepository;
     }
 
-    public async Task<ServiceResponse<bool>> Handle(DeleteTaskCommand request, CancellationToken cancellationToken)
+    public async Task<Response<bool>> Handle(DeleteTaskCommand request, CancellationToken cancellationToken)
     {
         var task = await _taskRepository.GetByIdAsync(request.Id);
 
         if (task == null)
         {
-            return ServiceResponse<bool>.ReturnError("Task not found.");
+            return Response<bool>.Fail(ResultErrorCodes.NotFound, 404);
         }
 
         await _taskRepository.DeleteAsync(task);
 
-        return ServiceResponse<bool>.ReturnSuccess(true, "Task deleted successfully.");
+        return Response<bool>.Ok(true);
     }
 }

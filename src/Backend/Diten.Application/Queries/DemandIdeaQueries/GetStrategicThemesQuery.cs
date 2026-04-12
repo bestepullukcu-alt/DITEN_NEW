@@ -4,6 +4,6 @@ using MediatR;
 
 namespace Diten.Application.Queries.DemandIdeaQueries;
 
-public sealed class GetStrategicThemesQuery : IRequest<Result<IReadOnlyList<StrategicThemeDto>>>
+public sealed class GetStrategicThemesQuery : IRequest<Response<IReadOnlyList<StrategicThemeDto>>>
 {
 }

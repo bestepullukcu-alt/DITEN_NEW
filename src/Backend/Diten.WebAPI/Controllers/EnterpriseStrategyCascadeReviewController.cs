@@ -15,31 +15,31 @@ public sealed class EnterpriseStrategyCascadeReviewController : EnterpriseStrate
     private static readonly List<ReviewDecisionActionDto> Decisions = SeedDecisions();
 
     [HttpGet("cascade/builder")]
-    public ActionResult<ApiResponseEnvelope<CascadeBuilderSnapshotDto>> CascadeBuilder([FromQuery] string? goalId, [FromQuery] string? metric, [FromQuery] string? company)
+    public ActionResult<Response<CascadeBuilderSnapshotDto>> CascadeBuilder([FromQuery] string? goalId, [FromQuery] string? metric, [FromQuery] string? company)
     {
         var snapshot = SeedCascadeBuilder(goalId, metric, company);
-        return Ok(ApiResponseEnvelope<CascadeBuilderSnapshotDto>.Ok(snapshot, HttpContext.TraceIdentifier));
+        return Ok(Response<CascadeBuilderSnapshotDto>.Ok(snapshot, HttpContext.TraceIdentifier));
     }
 
     [HttpGet("cascade/target-allocation")]
-    public ActionResult<ApiResponseEnvelope<TargetAllocationSnapshotDto>> TargetAllocation([FromQuery] string? goalId, [FromQuery] string? metric)
+    public ActionResult<Response<TargetAllocationSnapshotDto>> TargetAllocation([FromQuery] string? goalId, [FromQuery] string? metric)
     {
         var snapshot = SeedTargetAllocation(goalId, metric);
-        return Ok(ApiResponseEnvelope<TargetAllocationSnapshotDto>.Ok(snapshot, HttpContext.TraceIdentifier));
+        return Ok(Response<TargetAllocationSnapshotDto>.Ok(snapshot, HttpContext.TraceIdentifier));
     }
 
     [HttpGet("cascade/consolidation")]
-    public ActionResult<ApiResponseEnvelope<IReadOnlyList<ConsolidationRowDto>>> Consolidation([FromQuery] string? goalId, [FromQuery] string? company)
+    public ActionResult<Response<IReadOnlyList<ConsolidationRowDto>>> Consolidation([FromQuery] string? goalId, [FromQuery] string? company)
     {
         var rows = SeedConsolidationRows()
             .Where(x => string.IsNullOrWhiteSpace(goalId) || string.Equals(x.GoalId, goalId, StringComparison.OrdinalIgnoreCase))
             .Where(x => string.IsNullOrWhiteSpace(company) || string.Equals(x.CompanyId, company, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        return Ok(ApiResponseEnvelope<IReadOnlyList<ConsolidationRowDto>>.Ok(rows, HttpContext.TraceIdentifier));
+        return Ok(Response<IReadOnlyList<ConsolidationRowDto>>.Ok(rows, HttpContext.TraceIdentifier));
     }
 
     [HttpGet("cascade/variance")]
-    public ActionResult<ApiResponseEnvelope<IReadOnlyList<VarianceAnalysisRowDto>>> Variance([FromQuery] string? goalId, [FromQuery] string? objectiveId, [FromQuery] string? company, [FromQuery] string? period, [FromQuery] string? kpiId)
+    public ActionResult<Response<IReadOnlyList<VarianceAnalysisRowDto>>> Variance([FromQuery] string? goalId, [FromQuery] string? objectiveId, [FromQuery] string? company, [FromQuery] string? period, [FromQuery] string? kpiId)
     {
         var rows = SeedVarianceRows()
             .Where(x => string.IsNullOrWhiteSpace(goalId) || string.Equals(x.GoalId, goalId, StringComparison.OrdinalIgnoreCase))
@@ -48,21 +48,21 @@ public sealed class EnterpriseStrategyCascadeReviewController : EnterpriseStrate
             .Where(x => string.IsNullOrWhiteSpace(period) || string.Equals(x.TimePeriod, period, StringComparison.OrdinalIgnoreCase))
             .Where(x => string.IsNullOrWhiteSpace(kpiId) || string.Equals(x.KpiId, kpiId, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        return Ok(ApiResponseEnvelope<IReadOnlyList<VarianceAnalysisRowDto>>.Ok(rows, HttpContext.TraceIdentifier));
+        return Ok(Response<IReadOnlyList<VarianceAnalysisRowDto>>.Ok(rows, HttpContext.TraceIdentifier));
     }
 
     [HttpGet("reviews/calendar")]
-    public ActionResult<ApiResponseEnvelope<IReadOnlyList<StrategicReviewEventDto>>> ReviewCalendar()
+    public ActionResult<Response<IReadOnlyList<StrategicReviewEventDto>>> ReviewCalendar()
     {
         lock (Gate)
         {
             var rows = Reviews.OrderBy(x => x.ReviewDate).ToList();
-            return Ok(ApiResponseEnvelope<IReadOnlyList<StrategicReviewEventDto>>.Ok(rows, HttpContext.TraceIdentifier));
+            return Ok(Response<IReadOnlyList<StrategicReviewEventDto>>.Ok(rows, HttpContext.TraceIdentifier));
         }
     }
 
     [HttpGet("reviews/pack")]
-    public ActionResult<ApiResponseEnvelope<ReviewPackDto>> ReviewPack([FromQuery] string? reviewId)
+    public ActionResult<Response<ReviewPackDto>> ReviewPack([FromQuery] string? reviewId)
     {
         lock (Gate)
         {
@@ -79,12 +79,12 @@ public sealed class EnterpriseStrategyCascadeReviewController : EnterpriseStrate
                 VarianceHighlights = new[] { "Revenue Growth at -1.2% variance to target.", "Program throughput improved by 0.8 quarter-over-quarter." },
                 DecisionsRequired = new[] { "Approve objective target rebalance for Q3.", "Confirm ownership transition for KPI-003." }
             };
-            return Ok(ApiResponseEnvelope<ReviewPackDto>.Ok(pack, HttpContext.TraceIdentifier));
+            return Ok(Response<ReviewPackDto>.Ok(pack, HttpContext.TraceIdentifier));
         }
     }
 
     [HttpGet("reviews/decisions")]
-    public ActionResult<ApiResponseEnvelope<IReadOnlyList<ReviewDecisionActionDto>>> ReviewDecisions([FromQuery] string? reviewId, [FromQuery] string? status)
+    public ActionResult<Response<IReadOnlyList<ReviewDecisionActionDto>>> ReviewDecisions([FromQuery] string? reviewId, [FromQuery] string? status)
     {
         lock (Gate)
         {
@@ -93,12 +93,12 @@ public sealed class EnterpriseStrategyCascadeReviewController : EnterpriseStrate
                 .Where(x => string.IsNullOrWhiteSpace(status) || string.Equals(x.Status, status, StringComparison.OrdinalIgnoreCase))
                 .OrderBy(x => x.DueDate)
                 .ToList();
-            return Ok(ApiResponseEnvelope<IReadOnlyList<ReviewDecisionActionDto>>.Ok(rows, HttpContext.TraceIdentifier));
+            return Ok(Response<IReadOnlyList<ReviewDecisionActionDto>>.Ok(rows, HttpContext.TraceIdentifier));
         }
     }
 
     [HttpPost("reviews/decisions")]
-    public ActionResult<ApiResponseEnvelope<ReviewDecisionActionDto>> CreateDecision([FromBody] ReviewDecisionActionDto body)
+    public ActionResult<Response<ReviewDecisionActionDto>> CreateDecision([FromBody] ReviewDecisionActionDto body)
     {
         lock (Gate)
         {
@@ -118,29 +118,36 @@ public sealed class EnterpriseStrategyCascadeReviewController : EnterpriseStrate
                 IsOpen = !string.Equals(body.Status, "Completed", StringComparison.OrdinalIgnoreCase)
             };
             Decisions.Add(row);
-            return Ok(ApiResponseEnvelope<ReviewDecisionActionDto>.Ok(row, HttpContext.TraceIdentifier));
+            return Ok(Response<ReviewDecisionActionDto>.Ok(row, HttpContext.TraceIdentifier));
         }
     }
 
     [HttpPatch("reviews/decisions/{decisionId}/status")]
-    public ActionResult<ApiResponseEnvelope<ReviewDecisionActionDto>> UpdateDecisionStatus(string decisionId, [FromBody] StatusChangeRequestDto body)
+    public ActionResult<Response<ReviewDecisionActionDto>> UpdateDecisionStatus(string decisionId, [FromBody] StatusChangeRequestDto body)
     {
         lock (Gate)
         {
             var index = Decisions.FindIndex(x => string.Equals(x.Id, decisionId, StringComparison.OrdinalIgnoreCase));
             if (index < 0)
-                return NotFound(ApiResponseEnvelope<ReviewDecisionActionDto>.Fail(HttpContext.TraceIdentifier, "NOT_FOUND", ErrorDetails("Decision not found.")));
+            {
+                return NotFound(
+                    Response<ReviewDecisionActionDto>.Fail(
+                        "NOT_FOUND",
+                        StatusCodes.Status404NotFound,
+                        HttpContext.TraceIdentifier,
+                        ErrorDetails("Decision not found.")));
+            }
 
             var row = Decisions[index];
             row.Status = string.IsNullOrWhiteSpace(body.Status) ? row.Status : body.Status;
             row.IsOpen = !string.Equals(row.Status, "Completed", StringComparison.OrdinalIgnoreCase);
             Decisions[index] = row;
-            return Ok(ApiResponseEnvelope<ReviewDecisionActionDto>.Ok(row, HttpContext.TraceIdentifier));
+            return Ok(Response<ReviewDecisionActionDto>.Ok(row, HttpContext.TraceIdentifier));
         }
     }
 
     [HttpGet("reviews/history")]
-    public ActionResult<ApiResponseEnvelope<IReadOnlyList<ReviewHistoryRowDto>>> ReviewHistory()
+    public ActionResult<Response<IReadOnlyList<ReviewHistoryRowDto>>> ReviewHistory()
     {
         lock (Gate)
         {
@@ -162,7 +169,7 @@ public sealed class EnterpriseStrategyCascadeReviewController : EnterpriseStrate
                     };
                 })
                 .ToList();
-            return Ok(ApiResponseEnvelope<IReadOnlyList<ReviewHistoryRowDto>>.Ok(rows, HttpContext.TraceIdentifier));
+            return Ok(Response<IReadOnlyList<ReviewHistoryRowDto>>.Ok(rows, HttpContext.TraceIdentifier));
         }
     }
 
@@ -246,4 +253,3 @@ public sealed class EnterpriseStrategyCascadeReviewController : EnterpriseStrate
             ["message"] = new List<string> { message }
         };
 }
-

@@ -24,7 +24,7 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
 
     [HttpGet("planning-cycles")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.PlanningCycleView)]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<PlanningCycleListItemDto>>>> ListPlanningCycles(
+    public async Task<ActionResult<Response<IReadOnlyList<PlanningCycleListItemDto>>>> ListPlanningCycles(
         [FromQuery] string? status,
         [FromQuery] string? planningCycleType,
         [FromQuery] bool? activeOnly,
@@ -36,31 +36,31 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
             Search = search,
             Status = activeOnly == true ? "Active" : status
         }, ct);
-        if (!listResult.IsSuccess)
-            return HandleResult(Result<IReadOnlyList<PlanningCycleListItemDto>>.Failure(listResult.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, listResult.Errors), _correlation.CorrelationId);
+        if (!listResult.Success)
+            return HandleResult(Response<IReadOnlyList<PlanningCycleListItemDto>>.Fail(listResult.Error?.Code ?? EnterpriseStrategyErrorCodes.InternalError, listResult.Error?.Details), _correlation.CorrelationId);
 
-        var rows = listResult.Value ?? Array.Empty<PlanningCycleDto>();
+        var rows = listResult.Data ?? Array.Empty<PlanningCycleDto>();
         if (!string.IsNullOrWhiteSpace(planningCycleType))
             rows = rows.Where(x => string.Equals(x.PlanningCycleType, planningCycleType.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
         var response = rows.Select(ToListItem).ToList();
-        return HandleResult(Result<IReadOnlyList<PlanningCycleListItemDto>>.Success(response), _correlation.CorrelationId);
+        return HandleResult(Response<IReadOnlyList<PlanningCycleListItemDto>>.Ok(response), _correlation.CorrelationId);
     }
 
     [HttpGet("planning-cycles/{id}")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.PlanningCycleView)]
-    public async Task<ActionResult<ApiResponseEnvelope<PlanningCycleDetailDto>>> GetPlanningCycle(string id, CancellationToken ct)
+    public async Task<ActionResult<Response<PlanningCycleDetailDto>>> GetPlanningCycle(string id, CancellationToken ct)
     {
         var result = await _mediator.Send(new GetPlanningCycleByIdQuery { PlanningCycleId = id }, ct);
-        if (!result.IsSuccess)
-            return HandleResult(Result<PlanningCycleDetailDto>.Failure(result.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, result.Errors), _correlation.CorrelationId);
+        if (!result.Success)
+            return HandleResult(Response<PlanningCycleDetailDto>.Fail(result.Error?.Code ?? EnterpriseStrategyErrorCodes.InternalError, result.Error?.Details), _correlation.CorrelationId);
 
-        return HandleResult(Result<PlanningCycleDetailDto>.Success(ToDetail(result.Value!)), _correlation.CorrelationId);
+        return HandleResult(Response<PlanningCycleDetailDto>.Ok(ToDetail(result.Data!)), _correlation.CorrelationId);
     }
 
     [HttpPost("planning-cycles")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.PlanningCycleCreate)]
-    public async Task<ActionResult<ApiResponseEnvelope<PlanningCycleDetailDto>>> CreatePlanningCycle([FromBody] CreatePlanningCycleRequest request, CancellationToken ct)
+    public async Task<ActionResult<Response<PlanningCycleDetailDto>>> CreatePlanningCycle([FromBody] CreatePlanningCycleRequest request, CancellationToken ct)
     {
         var result = await _mediator.Send(new CreatePlanningCycleCommand
         {
@@ -68,15 +68,15 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
             Actor = User?.Identity?.Name ?? "anonymous",
             CorrelationId = _correlation.CorrelationId
         }, ct);
-        if (!result.IsSuccess)
-            return HandleResult(Result<PlanningCycleDetailDto>.Failure(result.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, result.Errors), _correlation.CorrelationId);
+        if (!result.Success)
+            return HandleResult(Response<PlanningCycleDetailDto>.Fail(result.Error?.Code ?? EnterpriseStrategyErrorCodes.InternalError, result.Error?.Details), _correlation.CorrelationId);
 
-        return HandleResult(Result<PlanningCycleDetailDto>.Success(ToDetail(result.Value!)), _correlation.CorrelationId);
+        return HandleResult(Response<PlanningCycleDetailDto>.Ok(ToDetail(result.Data!)), _correlation.CorrelationId);
     }
 
     [HttpPut("planning-cycles/{id}")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.PlanningCycleCreate)]
-    public async Task<ActionResult<ApiResponseEnvelope<PlanningCycleDetailDto>>> UpdatePlanningCycle(string id, [FromBody] UpdatePlanningCycleRequest request, CancellationToken ct)
+    public async Task<ActionResult<Response<PlanningCycleDetailDto>>> UpdatePlanningCycle(string id, [FromBody] UpdatePlanningCycleRequest request, CancellationToken ct)
     {
         var result = await _mediator.Send(new UpdatePlanningCycleCommand
         {
@@ -85,15 +85,15 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
             Actor = User?.Identity?.Name ?? "anonymous",
             CorrelationId = _correlation.CorrelationId
         }, ct);
-        if (!result.IsSuccess)
-            return HandleResult(Result<PlanningCycleDetailDto>.Failure(result.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, result.Errors), _correlation.CorrelationId);
+        if (!result.Success)
+            return HandleResult(Response<PlanningCycleDetailDto>.Fail(result.Error?.Code ?? EnterpriseStrategyErrorCodes.InternalError, result.Error?.Details), _correlation.CorrelationId);
 
-        return HandleResult(Result<PlanningCycleDetailDto>.Success(ToDetail(result.Value!)), _correlation.CorrelationId);
+        return HandleResult(Response<PlanningCycleDetailDto>.Ok(ToDetail(result.Data!)), _correlation.CorrelationId);
     }
 
     [HttpPost("planning-cycles/{id}/archive")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.PlanningCycleCreate)]
-    public async Task<ActionResult<ApiResponseEnvelope<PlanningCycleDetailDto>>> ArchivePlanningCycle(string id, CancellationToken ct)
+    public async Task<ActionResult<Response<PlanningCycleDetailDto>>> ArchivePlanningCycle(string id, CancellationToken ct)
     {
         var result = await _mediator.Send(new ChangePlanningCycleStatusCommand
         {
@@ -102,15 +102,15 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
             Actor = User?.Identity?.Name ?? "anonymous",
             CorrelationId = _correlation.CorrelationId
         }, ct);
-        if (!result.IsSuccess)
-            return HandleResult(Result<PlanningCycleDetailDto>.Failure(result.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, result.Errors), _correlation.CorrelationId);
+        if (!result.Success)
+            return HandleResult(Response<PlanningCycleDetailDto>.Fail(result.Error?.Code ?? EnterpriseStrategyErrorCodes.InternalError, result.Error?.Details), _correlation.CorrelationId);
 
-        return HandleResult(Result<PlanningCycleDetailDto>.Success(ToDetail(result.Value!)), _correlation.CorrelationId);
+        return HandleResult(Response<PlanningCycleDetailDto>.Ok(ToDetail(result.Data!)), _correlation.CorrelationId);
     }
 
     [HttpGet("strategy-periods/active-by-scope")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.StrategyPeriodView)]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<StrategyPeriodListItemDto>>>> ActiveByScope(
+    public async Task<ActionResult<Response<IReadOnlyList<StrategyPeriodListItemDto>>>> ActiveByScope(
         [FromQuery] string? companyId,
         [FromQuery] string? businessUnitId,
         [FromQuery] string? regionId,
@@ -118,17 +118,17 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
         CancellationToken ct)
     {
         var periodsResult = await _mediator.Send(new ListStrategyPeriodsQuery { Search = search }, ct);
-        if (!periodsResult.IsSuccess)
-            return HandleResult(Result<IReadOnlyList<StrategyPeriodListItemDto>>.Failure(periodsResult.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, periodsResult.Errors), _correlation.CorrelationId);
+        if (!periodsResult.Success)
+            return HandleResult(Response<IReadOnlyList<StrategyPeriodListItemDto>>.Fail(periodsResult.Error?.Code ?? EnterpriseStrategyErrorCodes.InternalError, periodsResult.Error?.Details), _correlation.CorrelationId);
 
         var cyclesResult = await _mediator.Send(new ListPlanningCyclesQuery(), ct);
-        if (!cyclesResult.IsSuccess)
-            return HandleResult(Result<IReadOnlyList<StrategyPeriodListItemDto>>.Failure(cyclesResult.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, cyclesResult.Errors), _correlation.CorrelationId);
+        if (!cyclesResult.Success)
+            return HandleResult(Response<IReadOnlyList<StrategyPeriodListItemDto>>.Fail(cyclesResult.Error?.Code ?? EnterpriseStrategyErrorCodes.InternalError, cyclesResult.Error?.Details), _correlation.CorrelationId);
 
-        var cycleMap = (cyclesResult.Value ?? Array.Empty<PlanningCycleDto>())
+        var cycleMap = (cyclesResult.Data ?? Array.Empty<PlanningCycleDto>())
             .ToDictionary(x => x.Id, x => x, StringComparer.OrdinalIgnoreCase);
 
-        IEnumerable<StrategyPeriodDto> rows = periodsResult.Value ?? Array.Empty<StrategyPeriodDto>();
+        IEnumerable<StrategyPeriodDto> rows = periodsResult.Data ?? Array.Empty<StrategyPeriodDto>();
         if (!string.IsNullOrWhiteSpace(companyId))
             rows = rows.Where(x => string.Equals(x.CompanyId, companyId.Trim(), StringComparison.OrdinalIgnoreCase));
         if (!string.IsNullOrWhiteSpace(businessUnitId))
@@ -140,12 +140,12 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
         rows = rows.Where(x => !string.Equals(x.Status, "Archived", StringComparison.OrdinalIgnoreCase));
 
         var response = rows.Select(x => ToListItem(x, cycleMap)).ToList();
-        return HandleResult(Result<IReadOnlyList<StrategyPeriodListItemDto>>.Success(response), _correlation.CorrelationId);
+        return HandleResult(Response<IReadOnlyList<StrategyPeriodListItemDto>>.Ok(response), _correlation.CorrelationId);
     }
 
     [HttpGet("strategy-periods")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.StrategyPeriodView)]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<StrategyPeriodListItemDto>>>> ListStrategyPeriods(
+    public async Task<ActionResult<Response<IReadOnlyList<StrategyPeriodListItemDto>>>> ListStrategyPeriods(
         [FromQuery] string? status,
         [FromQuery] string? companyId,
         [FromQuery] string? planningCycleId,
@@ -159,40 +159,40 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
             Search = search,
             Status = activeOnly == true ? "Active" : status
         }, ct);
-        if (!periodsResult.IsSuccess)
-            return HandleResult(Result<IReadOnlyList<StrategyPeriodListItemDto>>.Failure(periodsResult.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, periodsResult.Errors), _correlation.CorrelationId);
+        if (!periodsResult.Success)
+            return HandleResult(Response<IReadOnlyList<StrategyPeriodListItemDto>>.Fail(periodsResult.Error?.Code ?? EnterpriseStrategyErrorCodes.InternalError, periodsResult.Error?.Details), _correlation.CorrelationId);
 
         var cyclesResult = await _mediator.Send(new ListPlanningCyclesQuery(), ct);
-        if (!cyclesResult.IsSuccess)
-            return HandleResult(Result<IReadOnlyList<StrategyPeriodListItemDto>>.Failure(cyclesResult.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, cyclesResult.Errors), _correlation.CorrelationId);
+        if (!cyclesResult.Success)
+            return HandleResult(Response<IReadOnlyList<StrategyPeriodListItemDto>>.Fail(cyclesResult.Error?.Code ?? EnterpriseStrategyErrorCodes.InternalError, cyclesResult.Error?.Details), _correlation.CorrelationId);
 
-        var cycleMap = (cyclesResult.Value ?? Array.Empty<PlanningCycleDto>())
+        var cycleMap = (cyclesResult.Data ?? Array.Empty<PlanningCycleDto>())
             .ToDictionary(x => x.Id, x => x, StringComparer.OrdinalIgnoreCase);
 
-        IEnumerable<StrategyPeriodDto> rows = periodsResult.Value ?? Array.Empty<StrategyPeriodDto>();
+        IEnumerable<StrategyPeriodDto> rows = periodsResult.Data ?? Array.Empty<StrategyPeriodDto>();
         if (!string.IsNullOrWhiteSpace(companyId))
             rows = rows.Where(x => string.Equals(x.CompanyId, companyId.Trim(), StringComparison.OrdinalIgnoreCase));
 
         var response = rows.Select(x => ToListItem(x, cycleMap)).ToList();
-        return HandleResult(Result<IReadOnlyList<StrategyPeriodListItemDto>>.Success(response), _correlation.CorrelationId);
+        return HandleResult(Response<IReadOnlyList<StrategyPeriodListItemDto>>.Ok(response), _correlation.CorrelationId);
     }
 
     [HttpGet("strategy-periods/{id}")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.StrategyPeriodView)]
-    public async Task<ActionResult<ApiResponseEnvelope<StrategyPeriodDetailDto>>> GetStrategyPeriod(string id, CancellationToken ct)
+    public async Task<ActionResult<Response<StrategyPeriodDetailDto>>> GetStrategyPeriod(string id, CancellationToken ct)
     {
         var periodResult = await _mediator.Send(new GetStrategyPeriodByIdQuery { StrategyPeriodId = id }, ct);
-        if (!periodResult.IsSuccess)
-            return HandleResult(Result<StrategyPeriodDetailDto>.Failure(periodResult.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, periodResult.Errors), _correlation.CorrelationId);
+        if (!periodResult.Success)
+            return HandleResult(Response<StrategyPeriodDetailDto>.Fail(periodResult.Error?.Code ?? EnterpriseStrategyErrorCodes.InternalError, periodResult.Error?.Details), _correlation.CorrelationId);
 
-        var cycleResult = await _mediator.Send(new GetPlanningCycleByIdQuery { PlanningCycleId = periodResult.Value!.PlanningCycleId }, ct);
-        var cycle = cycleResult.IsSuccess ? cycleResult.Value : null;
-        return HandleResult(Result<StrategyPeriodDetailDto>.Success(ToDetail(periodResult.Value!, cycle)), _correlation.CorrelationId);
+        var cycleResult = await _mediator.Send(new GetPlanningCycleByIdQuery { PlanningCycleId = periodResult.Data!.PlanningCycleId }, ct);
+        var cycle = cycleResult.Success ? cycleResult.Data : null;
+        return HandleResult(Response<StrategyPeriodDetailDto>.Ok(ToDetail(periodResult.Data!, cycle)), _correlation.CorrelationId);
     }
 
     [HttpPost("strategy-periods")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.StrategyPeriodCreate)]
-    public async Task<ActionResult<ApiResponseEnvelope<StrategyPeriodDetailDto>>> CreateStrategyPeriod([FromBody] CreateStrategyPeriodRequest request, CancellationToken ct)
+    public async Task<ActionResult<Response<StrategyPeriodDetailDto>>> CreateStrategyPeriod([FromBody] CreateStrategyPeriodRequest request, CancellationToken ct)
     {
         var result = await _mediator.Send(new CreateStrategyPeriodCommand
         {
@@ -200,17 +200,17 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
             Actor = User?.Identity?.Name ?? "anonymous",
             CorrelationId = _correlation.CorrelationId
         }, ct);
-        if (!result.IsSuccess)
-            return HandleResult(Result<StrategyPeriodDetailDto>.Failure(result.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, result.Errors), _correlation.CorrelationId);
+        if (!result.Success)
+            return HandleResult(Response<StrategyPeriodDetailDto>.Fail(result.Error?.Code ?? EnterpriseStrategyErrorCodes.InternalError, result.Error?.Details), _correlation.CorrelationId);
 
-        var cycleResult = await _mediator.Send(new GetPlanningCycleByIdQuery { PlanningCycleId = result.Value!.PlanningCycleId }, ct);
-        var cycle = cycleResult.IsSuccess ? cycleResult.Value : null;
-        return HandleResult(Result<StrategyPeriodDetailDto>.Success(ToDetail(result.Value!, cycle)), _correlation.CorrelationId);
+        var cycleResult = await _mediator.Send(new GetPlanningCycleByIdQuery { PlanningCycleId = result.Data!.PlanningCycleId }, ct);
+        var cycle = cycleResult.Success ? cycleResult.Data : null;
+        return HandleResult(Response<StrategyPeriodDetailDto>.Ok(ToDetail(result.Data!, cycle)), _correlation.CorrelationId);
     }
 
     [HttpPut("strategy-periods/{id}")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.StrategyPeriodCreate)]
-    public async Task<ActionResult<ApiResponseEnvelope<StrategyPeriodDetailDto>>> UpdateStrategyPeriod(string id, [FromBody] UpdateStrategyPeriodRequest request, CancellationToken ct)
+    public async Task<ActionResult<Response<StrategyPeriodDetailDto>>> UpdateStrategyPeriod(string id, [FromBody] UpdateStrategyPeriodRequest request, CancellationToken ct)
     {
         var result = await _mediator.Send(new UpdateStrategyPeriodCommand
         {
@@ -219,17 +219,17 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
             Actor = User?.Identity?.Name ?? "anonymous",
             CorrelationId = _correlation.CorrelationId
         }, ct);
-        if (!result.IsSuccess)
-            return HandleResult(Result<StrategyPeriodDetailDto>.Failure(result.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, result.Errors), _correlation.CorrelationId);
+        if (!result.Success)
+            return HandleResult(Response<StrategyPeriodDetailDto>.Fail(result.Error?.Code ?? EnterpriseStrategyErrorCodes.InternalError, result.Error?.Details), _correlation.CorrelationId);
 
-        var cycleResult = await _mediator.Send(new GetPlanningCycleByIdQuery { PlanningCycleId = result.Value!.PlanningCycleId }, ct);
-        var cycle = cycleResult.IsSuccess ? cycleResult.Value : null;
-        return HandleResult(Result<StrategyPeriodDetailDto>.Success(ToDetail(result.Value!, cycle)), _correlation.CorrelationId);
+        var cycleResult = await _mediator.Send(new GetPlanningCycleByIdQuery { PlanningCycleId = result.Data!.PlanningCycleId }, ct);
+        var cycle = cycleResult.Success ? cycleResult.Data : null;
+        return HandleResult(Response<StrategyPeriodDetailDto>.Ok(ToDetail(result.Data!, cycle)), _correlation.CorrelationId);
     }
 
     [HttpPost("strategy-periods/{id}/activate")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.StrategyPeriodCreate)]
-    public async Task<ActionResult<ApiResponseEnvelope<StrategyPeriodDetailDto>>> ActivateStrategyPeriod(string id, CancellationToken ct)
+    public async Task<ActionResult<Response<StrategyPeriodDetailDto>>> ActivateStrategyPeriod(string id, CancellationToken ct)
     {
         var result = await _mediator.Send(new ChangeStrategyPeriodStatusCommand
         {
@@ -238,17 +238,17 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
             Actor = User?.Identity?.Name ?? "anonymous",
             CorrelationId = _correlation.CorrelationId
         }, ct);
-        if (!result.IsSuccess)
-            return HandleResult(Result<StrategyPeriodDetailDto>.Failure(result.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, result.Errors), _correlation.CorrelationId);
+        if (!result.Success)
+            return HandleResult(Response<StrategyPeriodDetailDto>.Fail(result.Error?.Code ?? EnterpriseStrategyErrorCodes.InternalError, result.Error?.Details), _correlation.CorrelationId);
 
-        var cycleResult = await _mediator.Send(new GetPlanningCycleByIdQuery { PlanningCycleId = result.Value!.PlanningCycleId }, ct);
-        var cycle = cycleResult.IsSuccess ? cycleResult.Value : null;
-        return HandleResult(Result<StrategyPeriodDetailDto>.Success(ToDetail(result.Value!, cycle)), _correlation.CorrelationId);
+        var cycleResult = await _mediator.Send(new GetPlanningCycleByIdQuery { PlanningCycleId = result.Data!.PlanningCycleId }, ct);
+        var cycle = cycleResult.Success ? cycleResult.Data : null;
+        return HandleResult(Response<StrategyPeriodDetailDto>.Ok(ToDetail(result.Data!, cycle)), _correlation.CorrelationId);
     }
 
     [HttpPost("strategy-periods/{id}/archive")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.StrategyPeriodCreate)]
-    public async Task<ActionResult<ApiResponseEnvelope<StrategyPeriodDetailDto>>> ArchiveStrategyPeriod(string id, CancellationToken ct)
+    public async Task<ActionResult<Response<StrategyPeriodDetailDto>>> ArchiveStrategyPeriod(string id, CancellationToken ct)
     {
         var result = await _mediator.Send(new ChangeStrategyPeriodStatusCommand
         {
@@ -257,28 +257,28 @@ public sealed class EsbpPlanningController : EnterpriseStrategyApiControllerBase
             Actor = User?.Identity?.Name ?? "anonymous",
             CorrelationId = _correlation.CorrelationId
         }, ct);
-        if (!result.IsSuccess)
-            return HandleResult(Result<StrategyPeriodDetailDto>.Failure(result.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, result.Errors), _correlation.CorrelationId);
+        if (!result.Success)
+            return HandleResult(Response<StrategyPeriodDetailDto>.Fail(result.Error?.Code ?? EnterpriseStrategyErrorCodes.InternalError, result.Error?.Details), _correlation.CorrelationId);
 
-        var cycleResult = await _mediator.Send(new GetPlanningCycleByIdQuery { PlanningCycleId = result.Value!.PlanningCycleId }, ct);
-        var cycle = cycleResult.IsSuccess ? cycleResult.Value : null;
-        return HandleResult(Result<StrategyPeriodDetailDto>.Success(ToDetail(result.Value!, cycle)), _correlation.CorrelationId);
+        var cycleResult = await _mediator.Send(new GetPlanningCycleByIdQuery { PlanningCycleId = result.Data!.PlanningCycleId }, ct);
+        var cycle = cycleResult.Success ? cycleResult.Data : null;
+        return HandleResult(Response<StrategyPeriodDetailDto>.Ok(ToDetail(result.Data!, cycle)), _correlation.CorrelationId);
     }
 
     [HttpGet("planning-cycle-types")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.PlanningCycleView)]
-    public ActionResult<ApiResponseEnvelope<IReadOnlyList<string>>> PlanningCycleTypes()
-        => Ok(ApiResponseEnvelope<IReadOnlyList<string>>.Ok(EnterpriseStrategyPlanningLookupCatalog.PlanningCycleTypeValues.ToList(), _correlation.CorrelationId));
+    public ActionResult<Response<IReadOnlyList<string>>> PlanningCycleTypes()
+        => Ok(Response<IReadOnlyList<string>>.Ok(EnterpriseStrategyPlanningLookupCatalog.PlanningCycleTypeValues.ToList(), _correlation.CorrelationId));
 
     [HttpGet("review-cadences")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.StrategyPeriodView)]
-    public ActionResult<ApiResponseEnvelope<IReadOnlyList<string>>> ReviewCadences()
-        => Ok(ApiResponseEnvelope<IReadOnlyList<string>>.Ok(EnterpriseStrategyPlanningLookupCatalog.ReviewCadenceValues.ToList(), _correlation.CorrelationId));
+    public ActionResult<Response<IReadOnlyList<string>>> ReviewCadences()
+        => Ok(Response<IReadOnlyList<string>>.Ok(EnterpriseStrategyPlanningLookupCatalog.ReviewCadenceValues.ToList(), _correlation.CorrelationId));
 
     [HttpGet("scenario-types")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.StrategyPeriodView)]
-    public ActionResult<ApiResponseEnvelope<IReadOnlyList<string>>> ScenarioTypes()
-        => Ok(ApiResponseEnvelope<IReadOnlyList<string>>.Ok(EnterpriseStrategyPlanningLookupCatalog.ScenarioTypeValues.ToList(), _correlation.CorrelationId));
+    public ActionResult<Response<IReadOnlyList<string>>> ScenarioTypes()
+        => Ok(Response<IReadOnlyList<string>>.Ok(EnterpriseStrategyPlanningLookupCatalog.ScenarioTypeValues.ToList(), _correlation.CorrelationId));
 
     private static PlanningCycleDto Map(CreatePlanningCycleRequest request) => new()
     {

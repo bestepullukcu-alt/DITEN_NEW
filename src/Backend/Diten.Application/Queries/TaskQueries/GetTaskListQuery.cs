@@ -5,6 +5,6 @@ using System.Collections.Generic;
 
 namespace Diten.Application.Queries.TaskQueries;
 
-public class GetTaskListQuery : IRequest<ServiceResponse<List<TaskResponse>>>
+public class GetTaskListQuery : IRequest<Response<List<TaskResponse>>>
 {
 }

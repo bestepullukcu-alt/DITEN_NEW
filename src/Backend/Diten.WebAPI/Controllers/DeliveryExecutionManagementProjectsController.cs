@@ -30,37 +30,37 @@ public sealed class DeliveryExecutionManagementProjectsController : EnterpriseSt
 
     [HttpGet]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.ProjectView)]
-    public async Task<ActionResult<ApiResponseEnvelope<PagedResponseDto<ProjectStrategyLinkViewDto>>>> List([FromQuery] PagedRequestDto request, CancellationToken ct)
+    public async Task<ActionResult<Response<PagedResponseDto<ProjectStrategyLinkViewDto>>>> List([FromQuery] PagedRequestDto request, CancellationToken ct)
         => HandleResult(await _mediator.Send(new ListProjectsQuery { Request = request }, ct), _correlation.CorrelationId);
 
     [HttpGet("{projectId}")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.ProjectView)]
-    public async Task<ActionResult<ApiResponseEnvelope<ProjectDetailDto>>> Get(string projectId, CancellationToken ct)
+    public async Task<ActionResult<Response<ProjectDetailDto>>> Get(string projectId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetProjectByIdQuery { ProjectId = projectId }, ct), _correlation.CorrelationId);
 
     [HttpGet("templates/compatible")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.ProjectView)]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<ProjectCreationTemplateDto>>>> CompatibleTemplates([FromQuery] string parentType, [FromQuery] string entityScope, CancellationToken ct)
+    public async Task<ActionResult<Response<IReadOnlyList<ProjectCreationTemplateDto>>>> CompatibleTemplates([FromQuery] string parentType, [FromQuery] string entityScope, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetCompatibleProjectTemplatesQuery { ParentType = parentType, EntityScope = entityScope }, ct), _correlation.CorrelationId);
 
     [HttpGet("{projectId}/audit-trail")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.ProjectView)]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<EnterpriseStrategyAuditEventDto>>>> AuditTrail(string projectId, CancellationToken ct)
+    public async Task<ActionResult<Response<IReadOnlyList<EnterpriseStrategyAuditEventDto>>>> AuditTrail(string projectId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetProjectAuditTrailQuery { ProjectId = projectId }, ct), _correlation.CorrelationId);
 
     [HttpPost]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.ProjectLink)]
-    public async Task<ActionResult<ApiResponseEnvelope<ProjectStrategyLinkViewDto>>> Create([FromBody] ProjectStrategyLinkViewDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<ProjectStrategyLinkViewDto>>> Create([FromBody] ProjectStrategyLinkViewDto body, CancellationToken ct)
         => HandleResult(await _mediator.Send(new CreateProjectCommand { Project = body, Actor = User?.Identity?.Name ?? "anonymous", CorrelationId = _correlation.CorrelationId }, ct), _correlation.CorrelationId);
 
     [HttpPut("{projectId}")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.ProjectLink)]
-    public async Task<ActionResult<ApiResponseEnvelope<ProjectStrategyLinkViewDto>>> Update(string projectId, [FromBody] ProjectStrategyLinkViewDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
+    public async Task<ActionResult<Response<ProjectStrategyLinkViewDto>>> Update(string projectId, [FromBody] ProjectStrategyLinkViewDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
         => HandleResult(await _mediator.Send(new UpdateProjectCommand { ProjectId = projectId, Project = body, ExpectedVersion = expectedVersion, Actor = User?.Identity?.Name ?? "anonymous", CorrelationId = _correlation.CorrelationId }, ct), _correlation.CorrelationId);
 
     [HttpPut("{projectId}/strategy-link")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.ProjectLink)]
-    public async Task<ActionResult<ApiResponseEnvelope<ProjectStrategyLinkViewDto>>> UpsertLink(string projectId, [FromBody] ProjectStrategyLinkViewDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
+    public async Task<ActionResult<Response<ProjectStrategyLinkViewDto>>> UpsertLink(string projectId, [FromBody] ProjectStrategyLinkViewDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
         => HandleResult(await _mediator.Send(new UpsertProjectStrategyLinkCommand
         {
             ProjectId = projectId,
@@ -72,7 +72,7 @@ public sealed class DeliveryExecutionManagementProjectsController : EnterpriseSt
 
     [HttpPatch("{projectId}/strategy-link/status")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.ProjectLink)]
-    public async Task<ActionResult<ApiResponseEnvelope<ProjectStrategyLinkViewDto>>> ChangeLinkStatus(string projectId, [FromBody] StatusChangeRequestDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<ProjectStrategyLinkViewDto>>> ChangeLinkStatus(string projectId, [FromBody] StatusChangeRequestDto body, CancellationToken ct)
         => HandleResult(await _mediator.Send(new ChangeProjectStrategyLinkStatusCommand
         {
             ProjectId = projectId,
@@ -84,7 +84,7 @@ public sealed class DeliveryExecutionManagementProjectsController : EnterpriseSt
 
     [HttpDelete("{projectId}/strategy-link")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.ProjectUnlink)]
-    public async Task<ActionResult<ApiResponseEnvelope<bool>>> DeleteLink(string projectId, CancellationToken ct)
+    public async Task<ActionResult<Response<bool>>> DeleteLink(string projectId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new DeleteProjectStrategyLinkCommand
         {
             ProjectId = projectId,
@@ -94,7 +94,7 @@ public sealed class DeliveryExecutionManagementProjectsController : EnterpriseSt
 
     [HttpPost("strategy-linked")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.ProjectLink)]
-    public async Task<ActionResult<ApiResponseEnvelope<ProjectStrategyLinkViewDto>>> CreateStrategyLinked(
+    public async Task<ActionResult<Response<ProjectStrategyLinkViewDto>>> CreateStrategyLinked(
         [FromBody] CreateStrategyLinkedProjectCommand command, CancellationToken ct)
     {
         command.Actor = User?.Identity?.Name ?? "anonymous";
@@ -104,7 +104,7 @@ public sealed class DeliveryExecutionManagementProjectsController : EnterpriseSt
 
     [HttpPost("sync")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.ProjectSync)]
-    public async Task<ActionResult<ApiResponseEnvelope<SyncResultDto>>> Sync(CancellationToken ct)
+    public async Task<ActionResult<Response<SyncResultDto>>> Sync(CancellationToken ct)
         => HandleResult(await _mediator.Send(new SyncProjectsCommand
         {
             CorrelationId = _correlation.CorrelationId,
@@ -113,11 +113,11 @@ public sealed class DeliveryExecutionManagementProjectsController : EnterpriseSt
 
     [HttpGet("{projectId}/traceability")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.ProjectView)]
-    public async Task<ActionResult<ApiResponseEnvelope<string>>> Traceability(string projectId, CancellationToken ct)
+    public async Task<ActionResult<Response<string>>> Traceability(string projectId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetProjectTraceabilityQuery { ProjectId = projectId }, ct), _correlation.CorrelationId);
 
     [HttpGet("{projectId}/upstream-lineage")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.ProjectView)]
-    public async Task<ActionResult<ApiResponseEnvelope<string>>> UpstreamLineage(string projectId, CancellationToken ct)
+    public async Task<ActionResult<Response<string>>> UpstreamLineage(string projectId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetProjectUpstreamLineageQuery { ProjectId = projectId }, ct), _correlation.CorrelationId);
 }

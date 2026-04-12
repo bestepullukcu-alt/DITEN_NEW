@@ -9,42 +9,42 @@ namespace Diten.Application.EnterpriseStrategy.Services;
 
 public interface IStrategyLibraryImportService
 {
-    Task<Result<StrategyLibraryImportBatchDto>> ImportAsync(StrategyLibraryImportPayloadDto payload, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<StrategyLibraryImportBatchDto>> GetImportBatchAsync(string batchId, CancellationToken cancellationToken = default);
-    Task<Result<StrategyLibraryImportBatchDto>> ApproveImportAsync(string batchId, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<StrategyLibraryImportBatchDto>> ImportAsync(StrategyLibraryImportPayloadDto payload, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<StrategyLibraryImportBatchDto>> GetImportBatchAsync(string batchId, CancellationToken cancellationToken = default);
+    Task<Response<StrategyLibraryImportBatchDto>> ApproveImportAsync(string batchId, string actor, string correlationId, CancellationToken cancellationToken = default);
 }
 
 public interface IStrategyLibraryQueryService
 {
-    Task<Result<PagedResponseDto<StrategyLibraryCatalogItemDto>>> CatalogAsync(StrategyLibraryCatalogRequestDto request, CancellationToken cancellationToken = default);
-    Task<Result<PagedResponseDto<ProjectLibraryRowDto>>> ProjectsLibraryAsync(ProjectLibraryCatalogRequestDto request, CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<ProjectTemplateMetricDto>>> ProjectLibraryMetricsAsync(string projectTemplateId, CancellationToken cancellationToken = default);
-    Task<Result<StrategyTemplateDetailDto>> GetTemplateAsync(string id, CancellationToken cancellationToken = default);
-    Task<Result<StrategyBlueprintDetailDto>> GetBlueprintAsync(string id, CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<StrategyTemplateVersionDto>>> GetTemplateVersionsAsync(string id, CancellationToken cancellationToken = default);
+    Task<Response<PagedResponseDto<StrategyLibraryCatalogItemDto>>> CatalogAsync(StrategyLibraryCatalogRequestDto request, CancellationToken cancellationToken = default);
+    Task<Response<PagedResponseDto<ProjectLibraryRowDto>>> ProjectsLibraryAsync(ProjectLibraryCatalogRequestDto request, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<ProjectTemplateMetricDto>>> ProjectLibraryMetricsAsync(string projectTemplateId, CancellationToken cancellationToken = default);
+    Task<Response<StrategyTemplateDetailDto>> GetTemplateAsync(string id, CancellationToken cancellationToken = default);
+    Task<Response<StrategyBlueprintDetailDto>> GetBlueprintAsync(string id, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<StrategyTemplateVersionDto>>> GetTemplateVersionsAsync(string id, CancellationToken cancellationToken = default);
 }
 
 public interface IStrategyLibraryGovernanceService
 {
-    Task<Result<bool>> SubmitReviewTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<bool>> ApproveTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<bool>> PublishTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<bool>> RetireTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<bool>> PublishBlueprintAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<bool>> RetireBlueprintAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<bool>> SubmitReviewTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<bool>> ApproveTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<bool>> PublishTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<bool>> RetireTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<bool>> PublishBlueprintAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<bool>> RetireBlueprintAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default);
 }
 
 public interface IStrategyInstantiationService
 {
-    Task<Result<StrategyInstantiationResultDto>> InstantiateTemplateAsync(string templateId, StrategyTemplateInstantiateRequestDto request, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<StrategyInstantiationResultDto>> InstantiateBlueprintAsync(string blueprintId, StrategyBlueprintInstantiateRequestDto request, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<StrategyInstantiationResultDto>> InstantiateTemplateAsync(string templateId, StrategyTemplateInstantiateRequestDto request, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<StrategyInstantiationResultDto>> InstantiateBlueprintAsync(string blueprintId, StrategyBlueprintInstantiateRequestDto request, string actor, string correlationId, CancellationToken cancellationToken = default);
 }
 
 public interface IStrategyLibraryUsageService
 {
-    Task<Result<StrategyLibraryUsageSummaryDto>> SummaryAsync(CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<StrategyLibraryUsageItemDto>>> TemplateUsageAsync(CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<StrategyLibraryUsageItemDto>>> BlueprintUsageAsync(CancellationToken cancellationToken = default);
+    Task<Response<StrategyLibraryUsageSummaryDto>> SummaryAsync(CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<StrategyLibraryUsageItemDto>>> TemplateUsageAsync(CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<StrategyLibraryUsageItemDto>>> BlueprintUsageAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed class StrategyLibraryService :
@@ -89,7 +89,7 @@ public sealed class StrategyLibraryService :
         _audit = audit;
     }
 
-    public async Task<Result<StrategyLibraryImportBatchDto>> ImportAsync(StrategyLibraryImportPayloadDto payload, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyLibraryImportBatchDto>> ImportAsync(StrategyLibraryImportPayloadDto payload, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var issues = new List<TemplateImportIssue>();
         var missingSheets = RequiredSheets.Where(s => !payload.Sheets.ContainsKey(s)).ToList();
@@ -111,7 +111,7 @@ public sealed class StrategyLibraryService :
             await _library.UpsertImportBatchAsync(failed, cancellationToken);
             foreach (var issue in issues) issue.BatchId = failed.Id;
             await _library.UpsertImportIssuesAsync(issues, cancellationToken);
-            return Result<StrategyLibraryImportBatchDto>.Success(ToImportBatchDto(failed, issues));
+            return Response<StrategyLibraryImportBatchDto>.Ok(ToImportBatchDto(failed, issues));
         }
 
         var batchId = Guid.NewGuid().ToString("N");
@@ -221,29 +221,29 @@ public sealed class StrategyLibraryService :
         await _library.UpsertImportIssuesAsync(issues, cancellationToken);
 
         await _audit.WriteMutationAsync(actor, "StrategyLibraryImport", batchId, EnterpriseStrategyEventNames.LibraryImportCompleted, correlationId, "enterprise-strategy.library", "", $"rows={totalRowsRead};templates={batch.UniqueTemplatesCreated}", cancellationToken);
-        return Result<StrategyLibraryImportBatchDto>.Success(ToImportBatchDto(batch, issues));
+        return Response<StrategyLibraryImportBatchDto>.Ok(ToImportBatchDto(batch, issues));
     }
 
-    public async Task<Result<StrategyLibraryImportBatchDto>> GetImportBatchAsync(string batchId, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyLibraryImportBatchDto>> GetImportBatchAsync(string batchId, CancellationToken cancellationToken = default)
     {
         var batch = await _library.GetImportBatchAsync(batchId, cancellationToken);
-        if (batch is null) return Result<StrategyLibraryImportBatchDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (batch is null) return Response<StrategyLibraryImportBatchDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         var issues = await _library.ListImportIssuesAsync(batchId, cancellationToken);
-        return Result<StrategyLibraryImportBatchDto>.Success(ToImportBatchDto(batch, issues));
+        return Response<StrategyLibraryImportBatchDto>.Ok(ToImportBatchDto(batch, issues));
     }
 
-    public async Task<Result<StrategyLibraryImportBatchDto>> ApproveImportAsync(string batchId, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyLibraryImportBatchDto>> ApproveImportAsync(string batchId, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var batch = await _library.GetImportBatchAsync(batchId, cancellationToken);
-        if (batch is null) return Result<StrategyLibraryImportBatchDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (batch is null) return Response<StrategyLibraryImportBatchDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         batch.Status = "Approved";
         await _library.UpsertImportBatchAsync(batch, cancellationToken);
         var issues = await _library.ListImportIssuesAsync(batchId, cancellationToken);
         await _audit.WriteMutationAsync(actor, "StrategyLibraryImport", batchId, EnterpriseStrategyEventNames.LibraryImportApproved, correlationId, "enterprise-strategy.library", "", "Approved", cancellationToken);
-        return Result<StrategyLibraryImportBatchDto>.Success(ToImportBatchDto(batch, issues));
+        return Response<StrategyLibraryImportBatchDto>.Ok(ToImportBatchDto(batch, issues));
     }
 
-    public async Task<Result<PagedResponseDto<StrategyLibraryCatalogItemDto>>> CatalogAsync(StrategyLibraryCatalogRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<Response<PagedResponseDto<StrategyLibraryCatalogItemDto>>> CatalogAsync(StrategyLibraryCatalogRequestDto request, CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         var rows = new List<StrategyLibraryCatalogItemDto>();
@@ -394,7 +394,7 @@ public sealed class StrategyLibraryService :
         var pageSize = Math.Clamp(request.PageSize, 1, 5000);
         var total = query.Count();
         var items = query.Skip((page - 1) * pageSize).Take(pageSize).ToList();
-        return Result<PagedResponseDto<StrategyLibraryCatalogItemDto>>.Success(new PagedResponseDto<StrategyLibraryCatalogItemDto>
+        return Response<PagedResponseDto<StrategyLibraryCatalogItemDto>>.Ok(new PagedResponseDto<StrategyLibraryCatalogItemDto>
         {
             Page = page,
             PageSize = pageSize,
@@ -403,7 +403,7 @@ public sealed class StrategyLibraryService :
         });
     }
 
-    public async Task<Result<PagedResponseDto<ProjectLibraryRowDto>>> ProjectsLibraryAsync(ProjectLibraryCatalogRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<Response<PagedResponseDto<ProjectLibraryRowDto>>> ProjectsLibraryAsync(ProjectLibraryCatalogRequestDto request, CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         var templates = await _library.ListProjectTemplatesAsync(cancellationToken);
@@ -486,7 +486,7 @@ public sealed class StrategyLibraryService :
         var pageSize = Math.Clamp(request.PageSize, 1, 500);
         var total = sorted.Count;
         var items = sorted.Skip((page - 1) * pageSize).Take(pageSize).ToList();
-        return Result<PagedResponseDto<ProjectLibraryRowDto>>.Success(new PagedResponseDto<ProjectLibraryRowDto>
+        return Response<PagedResponseDto<ProjectLibraryRowDto>>.Ok(new PagedResponseDto<ProjectLibraryRowDto>
         {
             Page = page,
             PageSize = pageSize,
@@ -495,12 +495,12 @@ public sealed class StrategyLibraryService :
         });
     }
 
-    public async Task<Result<IReadOnlyList<ProjectTemplateMetricDto>>> ProjectLibraryMetricsAsync(string projectTemplateId, CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<ProjectTemplateMetricDto>>> ProjectLibraryMetricsAsync(string projectTemplateId, CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         var template = await _library.GetProjectTemplateAsync(projectTemplateId, cancellationToken);
         if (template is null)
-            return Result<IReadOnlyList<ProjectTemplateMetricDto>>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+            return Response<IReadOnlyList<ProjectTemplateMetricDto>>.Fail(EnterpriseStrategyErrorCodes.NotFound);
 
         var metrics = await _library.ListProjectTemplateMetricsAsync(projectTemplateId, cancellationToken);
         var dtos = metrics
@@ -519,10 +519,10 @@ public sealed class StrategyLibraryService :
                 DisplayOrder = x.DisplayOrder
             })
             .ToList();
-        return Result<IReadOnlyList<ProjectTemplateMetricDto>>.Success(dtos);
+        return Response<IReadOnlyList<ProjectTemplateMetricDto>>.Ok(dtos);
     }
 
-    public async Task<Result<StrategyTemplateDetailDto>> GetTemplateAsync(string id, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyTemplateDetailDto>> GetTemplateAsync(string id, CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         var goal = await SafeGetAsync(
@@ -533,7 +533,7 @@ public sealed class StrategyLibraryService :
             var metrics = await SafeListAsync(
                 () => _library.ListGoalTemplateMetricsAsync(id, cancellationToken),
                 () => EnterpriseStrategyLibraryFallbackStore.ListGoalTemplateMetrics(id));
-            return Result<StrategyTemplateDetailDto>.Success(new StrategyTemplateDetailDto
+            return Response<StrategyTemplateDetailDto>.Ok(new StrategyTemplateDetailDto
             {
                 TemplateType = "Goal",
                 Id = goal.Id,
@@ -622,7 +622,7 @@ public sealed class StrategyLibraryService :
             var metrics = await SafeListAsync(
                 () => _library.ListObjectiveTemplateMetricsAsync(id, cancellationToken),
                 () => Array.Empty<ObjectiveTemplateMetric>());
-            return Result<StrategyTemplateDetailDto>.Success(new StrategyTemplateDetailDto
+            return Response<StrategyTemplateDetailDto>.Ok(new StrategyTemplateDetailDto
             {
                 TemplateType = "Objective",
                 Id = objective.Id,
@@ -687,7 +687,7 @@ public sealed class StrategyLibraryService :
             var metrics = await SafeListAsync(
                 () => _library.ListInitiativeTemplateMetricsAsync(id, cancellationToken),
                 () => Array.Empty<InitiativeTemplateMetric>());
-            return Result<StrategyTemplateDetailDto>.Success(new StrategyTemplateDetailDto
+            return Response<StrategyTemplateDetailDto>.Ok(new StrategyTemplateDetailDto
             {
                 TemplateType = "Initiative",
                 Id = initiative.Id,
@@ -754,7 +754,7 @@ public sealed class StrategyLibraryService :
             var metrics = await SafeListAsync(
                 () => _library.ListProjectTemplateMetricsAsync(id, cancellationToken),
                 () => Array.Empty<ProjectTemplateMetric>());
-            return Result<StrategyTemplateDetailDto>.Success(new StrategyTemplateDetailDto
+            return Response<StrategyTemplateDetailDto>.Ok(new StrategyTemplateDetailDto
             {
                 TemplateType = "Project",
                 Id = project.Id,
@@ -785,16 +785,16 @@ public sealed class StrategyLibraryService :
             });
         }
 
-        return Result<StrategyTemplateDetailDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        return Response<StrategyTemplateDetailDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
     }
 
-    public async Task<Result<StrategyBlueprintDetailDto>> GetBlueprintAsync(string id, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyBlueprintDetailDto>> GetBlueprintAsync(string id, CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         var pack = await SafeGetAsync(
             () => _library.GetBlueprintPackAsync(id, cancellationToken),
             () => null as StrategyBlueprintPack);
-        if (pack is null) return Result<StrategyBlueprintDetailDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (pack is null) return Response<StrategyBlueprintDetailDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         var items = await SafeListAsync(
             () => _library.ListBlueprintPackItemsAsync(id, cancellationToken),
             () => Array.Empty<StrategyBlueprintPackItem>());
@@ -816,10 +816,10 @@ public sealed class StrategyLibraryService :
                 PlanningYearEnd = x.PlanningYearEnd
             }).ToList()
         };
-        return Result<StrategyBlueprintDetailDto>.Success(detail);
+        return Response<StrategyBlueprintDetailDto>.Ok(detail);
     }
 
-    public async Task<Result<IReadOnlyList<StrategyTemplateVersionDto>>> GetTemplateVersionsAsync(string id, CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<StrategyTemplateVersionDto>>> GetTemplateVersionsAsync(string id, CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         var types = new[] { "Goal", "Objective", "Initiative", "Project", "BlueprintPack" };
@@ -839,37 +839,37 @@ public sealed class StrategyLibraryService :
                 ChangedAt = x.ChangedAt
             }));
         }
-        return Result<IReadOnlyList<StrategyTemplateVersionDto>>.Success(all.OrderByDescending(x => x.VersionNumber).ToList());
+        return Response<IReadOnlyList<StrategyTemplateVersionDto>>.Ok(all.OrderByDescending(x => x.VersionNumber).ToList());
     }
 
-    public async Task<Result<bool>> SubmitReviewTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<bool>> SubmitReviewTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         return await TransitionTemplateState(id, "In Review", actor, correlationId, "submit-review", cancellationToken);
     }
 
-    public async Task<Result<bool>> ApproveTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<bool>> ApproveTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         return await TransitionTemplateState(id, "Approved", actor, correlationId, "approve", cancellationToken);
     }
 
-    public async Task<Result<bool>> PublishTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<bool>> PublishTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         return await TransitionTemplateState(id, "Published", actor, correlationId, "publish", cancellationToken);
     }
 
-    public async Task<Result<bool>> RetireTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<bool>> RetireTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         return await TransitionTemplateState(id, "Retired", actor, correlationId, "retire", cancellationToken);
     }
 
-    public async Task<Result<bool>> PublishBlueprintAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<bool>> PublishBlueprintAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var pack = await _library.GetBlueprintPackAsync(id, cancellationToken);
-        if (pack is null) return Result<bool>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (pack is null) return Response<bool>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         pack.Status = "Published";
         pack.Version += 1;
         pack.PublishedAt = DateTime.UtcNow;
@@ -896,13 +896,13 @@ public sealed class StrategyLibraryService :
             At = DateTime.UtcNow
         }, cancellationToken);
         await _audit.WriteMutationAsync(actor, "StrategyBlueprintPack", id, EnterpriseStrategyEventNames.LibraryPackPublished, correlationId, "enterprise-strategy.library", "", "Published", cancellationToken);
-        return Result<bool>.Success(true);
+        return Response<bool>.Ok(true);
     }
 
-    public async Task<Result<bool>> RetireBlueprintAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<bool>> RetireBlueprintAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var pack = await _library.GetBlueprintPackAsync(id, cancellationToken);
-        if (pack is null) return Result<bool>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (pack is null) return Response<bool>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         pack.Status = "Retired";
         pack.Version += 1;
         pack.UpdatedAt = DateTime.UtcNow;
@@ -928,15 +928,15 @@ public sealed class StrategyLibraryService :
             At = DateTime.UtcNow
         }, cancellationToken);
         await _audit.WriteMutationAsync(actor, "StrategyBlueprintPack", id, EnterpriseStrategyEventNames.LibraryPackRetired, correlationId, "enterprise-strategy.library", "", "Retired", cancellationToken);
-        return Result<bool>.Success(true);
+        return Response<bool>.Ok(true);
     }
 
-    public async Task<Result<StrategyInstantiationResultDto>> InstantiateTemplateAsync(string templateId, StrategyTemplateInstantiateRequestDto request, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyInstantiationResultDto>> InstantiateTemplateAsync(string templateId, StrategyTemplateInstantiateRequestDto request, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         var templateType = string.IsNullOrWhiteSpace(request.TemplateType) ? InferTemplateType(templateId) : request.TemplateType;
         if (string.IsNullOrWhiteSpace(templateType))
-            return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["templateType"] = new() { "Unknown template type." } });
+            return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["templateType"] = new() { "Unknown template type." } });
 
         var batch = new InstantiationBatch
         {
@@ -958,21 +958,21 @@ public sealed class StrategyLibraryService :
             "Initiative" when request.FullChain => await InstantiateInitiativeTemplateFullChainAsync(templateId, batch, request.DefaultOverrides, request.AllowDuplicates, actor, cancellationToken),
             "Initiative" => await InstantiateInitiativeAsync(templateId, batch, request.DefaultOverrides, request.AllowDuplicates, actor, cancellationToken),
             "Project" => await InstantiateProjectAsync(templateId, batch, request.DefaultOverrides, request.AllowDuplicates, actor, cancellationToken),
-            _ => Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["templateType"] = new() { "Unsupported template type." } })
+            _ => Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["templateType"] = new() { "Unsupported template type." } })
         };
 
-        if (!result.IsSuccess) return result;
-        await _audit.WriteMutationAsync(actor, "StrategyInstantiationBatch", batch.Id, EnterpriseStrategyEventNames.LibraryInstantiationCompleted, correlationId, "enterprise-strategy.library", "", $"{result.Value?.CreatedCount ?? 0}", cancellationToken);
+        if (!result.Success) return result;
+        await _audit.WriteMutationAsync(actor, "StrategyInstantiationBatch", batch.Id, EnterpriseStrategyEventNames.LibraryInstantiationCompleted, correlationId, "enterprise-strategy.library", "", $"{result.Data?.CreatedCount ?? 0}", cancellationToken);
         return result;
     }
 
-    public async Task<Result<StrategyInstantiationResultDto>> InstantiateBlueprintAsync(string blueprintId, StrategyBlueprintInstantiateRequestDto request, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyInstantiationResultDto>> InstantiateBlueprintAsync(string blueprintId, StrategyBlueprintInstantiateRequestDto request, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         var pack = await _library.GetBlueprintPackAsync(blueprintId, cancellationToken);
-        if (pack is null) return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (pack is null) return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (!string.Equals(pack.Status, "Published", StringComparison.OrdinalIgnoreCase))
-            return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["status"] = new() { "Only Published blueprint packs can be instantiated." } });
+            return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["status"] = new() { "Only Published blueprint packs can be instantiated." } });
 
         var rows = await _library.ListBlueprintPackItemsAsync(blueprintId, cancellationToken);
         if (!request.FullChain && request.SelectedPackItemIds.Count > 0)
@@ -999,45 +999,45 @@ public sealed class StrategyLibraryService :
         foreach (var goalId in rows.Select(x => x.GoalTemplateId).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var r = await InstantiateGoalAsync(goalId, batch, request.DefaultOverrides, request.AllowDuplicates, actor, cancellationToken, blueprintId);
-            if (!r.IsSuccess) { warnings.Add($"GoalTemplate {goalId}: {FlattenErrors(r.Errors)}"); continue; }
-            created.AddRange(r.Value!.CreatedRecords);
-            duplicateWarnings += r.Value.DuplicateWarnings;
-            var createdGoal = r.Value.CreatedRecords.FirstOrDefault(x => x.RuntimeObjectType == "Goal");
+            if (!r.Success) { warnings.Add($"GoalTemplate {goalId}: {FlattenErrors(r.Error?.Details)}"); continue; }
+            created.AddRange(r.Data!.CreatedRecords);
+            duplicateWarnings += r.Data.DuplicateWarnings;
+            var createdGoal = r.Data.CreatedRecords.FirstOrDefault(x => x.RuntimeObjectType == "Goal");
             if (createdGoal is not null) goalRuntimeMap[goalId] = createdGoal.RuntimeObjectId;
         }
 
         foreach (var objectiveId in rows.Select(x => x.ObjectiveTemplateId).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var r = await InstantiateObjectiveAsync(objectiveId, batch, request.DefaultOverrides, request.AllowDuplicates, actor, cancellationToken, blueprintId, goalRuntimeMap);
-            if (!r.IsSuccess) { warnings.Add($"ObjectiveTemplate {objectiveId}: {FlattenErrors(r.Errors)}"); continue; }
-            created.AddRange(r.Value!.CreatedRecords);
-            duplicateWarnings += r.Value.DuplicateWarnings;
-            var createdObjective = r.Value.CreatedRecords.FirstOrDefault(x => x.RuntimeObjectType == "Objective");
+            if (!r.Success) { warnings.Add($"ObjectiveTemplate {objectiveId}: {FlattenErrors(r.Error?.Details)}"); continue; }
+            created.AddRange(r.Data!.CreatedRecords);
+            duplicateWarnings += r.Data.DuplicateWarnings;
+            var createdObjective = r.Data.CreatedRecords.FirstOrDefault(x => x.RuntimeObjectType == "Objective");
             if (createdObjective is not null) objectiveRuntimeMap[objectiveId] = createdObjective.RuntimeObjectId;
         }
 
         foreach (var initiativeId in rows.Select(x => x.InitiativeTemplateId).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var r = await InstantiateInitiativeAsync(initiativeId, batch, request.DefaultOverrides, request.AllowDuplicates, actor, cancellationToken, blueprintId, objectiveRuntimeMap, goalRuntimeMap);
-            if (!r.IsSuccess) { warnings.Add($"InitiativeTemplate {initiativeId}: {FlattenErrors(r.Errors)}"); continue; }
-            created.AddRange(r.Value!.CreatedRecords);
-            duplicateWarnings += r.Value.DuplicateWarnings;
-            var createdInitiative = r.Value.CreatedRecords.FirstOrDefault(x => x.RuntimeObjectType == "Initiative");
+            if (!r.Success) { warnings.Add($"InitiativeTemplate {initiativeId}: {FlattenErrors(r.Error?.Details)}"); continue; }
+            created.AddRange(r.Data!.CreatedRecords);
+            duplicateWarnings += r.Data.DuplicateWarnings;
+            var createdInitiative = r.Data.CreatedRecords.FirstOrDefault(x => x.RuntimeObjectType == "Initiative");
             if (createdInitiative is not null) initiativeRuntimeMap[initiativeId] = createdInitiative.RuntimeObjectId;
         }
 
         foreach (var projectId in rows.Select(x => x.ProjectTemplateId).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var r = await InstantiateProjectAsync(projectId, batch, request.DefaultOverrides, request.AllowDuplicates, actor, cancellationToken, blueprintId, initiativeRuntimeMap, objectiveRuntimeMap, goalRuntimeMap);
-            if (!r.IsSuccess) { warnings.Add($"ProjectTemplate {projectId}: {FlattenErrors(r.Errors)}"); continue; }
-            created.AddRange(r.Value!.CreatedRecords);
-            duplicateWarnings += r.Value.DuplicateWarnings;
+            if (!r.Success) { warnings.Add($"ProjectTemplate {projectId}: {FlattenErrors(r.Error?.Details)}"); continue; }
+            created.AddRange(r.Data!.CreatedRecords);
+            duplicateWarnings += r.Data.DuplicateWarnings;
         }
 
         await UpsertUsageAsync("BlueprintPack", blueprintId, pack.Name, actor, cancellationToken);
 
         await _audit.WriteMutationAsync(actor, "StrategyInstantiationBatch", batch.Id, EnterpriseStrategyEventNames.LibraryInstantiationCompleted, correlationId, "enterprise-strategy.library", "", $"{created.Count}", cancellationToken);
-        return Result<StrategyInstantiationResultDto>.Success(new StrategyInstantiationResultDto
+        return Response<StrategyInstantiationResultDto>.Ok(new StrategyInstantiationResultDto
         {
             InstantiationBatchId = batch.Id,
             SourceType = "BlueprintPack",
@@ -1049,7 +1049,7 @@ public sealed class StrategyLibraryService :
         });
     }
 
-    public async Task<Result<StrategyLibraryUsageSummaryDto>> SummaryAsync(CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyLibraryUsageSummaryDto>> SummaryAsync(CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         var goals = await _library.ListGoalTemplatesAsync(cancellationToken);
@@ -1060,7 +1060,7 @@ public sealed class StrategyLibraryService :
         var usage = await _library.ListUsageStatsAsync(cancellationToken);
         var instantiations = await _library.ListInstantiationBatchesAsync(cancellationToken);
         var last = instantiations.OrderByDescending(x => x.CreatedAt).FirstOrDefault();
-        return Result<StrategyLibraryUsageSummaryDto>.Success(new StrategyLibraryUsageSummaryDto
+        return Response<StrategyLibraryUsageSummaryDto>.Ok(new StrategyLibraryUsageSummaryDto
         {
             TotalTemplates = goals.Count + objectives.Count + initiatives.Count + projects.Count,
             PublishedTemplates = goals.Count(x => x.LifecycleStatus == "Published")
@@ -1079,11 +1079,11 @@ public sealed class StrategyLibraryService :
         });
     }
 
-    public async Task<Result<IReadOnlyList<StrategyLibraryUsageItemDto>>> TemplateUsageAsync(CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<StrategyLibraryUsageItemDto>>> TemplateUsageAsync(CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         var rows = await _library.ListUsageStatsAsync(cancellationToken);
-        return Result<IReadOnlyList<StrategyLibraryUsageItemDto>>.Success(rows
+        return Response<IReadOnlyList<StrategyLibraryUsageItemDto>>.Ok(rows
             .Where(x => x.ItemType == "Template")
             .OrderByDescending(x => x.UsageCount)
             .Select(x => new StrategyLibraryUsageItemDto
@@ -1097,11 +1097,11 @@ public sealed class StrategyLibraryService :
             }).ToList());
     }
 
-    public async Task<Result<IReadOnlyList<StrategyLibraryUsageItemDto>>> BlueprintUsageAsync(CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<StrategyLibraryUsageItemDto>>> BlueprintUsageAsync(CancellationToken cancellationToken = default)
     {
         await EnsureEmbeddedStrategyLibrarySeedsAsync(cancellationToken);
         var rows = await _library.ListUsageStatsAsync(cancellationToken);
-        return Result<IReadOnlyList<StrategyLibraryUsageItemDto>>.Success(rows
+        return Response<IReadOnlyList<StrategyLibraryUsageItemDto>>.Ok(rows
             .Where(x => x.ItemType == "BlueprintPack")
             .OrderByDescending(x => x.UsageCount)
             .Select(x => new StrategyLibraryUsageItemDto
@@ -1214,7 +1214,7 @@ public sealed class StrategyLibraryService :
         }
     }
 
-    private static SeedNormalizeResult<GoalTemplate, GoalTemplateMetric> NormalizeEmbeddedGoals(IReadOnlyList<Dictionary<string, string>> rows)
+    private static SeedNormalizeResponse<GoalTemplate, GoalTemplateMetric> NormalizeEmbeddedGoals(IReadOnlyList<Dictionary<string, string>> rows)
     {
         var parents = new Dictionary<string, GoalTemplate>(StringComparer.OrdinalIgnoreCase);
         var metrics = new Dictionary<string, List<GoalTemplateMetric>>(StringComparer.OrdinalIgnoreCase);
@@ -1272,7 +1272,7 @@ public sealed class StrategyLibraryService :
             });
         }
 
-        return new SeedNormalizeResult<GoalTemplate, GoalTemplateMetric>(parents.Values.ToList(), metrics);
+        return new SeedNormalizeResponse<GoalTemplate, GoalTemplateMetric>(parents.Values.ToList(), metrics);
     }
 
     private static async Task<IReadOnlyList<T>> SafeListAsync<T>(Func<Task<IReadOnlyList<T>>> source, Func<IReadOnlyList<T>> fallback)
@@ -1299,7 +1299,7 @@ public sealed class StrategyLibraryService :
         }
     }
 
-    private static SeedNormalizeResult<ObjectiveTemplate, ObjectiveTemplateMetric> NormalizeEmbeddedObjectives(IReadOnlyList<Dictionary<string, string>> rows)
+    private static SeedNormalizeResponse<ObjectiveTemplate, ObjectiveTemplateMetric> NormalizeEmbeddedObjectives(IReadOnlyList<Dictionary<string, string>> rows)
     {
         var parents = new Dictionary<string, ObjectiveTemplate>(StringComparer.OrdinalIgnoreCase);
         var metrics = new Dictionary<string, List<ObjectiveTemplateMetric>>(StringComparer.OrdinalIgnoreCase);
@@ -1360,10 +1360,10 @@ public sealed class StrategyLibraryService :
             });
         }
 
-        return new SeedNormalizeResult<ObjectiveTemplate, ObjectiveTemplateMetric>(parents.Values.ToList(), metrics);
+        return new SeedNormalizeResponse<ObjectiveTemplate, ObjectiveTemplateMetric>(parents.Values.ToList(), metrics);
     }
 
-    private static SeedNormalizeResult<InitiativeTemplate, InitiativeTemplateMetric> NormalizeEmbeddedInitiatives(IReadOnlyList<Dictionary<string, string>> rows)
+    private static SeedNormalizeResponse<InitiativeTemplate, InitiativeTemplateMetric> NormalizeEmbeddedInitiatives(IReadOnlyList<Dictionary<string, string>> rows)
     {
         var parents = new Dictionary<string, InitiativeTemplate>(StringComparer.OrdinalIgnoreCase);
         var metrics = new Dictionary<string, List<InitiativeTemplateMetric>>(StringComparer.OrdinalIgnoreCase);
@@ -1425,10 +1425,10 @@ public sealed class StrategyLibraryService :
             });
         }
 
-        return new SeedNormalizeResult<InitiativeTemplate, InitiativeTemplateMetric>(parents.Values.ToList(), metrics);
+        return new SeedNormalizeResponse<InitiativeTemplate, InitiativeTemplateMetric>(parents.Values.ToList(), metrics);
     }
 
-    private static SeedNormalizeResult<ProjectTemplate, ProjectTemplateMetric> NormalizeEmbeddedProjects(IReadOnlyList<Dictionary<string, string>> rows)
+    private static SeedNormalizeResponse<ProjectTemplate, ProjectTemplateMetric> NormalizeEmbeddedProjects(IReadOnlyList<Dictionary<string, string>> rows)
     {
         var parents = new Dictionary<string, ProjectTemplate>(StringComparer.OrdinalIgnoreCase);
         var metrics = new Dictionary<string, List<ProjectTemplateMetric>>(StringComparer.OrdinalIgnoreCase);
@@ -1504,7 +1504,7 @@ public sealed class StrategyLibraryService :
             });
         }
 
-        return new SeedNormalizeResult<ProjectTemplate, ProjectTemplateMetric>(parents.Values.ToList(), metrics);
+        return new SeedNormalizeResponse<ProjectTemplate, ProjectTemplateMetric>(parents.Values.ToList(), metrics);
     }
 
     private static List<Dictionary<string, string>> ParseEmbeddedJsonRows(string markdown, string heading)
@@ -1590,9 +1590,9 @@ public sealed class StrategyLibraryService :
         return "Draft";
     }
 
-    private sealed class SeedNormalizeResult<TParent, TMetric>
+    private sealed class SeedNormalizeResponse<TParent, TMetric>
     {
-        public SeedNormalizeResult(List<TParent> parents, Dictionary<string, List<TMetric>> metrics)
+        public SeedNormalizeResponse(List<TParent> parents, Dictionary<string, List<TMetric>> metrics)
         {
             Parents = parents;
             Metrics = metrics;
@@ -1602,7 +1602,7 @@ public sealed class StrategyLibraryService :
         public Dictionary<string, List<TMetric>> Metrics { get; }
     }
 
-    private async Task<Result<bool>> TransitionTemplateState(string id, string targetState, string actor, string correlationId, string action, CancellationToken cancellationToken)
+    private async Task<Response<bool>> TransitionTemplateState(string id, string targetState, string actor, string correlationId, string action, CancellationToken cancellationToken)
     {
         var goal = await _library.GetGoalTemplateAsync(id, cancellationToken);
         if (goal is not null)
@@ -1614,7 +1614,7 @@ public sealed class StrategyLibraryService :
             await _library.UpsertGoalTemplatesAsync(new[] { goal }, cancellationToken);
             await AddVersionAndPublishRows("Goal", goal.Id, goal.Version, targetState, action, actor, cancellationToken);
             await EmitTemplateAudit(goal.Id, action, targetState, actor, correlationId, cancellationToken);
-            return Result<bool>.Success(true);
+            return Response<bool>.Ok(true);
         }
 
         var objective = await _library.GetObjectiveTemplateAsync(id, cancellationToken);
@@ -1627,7 +1627,7 @@ public sealed class StrategyLibraryService :
             await _library.UpsertObjectiveTemplatesAsync(new[] { objective }, cancellationToken);
             await AddVersionAndPublishRows("Objective", objective.Id, objective.Version, targetState, action, actor, cancellationToken);
             await EmitTemplateAudit(objective.Id, action, targetState, actor, correlationId, cancellationToken);
-            return Result<bool>.Success(true);
+            return Response<bool>.Ok(true);
         }
 
         var initiative = await _library.GetInitiativeTemplateAsync(id, cancellationToken);
@@ -1640,7 +1640,7 @@ public sealed class StrategyLibraryService :
             await _library.UpsertInitiativeTemplatesAsync(new[] { initiative }, cancellationToken);
             await AddVersionAndPublishRows("Initiative", initiative.Id, initiative.Version, targetState, action, actor, cancellationToken);
             await EmitTemplateAudit(initiative.Id, action, targetState, actor, correlationId, cancellationToken);
-            return Result<bool>.Success(true);
+            return Response<bool>.Ok(true);
         }
 
         var project = await _library.GetProjectTemplateAsync(id, cancellationToken);
@@ -1653,10 +1653,10 @@ public sealed class StrategyLibraryService :
             await _library.UpsertProjectTemplatesAsync(new[] { project }, cancellationToken);
             await AddVersionAndPublishRows("Project", project.Id, project.Version, targetState, action, actor, cancellationToken);
             await EmitTemplateAudit(project.Id, action, targetState, actor, correlationId, cancellationToken);
-            return Result<bool>.Success(true);
+            return Response<bool>.Ok(true);
         }
 
-        return Result<bool>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        return Response<bool>.Fail(EnterpriseStrategyErrorCodes.NotFound);
     }
 
     private async Task AddVersionAndPublishRows(string templateType, string templateId, int version, string status, string action, string actor, CancellationToken cancellationToken)
@@ -1694,14 +1694,14 @@ public sealed class StrategyLibraryService :
     }
 
     /// <summary>Instantiate goal template plus all published objective and initiative templates in the library that reference this goal (or its child objectives).</summary>
-    private async Task<Result<StrategyInstantiationResultDto>> InstantiateGoalTemplateFullChainAsync(string templateId, InstantiationBatch batch, Dictionary<string, string> overrides, bool allowDuplicates, string actor, CancellationToken cancellationToken)
+    private async Task<Response<StrategyInstantiationResultDto>> InstantiateGoalTemplateFullChainAsync(string templateId, InstantiationBatch batch, Dictionary<string, string> overrides, bool allowDuplicates, string actor, CancellationToken cancellationToken)
     {
         var goalRes = await InstantiateGoalAsync(templateId, batch, overrides, allowDuplicates, actor, cancellationToken);
-        if (!goalRes.IsSuccess) return goalRes;
+        if (!goalRes.Success) return goalRes;
 
-        var allCreated = goalRes.Value!.CreatedRecords.ToList();
-        var warnings = goalRes.Value.Warnings.ToList();
-        var duplicateWarnings = goalRes.Value.DuplicateWarnings;
+        var allCreated = goalRes.Data!.CreatedRecords.ToList();
+        var warnings = goalRes.Data.Warnings.ToList();
+        var duplicateWarnings = goalRes.Data.DuplicateWarnings;
 
         var goalRec = allCreated.FirstOrDefault(x => string.Equals(x.RuntimeObjectType, "Goal", StringComparison.OrdinalIgnoreCase));
         if (goalRec is null) return goalRes;
@@ -1723,16 +1723,16 @@ public sealed class StrategyLibraryService :
             }
 
             var or = await InstantiateObjectiveAsync(ot.Id, batch, overrides, allowDuplicates, actor, cancellationToken, blueprintPackId: null, goalRuntimeMap: goalRuntimeMap);
-            if (!or.IsSuccess)
+            if (!or.Success)
             {
-                warnings.Add($"ObjectiveTemplate {ot.Id}: {FlattenErrors(or.Errors)}");
+                warnings.Add($"ObjectiveTemplate {ot.Id}: {FlattenErrors(or.Error?.Details)}");
                 continue;
             }
 
-            allCreated.AddRange(or.Value!.CreatedRecords);
-            warnings.AddRange(or.Value.Warnings);
-            duplicateWarnings += or.Value.DuplicateWarnings;
-            var objRec = or.Value.CreatedRecords.FirstOrDefault(x => string.Equals(x.RuntimeObjectType, "Objective", StringComparison.OrdinalIgnoreCase));
+            allCreated.AddRange(or.Data!.CreatedRecords);
+            warnings.AddRange(or.Data.Warnings);
+            duplicateWarnings += or.Data.DuplicateWarnings;
+            var objRec = or.Data.CreatedRecords.FirstOrDefault(x => string.Equals(x.RuntimeObjectType, "Objective", StringComparison.OrdinalIgnoreCase));
             if (objRec is not null) objectiveRuntimeMap[ot.Id] = objRec.RuntimeObjectId;
         }
 
@@ -1751,18 +1751,18 @@ public sealed class StrategyLibraryService :
             }
 
             var ir = await InstantiateInitiativeAsync(it.Id, batch, overrides, allowDuplicates, actor, cancellationToken, blueprintPackId: null, objectiveRuntimeMap: objectiveRuntimeMap, goalRuntimeMap: goalRuntimeMap);
-            if (!ir.IsSuccess)
+            if (!ir.Success)
             {
-                warnings.Add($"InitiativeTemplate {it.Id}: {FlattenErrors(ir.Errors)}");
+                warnings.Add($"InitiativeTemplate {it.Id}: {FlattenErrors(ir.Error?.Details)}");
                 continue;
             }
 
-            allCreated.AddRange(ir.Value!.CreatedRecords);
-            warnings.AddRange(ir.Value.Warnings);
-            duplicateWarnings += ir.Value.DuplicateWarnings;
+            allCreated.AddRange(ir.Data!.CreatedRecords);
+            warnings.AddRange(ir.Data.Warnings);
+            duplicateWarnings += ir.Data.DuplicateWarnings;
         }
 
-        return Result<StrategyInstantiationResultDto>.Success(new StrategyInstantiationResultDto
+        return Response<StrategyInstantiationResultDto>.Ok(new StrategyInstantiationResultDto
         {
             InstantiationBatchId = batch.Id,
             SourceType = "Template",
@@ -1774,14 +1774,14 @@ public sealed class StrategyLibraryService :
         });
     }
 
-    private async Task<Result<StrategyInstantiationResultDto>> InstantiateObjectiveTemplateFullChainAsync(string templateId, InstantiationBatch batch, Dictionary<string, string> overrides, bool allowDuplicates, string actor, CancellationToken cancellationToken)
+    private async Task<Response<StrategyInstantiationResultDto>> InstantiateObjectiveTemplateFullChainAsync(string templateId, InstantiationBatch batch, Dictionary<string, string> overrides, bool allowDuplicates, string actor, CancellationToken cancellationToken)
     {
         var objRes = await InstantiateObjectiveAsync(templateId, batch, overrides, allowDuplicates, actor, cancellationToken);
-        if (!objRes.IsSuccess) return objRes;
+        if (!objRes.Success) return objRes;
 
-        var allCreated = objRes.Value!.CreatedRecords.ToList();
-        var warnings = objRes.Value.Warnings.ToList();
-        var duplicateWarnings = objRes.Value.DuplicateWarnings;
+        var allCreated = objRes.Data!.CreatedRecords.ToList();
+        var warnings = objRes.Data.Warnings.ToList();
+        var duplicateWarnings = objRes.Data.DuplicateWarnings;
 
         var objRec = allCreated.FirstOrDefault(x => string.Equals(x.RuntimeObjectType, "Objective", StringComparison.OrdinalIgnoreCase));
         if (objRec is null) return objRes;
@@ -1810,18 +1810,18 @@ public sealed class StrategyLibraryService :
             }
 
             var ir = await InstantiateInitiativeAsync(it.Id, batch, overrides, allowDuplicates, actor, cancellationToken, blueprintPackId: null, objectiveRuntimeMap: objectiveRuntimeMap, goalRuntimeMap: goalRuntimeMap.Count > 0 ? goalRuntimeMap : null);
-            if (!ir.IsSuccess)
+            if (!ir.Success)
             {
-                warnings.Add($"InitiativeTemplate {it.Id}: {FlattenErrors(ir.Errors)}");
+                warnings.Add($"InitiativeTemplate {it.Id}: {FlattenErrors(ir.Error?.Details)}");
                 continue;
             }
 
-            allCreated.AddRange(ir.Value!.CreatedRecords);
-            warnings.AddRange(ir.Value.Warnings);
-            duplicateWarnings += ir.Value.DuplicateWarnings;
+            allCreated.AddRange(ir.Data!.CreatedRecords);
+            warnings.AddRange(ir.Data.Warnings);
+            duplicateWarnings += ir.Data.DuplicateWarnings;
         }
 
-        return Result<StrategyInstantiationResultDto>.Success(new StrategyInstantiationResultDto
+        return Response<StrategyInstantiationResultDto>.Ok(new StrategyInstantiationResultDto
         {
             InstantiationBatchId = batch.Id,
             SourceType = "Template",
@@ -1833,14 +1833,14 @@ public sealed class StrategyLibraryService :
         });
     }
 
-    private async Task<Result<StrategyInstantiationResultDto>> InstantiateInitiativeTemplateFullChainAsync(string templateId, InstantiationBatch batch, Dictionary<string, string> overrides, bool allowDuplicates, string actor, CancellationToken cancellationToken)
+    private async Task<Response<StrategyInstantiationResultDto>> InstantiateInitiativeTemplateFullChainAsync(string templateId, InstantiationBatch batch, Dictionary<string, string> overrides, bool allowDuplicates, string actor, CancellationToken cancellationToken)
     {
         var initRes = await InstantiateInitiativeAsync(templateId, batch, overrides, allowDuplicates, actor, cancellationToken);
-        if (!initRes.IsSuccess) return initRes;
+        if (!initRes.Success) return initRes;
 
-        var allCreated = initRes.Value!.CreatedRecords.ToList();
-        var warnings = initRes.Value.Warnings.ToList();
-        var duplicateWarnings = initRes.Value.DuplicateWarnings;
+        var allCreated = initRes.Data!.CreatedRecords.ToList();
+        var warnings = initRes.Data.Warnings.ToList();
+        var duplicateWarnings = initRes.Data.DuplicateWarnings;
 
         var initRec = allCreated.FirstOrDefault(x => string.Equals(x.RuntimeObjectType, "Initiative", StringComparison.OrdinalIgnoreCase));
         if (initRec is null) return initRes;
@@ -1861,18 +1861,18 @@ public sealed class StrategyLibraryService :
             }
 
             var pr = await InstantiateProjectAsync(pt.Id, batch, overrides, allowDuplicates, actor, cancellationToken, blueprintPackId: null, initiativeRuntimeMap: initiativeRuntimeMap);
-            if (!pr.IsSuccess)
+            if (!pr.Success)
             {
-                warnings.Add($"ProjectTemplate {pt.Id}: {FlattenErrors(pr.Errors)}");
+                warnings.Add($"ProjectTemplate {pt.Id}: {FlattenErrors(pr.Error?.Details)}");
                 continue;
             }
 
-            allCreated.AddRange(pr.Value!.CreatedRecords);
-            warnings.AddRange(pr.Value.Warnings);
-            duplicateWarnings += pr.Value.DuplicateWarnings;
+            allCreated.AddRange(pr.Data!.CreatedRecords);
+            warnings.AddRange(pr.Data.Warnings);
+            duplicateWarnings += pr.Data.DuplicateWarnings;
         }
 
-        return Result<StrategyInstantiationResultDto>.Success(new StrategyInstantiationResultDto
+        return Response<StrategyInstantiationResultDto>.Ok(new StrategyInstantiationResultDto
         {
             InstantiationBatchId = batch.Id,
             SourceType = "Template",
@@ -1884,12 +1884,12 @@ public sealed class StrategyLibraryService :
         });
     }
 
-    private async Task<Result<StrategyInstantiationResultDto>> InstantiateGoalAsync(string templateId, InstantiationBatch batch, Dictionary<string, string> overrides, bool allowDuplicates, string actor, CancellationToken cancellationToken, string? blueprintPackId = null)
+    private async Task<Response<StrategyInstantiationResultDto>> InstantiateGoalAsync(string templateId, InstantiationBatch batch, Dictionary<string, string> overrides, bool allowDuplicates, string actor, CancellationToken cancellationToken, string? blueprintPackId = null)
     {
         var template = await _library.GetGoalTemplateAsync(templateId, cancellationToken);
-        if (template is null) return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (template is null) return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (!string.Equals(template.LifecycleStatus, "Published", StringComparison.OrdinalIgnoreCase))
-            return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["status"] = new() { "Template is not published." } });
+            return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["status"] = new() { "Template is not published." } });
 
         var warnings = new List<string>();
         var duplicateWarnings = 0;
@@ -1903,7 +1903,7 @@ public sealed class StrategyLibraryService :
             duplicateWarnings++;
             warnings.Add($"Potential duplicate goal for template '{template.Id}'.");
             if (!allowDuplicates)
-                return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["duplicate"] = new() { "Equivalent live goal exists. Enable duplicate override to continue." } });
+                return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["duplicate"] = new() { "Equivalent live goal exists. Enable duplicate override to continue." } });
         }
 
         var runtimeId = $"goal-{Guid.NewGuid():N}".Substring(0, 16);
@@ -2003,7 +2003,7 @@ public sealed class StrategyLibraryService :
         await _library.AddOverrideLogsAsync(logs, cancellationToken);
         await UpsertUsageAsync("Template", template.Id, template.Name, actor, cancellationToken);
 
-        return Result<StrategyInstantiationResultDto>.Success(new StrategyInstantiationResultDto
+        return Response<StrategyInstantiationResultDto>.Ok(new StrategyInstantiationResultDto
         {
             InstantiationBatchId = batch.Id,
             SourceType = "Template",
@@ -2025,19 +2025,19 @@ public sealed class StrategyLibraryService :
         });
     }
 
-    private async Task<Result<StrategyInstantiationResultDto>> InstantiateObjectiveAsync(string templateId, InstantiationBatch batch, Dictionary<string, string> overrides, bool allowDuplicates, string actor, CancellationToken cancellationToken, string? blueprintPackId = null, Dictionary<string, string>? goalRuntimeMap = null)
+    private async Task<Response<StrategyInstantiationResultDto>> InstantiateObjectiveAsync(string templateId, InstantiationBatch batch, Dictionary<string, string> overrides, bool allowDuplicates, string actor, CancellationToken cancellationToken, string? blueprintPackId = null, Dictionary<string, string>? goalRuntimeMap = null)
     {
         var template = await _library.GetObjectiveTemplateAsync(templateId, cancellationToken);
-        if (template is null) return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (template is null) return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (!string.Equals(template.LifecycleStatus, "Published", StringComparison.OrdinalIgnoreCase))
-            return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["status"] = new() { "Template is not published." } });
+            return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["status"] = new() { "Template is not published." } });
 
         var goals = await _goals.ListAsync(cancellationToken);
         var runtimeParentGoalId = goalRuntimeMap is not null && goalRuntimeMap.TryGetValue(template.ParentGoalTemplateId, out var mappedGoal)
             ? mappedGoal
             : goals.FirstOrDefault(x => string.Equals(x.SourceTemplateId, template.ParentGoalTemplateId, StringComparison.OrdinalIgnoreCase))?.Id ?? template.ParentGoalTemplateId;
         if (!goals.Any(x => x.Id == runtimeParentGoalId))
-            return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { $"Runtime parent goal for template parent '{template.ParentGoalTemplateId}' not found." } });
+            return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { $"Runtime parent goal for template parent '{template.ParentGoalTemplateId}' not found." } });
 
         var objectives = await _objectives.ListAsync(cancellationToken);
         var duplicate = objectives.Any(x =>
@@ -2051,7 +2051,7 @@ public sealed class StrategyLibraryService :
             duplicateWarnings++;
             warnings.Add($"Potential duplicate objective for template '{template.Id}'.");
             if (!allowDuplicates)
-                return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["duplicate"] = new() { "Equivalent live objective exists. Enable duplicate override to continue." } });
+                return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["duplicate"] = new() { "Equivalent live objective exists. Enable duplicate override to continue." } });
         }
 
         var runtimeId = $"obj-{Guid.NewGuid():N}".Substring(0, 15);
@@ -2126,7 +2126,7 @@ public sealed class StrategyLibraryService :
         }), cancellationToken);
         await UpsertUsageAsync("Template", template.Id, template.Name, actor, cancellationToken);
 
-        return Result<StrategyInstantiationResultDto>.Success(new StrategyInstantiationResultDto
+        return Response<StrategyInstantiationResultDto>.Ok(new StrategyInstantiationResultDto
         {
             InstantiationBatchId = batch.Id,
             SourceType = "Template",
@@ -2148,19 +2148,19 @@ public sealed class StrategyLibraryService :
         });
     }
 
-    private async Task<Result<StrategyInstantiationResultDto>> InstantiateInitiativeAsync(string templateId, InstantiationBatch batch, Dictionary<string, string> overrides, bool allowDuplicates, string actor, CancellationToken cancellationToken, string? blueprintPackId = null, Dictionary<string, string>? objectiveRuntimeMap = null, Dictionary<string, string>? goalRuntimeMap = null)
+    private async Task<Response<StrategyInstantiationResultDto>> InstantiateInitiativeAsync(string templateId, InstantiationBatch batch, Dictionary<string, string> overrides, bool allowDuplicates, string actor, CancellationToken cancellationToken, string? blueprintPackId = null, Dictionary<string, string>? objectiveRuntimeMap = null, Dictionary<string, string>? goalRuntimeMap = null)
     {
         var template = await _library.GetInitiativeTemplateAsync(templateId, cancellationToken);
-        if (template is null) return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (template is null) return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (!string.Equals(template.LifecycleStatus, "Published", StringComparison.OrdinalIgnoreCase))
-            return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["status"] = new() { "Template is not published." } });
+            return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["status"] = new() { "Template is not published." } });
 
         var objectiveRuntimeId = objectiveRuntimeMap is not null && objectiveRuntimeMap.TryGetValue(template.ParentObjectiveTemplateId, out var mappedObjective)
             ? mappedObjective
             : (await _objectives.ListAsync(cancellationToken)).FirstOrDefault(x => string.Equals(x.SourceTemplateId, template.ParentObjectiveTemplateId, StringComparison.OrdinalIgnoreCase))?.Id ?? template.ParentObjectiveTemplateId;
         var objective = await _objectives.GetByIdAsync(objectiveRuntimeId, cancellationToken);
         if (objective is null)
-            return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentObjectiveId"] = new() { $"Runtime parent objective for template parent '{template.ParentObjectiveTemplateId}' not found." } });
+            return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentObjectiveId"] = new() { $"Runtime parent objective for template parent '{template.ParentObjectiveTemplateId}' not found." } });
         var goalRuntimeId = goalRuntimeMap is not null && goalRuntimeMap.TryGetValue(template.ParentGoalTemplateId, out var mappedGoal)
             ? mappedGoal
             : objective.ParentGoalId;
@@ -2177,7 +2177,7 @@ public sealed class StrategyLibraryService :
             duplicateWarnings++;
             warnings.Add($"Potential duplicate initiative for template '{template.Id}'.");
             if (!allowDuplicates)
-                return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["duplicate"] = new() { "Equivalent live initiative exists. Enable duplicate override to continue." } });
+                return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["duplicate"] = new() { "Equivalent live initiative exists. Enable duplicate override to continue." } });
         }
 
         var runtimeId = $"init-{Guid.NewGuid():N}".Substring(0, 16);
@@ -2260,7 +2260,7 @@ public sealed class StrategyLibraryService :
         }), cancellationToken);
         await UpsertUsageAsync("Template", template.Id, template.Name, actor, cancellationToken);
 
-        return Result<StrategyInstantiationResultDto>.Success(new StrategyInstantiationResultDto
+        return Response<StrategyInstantiationResultDto>.Ok(new StrategyInstantiationResultDto
         {
             InstantiationBatchId = batch.Id,
             SourceType = "Template",
@@ -2282,19 +2282,19 @@ public sealed class StrategyLibraryService :
         });
     }
 
-    private async Task<Result<StrategyInstantiationResultDto>> InstantiateProjectAsync(string templateId, InstantiationBatch batch, Dictionary<string, string> overrides, bool allowDuplicates, string actor, CancellationToken cancellationToken, string? blueprintPackId = null, Dictionary<string, string>? initiativeRuntimeMap = null, Dictionary<string, string>? objectiveRuntimeMap = null, Dictionary<string, string>? goalRuntimeMap = null)
+    private async Task<Response<StrategyInstantiationResultDto>> InstantiateProjectAsync(string templateId, InstantiationBatch batch, Dictionary<string, string> overrides, bool allowDuplicates, string actor, CancellationToken cancellationToken, string? blueprintPackId = null, Dictionary<string, string>? initiativeRuntimeMap = null, Dictionary<string, string>? objectiveRuntimeMap = null, Dictionary<string, string>? goalRuntimeMap = null)
     {
         var template = await _library.GetProjectTemplateAsync(templateId, cancellationToken);
-        if (template is null) return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (template is null) return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (!string.Equals(template.LifecycleStatus, "Published", StringComparison.OrdinalIgnoreCase))
-            return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["status"] = new() { "Template is not published." } });
+            return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["status"] = new() { "Template is not published." } });
 
         var initiativeRuntimeId = initiativeRuntimeMap is not null && initiativeRuntimeMap.TryGetValue(template.ParentInitiativeTemplateId, out var mappedInitiative)
             ? mappedInitiative
             : (await _initiativeLinks.ListAsync(cancellationToken)).FirstOrDefault(x => string.Equals(x.SourceTemplateId, template.ParentInitiativeTemplateId, StringComparison.OrdinalIgnoreCase))?.InitiativeId ?? template.ParentInitiativeTemplateId;
         var parentInitiative = await _initiativeLinks.GetByInitiativeIdAsync(initiativeRuntimeId, cancellationToken);
         if (parentInitiative is null)
-            return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentInitiativeId"] = new() { $"Runtime parent initiative for template parent '{template.ParentInitiativeTemplateId}' not found." } });
+            return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentInitiativeId"] = new() { $"Runtime parent initiative for template parent '{template.ParentInitiativeTemplateId}' not found." } });
 
         var objectiveRuntimeId = objectiveRuntimeMap is not null && objectiveRuntimeMap.TryGetValue(template.ParentObjectiveTemplateId, out var mappedObjective)
             ? mappedObjective
@@ -2315,7 +2315,7 @@ public sealed class StrategyLibraryService :
             duplicateWarnings++;
             warnings.Add($"Potential duplicate project for template '{template.Id}'.");
             if (!allowDuplicates)
-                return Result<StrategyInstantiationResultDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["duplicate"] = new() { "Equivalent live project exists. Enable duplicate override to continue." } });
+                return Response<StrategyInstantiationResultDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["duplicate"] = new() { "Equivalent live project exists. Enable duplicate override to continue." } });
         }
 
         var runtimeId = $"prj-{Guid.NewGuid():N}".Substring(0, 15);
@@ -2398,7 +2398,7 @@ public sealed class StrategyLibraryService :
         }), cancellationToken);
         await UpsertUsageAsync("Template", template.Id, template.Name, actor, cancellationToken);
 
-        return Result<StrategyInstantiationResultDto>.Success(new StrategyInstantiationResultDto
+        return Response<StrategyInstantiationResultDto>.Ok(new StrategyInstantiationResultDto
         {
             InstantiationBatchId = batch.Id,
             SourceType = "Template",

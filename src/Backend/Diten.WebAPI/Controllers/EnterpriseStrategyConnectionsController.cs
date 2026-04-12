@@ -26,12 +26,12 @@ public sealed class EnterpriseStrategyConnectionsController : EnterpriseStrategy
 
     [HttpGet]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ConnectionView)]
-    public async Task<ActionResult<ApiResponseEnvelope<PagedResponseDto<StrategyConnectionDto>>>> List([FromQuery] PagedRequestDto request, CancellationToken ct)
+    public async Task<ActionResult<Response<PagedResponseDto<StrategyConnectionDto>>>> List([FromQuery] PagedRequestDto request, CancellationToken ct)
         => HandleResult(await _mediator.Send(new ListConnectionsQuery { Request = request }, ct), _correlation.CorrelationId);
 
     [HttpPost]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ConnectionCreate)]
-    public async Task<ActionResult<ApiResponseEnvelope<StrategyConnectionDto>>> Create([FromBody] StrategyConnectionDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<StrategyConnectionDto>>> Create([FromBody] StrategyConnectionDto body, CancellationToken ct)
         => HandleResult(await _mediator.Send(new CreateConnectionCommand
         {
             Connection = body,
@@ -41,12 +41,12 @@ public sealed class EnterpriseStrategyConnectionsController : EnterpriseStrategy
 
     [HttpGet("{connectionId}")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ConnectionView)]
-    public async Task<ActionResult<ApiResponseEnvelope<StrategyConnectionDto>>> Get(string connectionId, CancellationToken ct)
+    public async Task<ActionResult<Response<StrategyConnectionDto>>> Get(string connectionId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetConnectionByIdQuery { ConnectionId = connectionId }, ct), _correlation.CorrelationId);
 
     [HttpPut("{connectionId}")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ConnectionEdit)]
-    public async Task<ActionResult<ApiResponseEnvelope<StrategyConnectionDto>>> Update(string connectionId, [FromBody] StrategyConnectionDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
+    public async Task<ActionResult<Response<StrategyConnectionDto>>> Update(string connectionId, [FromBody] StrategyConnectionDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
         => HandleResult(await _mediator.Send(new UpdateConnectionCommand
         {
             ConnectionId = connectionId,
@@ -58,7 +58,7 @@ public sealed class EnterpriseStrategyConnectionsController : EnterpriseStrategy
 
     [HttpPatch("{connectionId}/status")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ConnectionEdit)]
-    public async Task<ActionResult<ApiResponseEnvelope<StrategyConnectionDto>>> ChangeStatus(string connectionId, [FromBody] StatusChangeRequestDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<StrategyConnectionDto>>> ChangeStatus(string connectionId, [FromBody] StatusChangeRequestDto body, CancellationToken ct)
         => HandleResult(await _mediator.Send(new ChangeConnectionStatusCommand
         {
             ConnectionId = connectionId,
@@ -70,31 +70,31 @@ public sealed class EnterpriseStrategyConnectionsController : EnterpriseStrategy
 
     [HttpDelete("{connectionId}")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ConnectionDelete)]
-    public async Task<ActionResult<ApiResponseEnvelope<bool>>> Delete(string connectionId, CancellationToken ct)
+    public async Task<ActionResult<Response<bool>>> Delete(string connectionId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new DeleteConnectionCommand { ConnectionId = connectionId }, ct), _correlation.CorrelationId);
 
     [HttpGet("tree")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ConnectionView)]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<ConnectionTreeNodeDto>>>> Tree(CancellationToken ct)
+    public async Task<ActionResult<Response<IReadOnlyList<ConnectionTreeNodeDto>>>> Tree(CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetConnectionTreeQuery(), ct), _correlation.CorrelationId);
 
     [HttpGet("graph")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ConnectionView)]
-    public async Task<ActionResult<ApiResponseEnvelope<ConnectionGraphViewDto>>> Graph(CancellationToken ct)
+    public async Task<ActionResult<Response<ConnectionGraphViewDto>>> Graph(CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetConnectionGraphQuery(), ct), _correlation.CorrelationId);
 
     [HttpGet("matrix")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ConnectionView)]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<ConnectionMatrixCellDto>>>> Matrix([FromQuery] string mode, CancellationToken ct)
+    public async Task<ActionResult<Response<IReadOnlyList<ConnectionMatrixCellDto>>>> Matrix([FromQuery] string mode, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetConnectionMatrixQuery { Mode = mode }, ct), _correlation.CorrelationId);
 
     [HttpGet("coverage-gaps")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ConnectionView)]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<CoverageGapDto>>>> CoverageGaps(CancellationToken ct)
+    public async Task<ActionResult<Response<IReadOnlyList<CoverageGapDto>>>> CoverageGaps(CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetConnectionCoverageGapsQuery(), ct), _correlation.CorrelationId);
 
     [HttpPost("validate-graph")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ConnectionValidate)]
-    public async Task<ActionResult<ApiResponseEnvelope<ConnectionGraphViewDto>>> ValidateGraph(CancellationToken ct)
+    public async Task<ActionResult<Response<ConnectionGraphViewDto>>> ValidateGraph(CancellationToken ct)
         => HandleResult(await _mediator.Send(new ValidateConnectionGraphQuery(), ct), _correlation.CorrelationId);
 }

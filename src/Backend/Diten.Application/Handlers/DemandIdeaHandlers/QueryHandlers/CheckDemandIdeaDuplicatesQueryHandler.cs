@@ -7,7 +7,7 @@ using MediatR;
 
 namespace Diten.Application.Handlers.DemandIdeaHandlers.QueryHandlers;
 
-public sealed class CheckDemandIdeaDuplicatesQueryHandler : IRequestHandler<CheckDemandIdeaDuplicatesQuery, Result<IReadOnlyList<DuplicateIdeaItemDto>>>
+public sealed class CheckDemandIdeaDuplicatesQueryHandler : IRequestHandler<CheckDemandIdeaDuplicatesQuery, Response<IReadOnlyList<DuplicateIdeaItemDto>>>
 {
     private readonly IRepository<DemandIdeaAggregate> _repository;
 
@@ -16,7 +16,7 @@ public sealed class CheckDemandIdeaDuplicatesQueryHandler : IRequestHandler<Chec
         _repository = repository;
     }
 
-    public async Task<Result<IReadOnlyList<DuplicateIdeaItemDto>>> Handle(CheckDemandIdeaDuplicatesQuery request, CancellationToken cancellationToken)
+    public async Task<Response<IReadOnlyList<DuplicateIdeaItemDto>>> Handle(CheckDemandIdeaDuplicatesQuery request, CancellationToken cancellationToken)
     {
         var all = (await _repository.GetAllAsync())
             .Where(x => !x.IsDeleted && x.Id != request.ExcludeId)
@@ -39,6 +39,6 @@ public sealed class CheckDemandIdeaDuplicatesQueryHandler : IRequestHandler<Chec
         }
 
         var top = list.OrderByDescending(x => x.Score).Take(5).ToList();
-        return Result<IReadOnlyList<DuplicateIdeaItemDto>>.Success(top);
+        return Response<IReadOnlyList<DuplicateIdeaItemDto>>.Ok(top);
     }
 }

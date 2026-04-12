@@ -7,7 +7,7 @@ using MediatR;
 
 namespace Diten.Application.Handlers.DemandIdeaHandlers.CommandHandlers;
 
-public sealed class UpdateDemandIdeaCommandHandler : IRequestHandler<UpdateDemandIdeaCommand, Result<DemandIdeaResponseDto>>
+public sealed class UpdateDemandIdeaCommandHandler : IRequestHandler<UpdateDemandIdeaCommand, Response<DemandIdeaResponseDto>>
 {
     private readonly IRepository<DemandIdeaAggregate> _repository;
 
@@ -16,17 +16,17 @@ public sealed class UpdateDemandIdeaCommandHandler : IRequestHandler<UpdateDeman
         _repository = repository;
     }
 
-    public async Task<Result<DemandIdeaResponseDto>> Handle(UpdateDemandIdeaCommand request, CancellationToken cancellationToken)
+    public async Task<Response<DemandIdeaResponseDto>> Handle(UpdateDemandIdeaCommand request, CancellationToken cancellationToken)
     {
         var entity = await _repository.GetByIdAsync(request.Id);
         if (entity == null || entity.IsDeleted)
         {
-            return Result<DemandIdeaResponseDto>.Failure(ResultErrorCodes.NotFound);
+            return Response<DemandIdeaResponseDto>.Fail(ResultErrorCodes.NotFound);
         }
 
         if (!DemandIdeaHandlerSupport.CanUpdate(entity))
         {
-            return Result<DemandIdeaResponseDto>.Failure(
+            return Response<DemandIdeaResponseDto>.Fail(
                 ResultErrorCodes.Conflict,
                 new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
                 {
@@ -43,6 +43,6 @@ public sealed class UpdateDemandIdeaCommandHandler : IRequestHandler<UpdateDeman
         }
 
         await _repository.UpdateAsync(entity);
-        return Result<DemandIdeaResponseDto>.Success(DemandIdeaHandlerSupport.MapToDto(entity));
+        return Response<DemandIdeaResponseDto>.Ok(DemandIdeaHandlerSupport.MapToDto(entity));
     }
 }

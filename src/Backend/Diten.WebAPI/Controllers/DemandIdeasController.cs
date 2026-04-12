@@ -24,7 +24,7 @@ public sealed class DemandIdeasController : ControllerBase
     public async Task<ActionResult<DemandIdeaMetadataDto>> GetMetadata(CancellationToken ct)
     {
         var result = await _mediator.Send(new GetDemandIdeaMetadataQuery(), ct);
-        return result.IsSuccess ? Ok(result.Value) : MapError(result, "Could not load metadata.");
+        return result.Success ? Ok(result.Data) : MapError(result, "Could not load metadata.");
     }
 
     [HttpGet("related")]
@@ -41,7 +41,7 @@ public sealed class DemandIdeasController : ControllerBase
             Take = query.Take
         }, ct);
 
-        return result.IsSuccess ? Ok(result.Value) : MapError(result, "Could not load related ideas.");
+        return result.Success ? Ok(result.Data) : MapError(result, "Could not load related ideas.");
     }
 
     [HttpPost("check-duplicates")]
@@ -56,14 +56,14 @@ public sealed class DemandIdeasController : ControllerBase
             ExcludeId = request.ExcludeId
         }, ct);
 
-        return result.IsSuccess ? Ok(result.Value) : MapError(result, "Could not check duplicates.");
+        return result.Success ? Ok(result.Data) : MapError(result, "Could not check duplicates.");
     }
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<DemandIdeaResponseDto>>> List(CancellationToken ct)
     {
         var result = await _mediator.Send(new ListDemandIdeasQuery(), ct);
-        return result.IsSuccess ? Ok(result.Value) : MapError(result, "Could not list demand ideas.");
+        return result.Success ? Ok(result.Data) : MapError(result, "Could not list demand ideas.");
     }
 
     [HttpPost]
@@ -76,17 +76,17 @@ public sealed class DemandIdeasController : ControllerBase
             UserId = User?.Identity?.Name
         }, ct);
 
-        if (!result.IsSuccess)
+        if (!result.Success)
             return MapError(result, "Could not create draft.");
 
-        return StatusCode(StatusCodes.Status201Created, result.Value);
+        return StatusCode(StatusCodes.Status201Created, result.Data);
     }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<DemandIdeaResponseDto>> GetById(string id, CancellationToken ct)
     {
         var result = await _mediator.Send(new GetDemandIdeaByIdQuery { Id = id }, ct);
-        return result.IsSuccess ? Ok(result.Value) : MapError(result, "Not found.");
+        return result.Success ? Ok(result.Data) : MapError(result, "Not found.");
     }
 
     [HttpPut("{id}")]
@@ -99,7 +99,7 @@ public sealed class DemandIdeasController : ControllerBase
             UserId = User?.Identity?.Name
         }, ct);
 
-        return result.IsSuccess ? Ok(result.Value) : MapError(result, "Update failed.");
+        return result.Success ? Ok(result.Data) : MapError(result, "Update failed.");
     }
 
     [HttpPost("{id}/submit")]
@@ -111,20 +111,20 @@ public sealed class DemandIdeasController : ControllerBase
             UserId = User?.Identity?.Name
         }, ct);
 
-        return result.IsSuccess ? Ok(result.Value) : MapError(result, "Submit failed.");
+        return result.Success ? Ok(result.Data) : MapError(result, "Submit failed.");
     }
 
-    private ActionResult MapError<T>(Result<T> result, string defaultMessage)
+    private ActionResult MapError<T>(Response<T> result, string defaultMessage)
     {
         var payload = new ApiErrorEnvelope
         {
             Success = false,
             Message = defaultMessage,
-            Errors = result.Errors.Count > 0 ? result.Errors : null,
-            ErrorCode = result.ErrorCode
+            Errors = result.Error?.Details.Count > 0 ? result.Error?.Details : null,
+            ErrorCode = result.Error?.Code
         };
 
-        return result.ErrorCode switch
+        return result.Error?.Code switch
         {
             ResultErrorCodes.NotFound => NotFound(payload),
             ResultErrorCodes.Conflict => Conflict(payload),

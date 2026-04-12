@@ -9,31 +9,31 @@ namespace Diten.Application.EnterpriseStrategy.Services;
 
 public interface IKpiRuntimeService
 {
-    Task<Result<PagedResponseDto<KpiDefinitionDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
-    Task<Result<KpiDefinitionDto>> GetAsync(string id, CancellationToken cancellationToken = default);
-    Task<Result<KpiDefinitionDto>> CreateAsync(KpiDefinitionDto body, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<KpiDefinitionDto>> UpdateAsync(string id, KpiDefinitionDto body, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<KpiDefinitionDto>> ArchiveAsync(string id, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<KpiUsageDto>> UsageAsync(string id, CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<KpiOwnershipRowDto>>> OwnershipAsync(CancellationToken cancellationToken = default);
-    Task<Result<ScorecardSnapshotDto>> ScorecardAsync(string? goalId, string? objectiveId, string? company, string? period, CancellationToken cancellationToken = default);
-    Task<Result<KpiDefinitionDto>> CreateFromTemplateAsync(KpiInstantiateFromTemplateRequestDto request, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<PagedResponseDto<KpiDefinitionDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
+    Task<Response<KpiDefinitionDto>> GetAsync(string id, CancellationToken cancellationToken = default);
+    Task<Response<KpiDefinitionDto>> CreateAsync(KpiDefinitionDto body, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<KpiDefinitionDto>> UpdateAsync(string id, KpiDefinitionDto body, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<KpiDefinitionDto>> ArchiveAsync(string id, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<KpiUsageDto>> UsageAsync(string id, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<KpiOwnershipRowDto>>> OwnershipAsync(CancellationToken cancellationToken = default);
+    Task<Response<ScorecardSnapshotDto>> ScorecardAsync(string? goalId, string? objectiveId, string? company, string? period, CancellationToken cancellationToken = default);
+    Task<Response<KpiDefinitionDto>> CreateFromTemplateAsync(KpiInstantiateFromTemplateRequestDto request, string actor, string correlationId, CancellationToken cancellationToken = default);
 }
 
 public interface IKpiLibraryService
 {
-    Task<Result<PagedResponseDto<KpiTemplateDto>>> CatalogAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
-    Task<Result<KpiTemplateDto>> TemplateAsync(string id, CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<KpiThresholdModelDto>>> ThresholdModelsAsync(CancellationToken cancellationToken = default);
-    Task<Result<KpiThresholdModelDto>> ThresholdModelAsync(string idOrCode, CancellationToken cancellationToken = default);
-    Task<Result<PagedResponseDto<KpiScorecardPackDto>>> PacksAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
-    Task<Result<KpiScorecardPackDto>> PackAsync(string id, CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<KpiScorecardPackItemDto>>> PackItemsAsync(string id, CancellationToken cancellationToken = default);
-    Task<Result<KpiTemplateDto>> CloneTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<KpiTemplateDto>> LifecycleAsync(string id, string action, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<KpiGovernanceSummaryDto>> GovernanceSummaryAsync(CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<KpiGovernanceExceptionDto>>> GovernanceExceptionsAsync(CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<KpiGovernanceActionAggregate>>> GovernanceActionsAsync(CancellationToken cancellationToken = default);
+    Task<Response<PagedResponseDto<KpiTemplateDto>>> CatalogAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
+    Task<Response<KpiTemplateDto>> TemplateAsync(string id, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<KpiThresholdModelDto>>> ThresholdModelsAsync(CancellationToken cancellationToken = default);
+    Task<Response<KpiThresholdModelDto>> ThresholdModelAsync(string idOrCode, CancellationToken cancellationToken = default);
+    Task<Response<PagedResponseDto<KpiScorecardPackDto>>> PacksAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
+    Task<Response<KpiScorecardPackDto>> PackAsync(string id, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<KpiScorecardPackItemDto>>> PackItemsAsync(string id, CancellationToken cancellationToken = default);
+    Task<Response<KpiTemplateDto>> CloneTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<KpiTemplateDto>> LifecycleAsync(string id, string action, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<KpiGovernanceSummaryDto>> GovernanceSummaryAsync(CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<KpiGovernanceExceptionDto>>> GovernanceExceptionsAsync(CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<KpiGovernanceActionAggregate>>> GovernanceActionsAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
@@ -49,7 +49,7 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
         _audit = audit;
     }
 
-    public async Task<Result<PagedResponseDto<KpiDefinitionDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<Response<PagedResponseDto<KpiDefinitionDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         IEnumerable<KpiCatalogItemAggregate> query = await _repo.ListRuntimeKpisAsync(cancellationToken);
@@ -76,7 +76,7 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
         var size = Math.Clamp(request.PageSize, 1, 200);
         var total = query.Count();
         var items = query.OrderByDescending(x => x.UpdatedAt).Skip((page - 1) * size).Take(size).Select(ToRuntimeDto).ToList();
-        return Result<PagedResponseDto<KpiDefinitionDto>>.Success(new PagedResponseDto<KpiDefinitionDto>
+        return Response<PagedResponseDto<KpiDefinitionDto>>.Ok(new PagedResponseDto<KpiDefinitionDto>
         {
             Page = page,
             PageSize = size,
@@ -85,21 +85,21 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
         });
     }
 
-    public async Task<Result<KpiDefinitionDto>> GetAsync(string id, CancellationToken cancellationToken = default)
+    public async Task<Response<KpiDefinitionDto>> GetAsync(string id, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var row = await _repo.GetRuntimeKpiAsync(id, cancellationToken);
         return row is null
-            ? Result<KpiDefinitionDto>.Failure(EnterpriseStrategyErrorCodes.NotFound)
-            : Result<KpiDefinitionDto>.Success(ToRuntimeDto(row));
+            ? Response<KpiDefinitionDto>.Fail(EnterpriseStrategyErrorCodes.NotFound)
+            : Response<KpiDefinitionDto>.Ok(ToRuntimeDto(row));
     }
 
-    public async Task<Result<KpiDefinitionDto>> CreateAsync(KpiDefinitionDto body, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<KpiDefinitionDto>> CreateAsync(KpiDefinitionDto body, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var id = string.IsNullOrWhiteSpace(body.Id) ? $"kpi-{DateTime.UtcNow.Ticks}" : body.Id.Trim();
         if (await _repo.GetRuntimeKpiAsync(id, cancellationToken) is not null)
-            return Result<KpiDefinitionDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, Errors("KPI ID already exists"));
+            return Response<KpiDefinitionDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, Errors("KPI ID already exists"));
         var now = DateTime.UtcNow;
         var row = ToRuntimeAggregate(body);
         row.Id = id;
@@ -109,16 +109,16 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
         if (string.IsNullOrWhiteSpace(row.Status)) row.Status = "Active";
         await _repo.AddRuntimeKpiAsync(row, cancellationToken);
         await _audit.WriteMutationAsync(actor, "KpiCatalogItem", row.Id, "kpi.created.v1", correlationId, "enterprise-strategy.kpis", "", row.Name, cancellationToken);
-        return Result<KpiDefinitionDto>.Success(ToRuntimeDto(row));
+        return Response<KpiDefinitionDto>.Ok(ToRuntimeDto(row));
     }
 
-    public async Task<Result<KpiDefinitionDto>> UpdateAsync(string id, KpiDefinitionDto body, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<KpiDefinitionDto>> UpdateAsync(string id, KpiDefinitionDto body, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var current = await _repo.GetRuntimeKpiAsync(id, cancellationToken);
-        if (current is null) return Result<KpiDefinitionDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (current is null) return Response<KpiDefinitionDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (expectedVersion > 0 && expectedVersion != current.Version)
-            return Result<KpiDefinitionDto>.Failure(EnterpriseStrategyErrorCodes.StaleVersion, Errors("KPI version is stale"));
+            return Response<KpiDefinitionDto>.Fail(EnterpriseStrategyErrorCodes.StaleVersion, Errors("KPI version is stale"));
         var next = ToRuntimeAggregate(body);
         next.Id = current.Id;
         next.Version = current.Version + 1;
@@ -130,30 +130,30 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
         next.CreatedFromLibrary = current.CreatedFromLibrary || body.CreatedFromLibrary;
         await _repo.UpdateRuntimeKpiAsync(next, cancellationToken);
         await _audit.WriteMutationAsync(actor, "KpiCatalogItem", next.Id, "kpi.updated.v1", correlationId, "enterprise-strategy.kpis", "", next.Name, cancellationToken);
-        return Result<KpiDefinitionDto>.Success(ToRuntimeDto(next));
+        return Response<KpiDefinitionDto>.Ok(ToRuntimeDto(next));
     }
 
-    public async Task<Result<KpiDefinitionDto>> ArchiveAsync(string id, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<KpiDefinitionDto>> ArchiveAsync(string id, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var current = await _repo.GetRuntimeKpiAsync(id, cancellationToken);
-        if (current is null) return Result<KpiDefinitionDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (current is null) return Response<KpiDefinitionDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (expectedVersion > 0 && expectedVersion != current.Version)
-            return Result<KpiDefinitionDto>.Failure(EnterpriseStrategyErrorCodes.StaleVersion, Errors("KPI version is stale"));
+            return Response<KpiDefinitionDto>.Fail(EnterpriseStrategyErrorCodes.StaleVersion, Errors("KPI version is stale"));
         current.Status = "Archived";
         current.Version += 1;
         current.UpdatedAt = DateTime.UtcNow;
         await _repo.UpdateRuntimeKpiAsync(current, cancellationToken);
         await _audit.WriteMutationAsync(actor, "KpiCatalogItem", current.Id, "kpi.archived.v1", correlationId, "enterprise-strategy.kpis", "", "Archived", cancellationToken);
-        return Result<KpiDefinitionDto>.Success(ToRuntimeDto(current));
+        return Response<KpiDefinitionDto>.Ok(ToRuntimeDto(current));
     }
 
-    public async Task<Result<KpiUsageDto>> UsageAsync(string id, CancellationToken cancellationToken = default)
+    public async Task<Response<KpiUsageDto>> UsageAsync(string id, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var row = await _repo.GetRuntimeKpiAsync(id, cancellationToken);
-        if (row is null) return Result<KpiUsageDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
-        return Result<KpiUsageDto>.Success(new KpiUsageDto
+        if (row is null) return Response<KpiUsageDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
+        return Response<KpiUsageDto>.Ok(new KpiUsageDto
         {
             KpiId = id,
             GoalIds = new[] { "goal-001", "goal-002" },
@@ -164,7 +164,7 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
         });
     }
 
-    public async Task<Result<IReadOnlyList<KpiOwnershipRowDto>>> OwnershipAsync(CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<KpiOwnershipRowDto>>> OwnershipAsync(CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var rows = (await _repo.ListRuntimeKpisAsync(cancellationToken)).Select(x => new KpiOwnershipRowDto
@@ -179,10 +179,10 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
             UsedByCount = 1 + Math.Abs(x.Id.GetHashCode()) % 7,
             Status = x.Status
         }).ToList();
-        return Result<IReadOnlyList<KpiOwnershipRowDto>>.Success(rows);
+        return Response<IReadOnlyList<KpiOwnershipRowDto>>.Ok(rows);
     }
 
-    public async Task<Result<ScorecardSnapshotDto>> ScorecardAsync(string? goalId, string? objectiveId, string? company, string? period, CancellationToken cancellationToken = default)
+    public async Task<Response<ScorecardSnapshotDto>> ScorecardAsync(string? goalId, string? objectiveId, string? company, string? period, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var list = (await _repo.ListRuntimeKpisAsync(cancellationToken))
@@ -212,7 +212,7 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
                     CreatedFromLibrary = x.CreatedFromLibrary
                 };
             }).ToList();
-        return Result<ScorecardSnapshotDto>.Success(new ScorecardSnapshotDto
+        return Response<ScorecardSnapshotDto>.Ok(new ScorecardSnapshotDto
         {
             TotalKpis = list.Count,
             OnTrackCount = list.Count(x => x.Status == "On Track"),
@@ -222,17 +222,17 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
         });
     }
 
-    public async Task<Result<KpiDefinitionDto>> CreateFromTemplateAsync(KpiInstantiateFromTemplateRequestDto request, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<KpiDefinitionDto>> CreateFromTemplateAsync(KpiInstantiateFromTemplateRequestDto request, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var template = await _repo.GetKpiTemplateAsync(request.TemplateId, cancellationToken);
-        if (template is null) return Result<KpiDefinitionDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (template is null) return Response<KpiDefinitionDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (!template.Status.Equals("Published", StringComparison.OrdinalIgnoreCase))
-            return Result<KpiDefinitionDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, Errors("Only Published templates can be instantiated."));
+            return Response<KpiDefinitionDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, Errors("Only Published templates can be instantiated."));
 
         var existing = await _repo.GetRuntimeKpiAsync(template.TemplateCode, cancellationToken);
         if (existing is not null && !request.AllowDuplicates)
-            return Result<KpiDefinitionDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, Errors("Runtime KPI already exists for this template."));
+            return Response<KpiDefinitionDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, Errors("Runtime KPI already exists for this template."));
 
         var runtimeId = existing is null ? template.TemplateCode : $"{template.TemplateCode}-{DateTime.UtcNow:yyyyMMddHHmmss}";
         var runtime = new KpiCatalogItemAggregate
@@ -279,10 +279,10 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
             At = DateTime.UtcNow
         }, cancellationToken);
         await _audit.WriteMutationAsync(actor, "KpiCatalogItem", runtime.Id, "kpi.instantiated_from_library.v1", correlationId, "enterprise-strategy.kpis", "", template.TemplateCode, cancellationToken);
-        return Result<KpiDefinitionDto>.Success(ToRuntimeDto(runtime));
+        return Response<KpiDefinitionDto>.Ok(ToRuntimeDto(runtime));
     }
 
-    public async Task<Result<PagedResponseDto<KpiTemplateDto>>> CatalogAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<Response<PagedResponseDto<KpiTemplateDto>>> CatalogAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         IEnumerable<KpiTemplateAggregate> query = await _repo.ListKpiTemplatesAsync(cancellationToken);
@@ -308,7 +308,7 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
         var size = Math.Clamp(request.PageSize, 1, 200);
         var total = query.Count();
         var items = query.OrderByDescending(x => x.UpdatedAt).Skip((page - 1) * size).Take(size).Select(ToTemplateDto).ToList();
-        return Result<PagedResponseDto<KpiTemplateDto>>.Success(new PagedResponseDto<KpiTemplateDto>
+        return Response<PagedResponseDto<KpiTemplateDto>>.Ok(new PagedResponseDto<KpiTemplateDto>
         {
             Page = page,
             PageSize = size,
@@ -317,28 +317,28 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
         });
     }
 
-    public async Task<Result<KpiTemplateDto>> TemplateAsync(string id, CancellationToken cancellationToken = default)
+    public async Task<Response<KpiTemplateDto>> TemplateAsync(string id, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var row = await _repo.GetKpiTemplateAsync(id, cancellationToken);
-        return row is null ? Result<KpiTemplateDto>.Failure(EnterpriseStrategyErrorCodes.NotFound) : Result<KpiTemplateDto>.Success(ToTemplateDto(row));
+        return row is null ? Response<KpiTemplateDto>.Fail(EnterpriseStrategyErrorCodes.NotFound) : Response<KpiTemplateDto>.Ok(ToTemplateDto(row));
     }
 
-    public async Task<Result<IReadOnlyList<KpiThresholdModelDto>>> ThresholdModelsAsync(CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<KpiThresholdModelDto>>> ThresholdModelsAsync(CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var rows = (await _repo.ListThresholdModelsAsync(cancellationToken)).OrderBy(x => x.ModelCode).Select(ToThresholdDto).ToList();
-        return Result<IReadOnlyList<KpiThresholdModelDto>>.Success(rows);
+        return Response<IReadOnlyList<KpiThresholdModelDto>>.Ok(rows);
     }
 
-    public async Task<Result<KpiThresholdModelDto>> ThresholdModelAsync(string idOrCode, CancellationToken cancellationToken = default)
+    public async Task<Response<KpiThresholdModelDto>> ThresholdModelAsync(string idOrCode, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var row = await _repo.GetThresholdModelAsync(idOrCode, cancellationToken);
-        return row is null ? Result<KpiThresholdModelDto>.Failure(EnterpriseStrategyErrorCodes.NotFound) : Result<KpiThresholdModelDto>.Success(ToThresholdDto(row));
+        return row is null ? Response<KpiThresholdModelDto>.Fail(EnterpriseStrategyErrorCodes.NotFound) : Response<KpiThresholdModelDto>.Ok(ToThresholdDto(row));
     }
 
-    public async Task<Result<PagedResponseDto<KpiScorecardPackDto>>> PacksAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<Response<PagedResponseDto<KpiScorecardPackDto>>> PacksAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         IEnumerable<KpiScorecardPackAggregate> query = await _repo.ListScorecardPacksAsync(cancellationToken);
@@ -354,30 +354,30 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
             var count = (await _repo.ListScorecardPackItemsAsync(row.Id, cancellationToken)).Count;
             items.Add(ToPackDto(row, count));
         }
-        return Result<PagedResponseDto<KpiScorecardPackDto>>.Success(new PagedResponseDto<KpiScorecardPackDto> { Page = page, PageSize = size, TotalCount = total, Items = items });
+        return Response<PagedResponseDto<KpiScorecardPackDto>>.Ok(new PagedResponseDto<KpiScorecardPackDto> { Page = page, PageSize = size, TotalCount = total, Items = items });
     }
 
-    public async Task<Result<KpiScorecardPackDto>> PackAsync(string id, CancellationToken cancellationToken = default)
+    public async Task<Response<KpiScorecardPackDto>> PackAsync(string id, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var row = await _repo.GetScorecardPackAsync(id, cancellationToken);
-        if (row is null) return Result<KpiScorecardPackDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (row is null) return Response<KpiScorecardPackDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         var count = (await _repo.ListScorecardPackItemsAsync(row.Id, cancellationToken)).Count;
-        return Result<KpiScorecardPackDto>.Success(ToPackDto(row, count));
+        return Response<KpiScorecardPackDto>.Ok(ToPackDto(row, count));
     }
 
-    public async Task<Result<IReadOnlyList<KpiScorecardPackItemDto>>> PackItemsAsync(string id, CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<KpiScorecardPackItemDto>>> PackItemsAsync(string id, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var items = (await _repo.ListScorecardPackItemsAsync(id, cancellationToken)).Select(ToPackItemDto).ToList();
-        return Result<IReadOnlyList<KpiScorecardPackItemDto>>.Success(items);
+        return Response<IReadOnlyList<KpiScorecardPackItemDto>>.Ok(items);
     }
 
-    public async Task<Result<KpiTemplateDto>> CloneTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<KpiTemplateDto>> CloneTemplateAsync(string id, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var template = await _repo.GetKpiTemplateAsync(id, cancellationToken);
-        if (template is null) return Result<KpiTemplateDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (template is null) return Response<KpiTemplateDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         var clone = new KpiTemplateAggregate
         {
             Id = Guid.NewGuid().ToString("N"),
@@ -426,14 +426,14 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
             Actor = actor
         }, cancellationToken);
         await _audit.WriteMutationAsync(actor, "KpiTemplate", clone.Id, "kpi.template_cloned.v1", correlationId, "enterprise-strategy.kpis", "", clone.TemplateCode, cancellationToken);
-        return Result<KpiTemplateDto>.Success(ToTemplateDto(clone));
+        return Response<KpiTemplateDto>.Ok(ToTemplateDto(clone));
     }
 
-    public async Task<Result<KpiTemplateDto>> LifecycleAsync(string id, string action, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<KpiTemplateDto>> LifecycleAsync(string id, string action, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var template = await _repo.GetKpiTemplateAsync(id, cancellationToken);
-        if (template is null) return Result<KpiTemplateDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (template is null) return Response<KpiTemplateDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         var before = template.Status;
         template.Status = action.ToLowerInvariant() switch
         {
@@ -446,7 +446,7 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
         if (action.Equals("publish", StringComparison.OrdinalIgnoreCase))
             template.PublishDate = DateTime.UtcNow;
         if (before == template.Status)
-            return Result<KpiTemplateDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, Errors("Unsupported lifecycle action."));
+            return Response<KpiTemplateDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, Errors("Unsupported lifecycle action."));
         template.UpdatedAt = DateTime.UtcNow;
         await _repo.UpsertKpiTemplatesAsync(new[] { template }, cancellationToken);
         await _repo.AddGovernanceActionAsync(new KpiGovernanceActionAggregate
@@ -460,14 +460,14 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
             At = DateTime.UtcNow
         }, cancellationToken);
         await _audit.WriteMutationAsync(actor, "KpiTemplate", template.Id, "kpi.template_lifecycle.v1", correlationId, "enterprise-strategy.kpis", before, template.Status, cancellationToken);
-        return Result<KpiTemplateDto>.Success(ToTemplateDto(template));
+        return Response<KpiTemplateDto>.Ok(ToTemplateDto(template));
     }
 
-    public async Task<Result<KpiGovernanceSummaryDto>> GovernanceSummaryAsync(CancellationToken cancellationToken = default)
+    public async Task<Response<KpiGovernanceSummaryDto>> GovernanceSummaryAsync(CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var templates = await _repo.ListKpiTemplatesAsync(cancellationToken);
-        return Result<KpiGovernanceSummaryDto>.Success(new KpiGovernanceSummaryDto
+        return Response<KpiGovernanceSummaryDto>.Ok(new KpiGovernanceSummaryDto
         {
             TotalTemplates = templates.Count,
             Draft = templates.Count(x => x.Status == "Draft"),
@@ -481,7 +481,7 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
         });
     }
 
-    public async Task<Result<IReadOnlyList<KpiGovernanceExceptionDto>>> GovernanceExceptionsAsync(CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<KpiGovernanceExceptionDto>>> GovernanceExceptionsAsync(CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
         var templates = await _repo.ListKpiTemplatesAsync(cancellationToken);
@@ -495,13 +495,13 @@ public sealed class KpiScorecardService : IKpiRuntimeService, IKpiLibraryService
             if (string.IsNullOrWhiteSpace(t.FormulaExpression))
                 outRows.Add(new KpiGovernanceExceptionDto { TemplateId = t.Id, TemplateCode = t.TemplateCode, Name = t.Name, Status = t.Status, ExceptionType = "MissingFormula", Message = "Formula expression is required." });
         }
-        return Result<IReadOnlyList<KpiGovernanceExceptionDto>>.Success(outRows);
+        return Response<IReadOnlyList<KpiGovernanceExceptionDto>>.Ok(outRows);
     }
 
-    public async Task<Result<IReadOnlyList<KpiGovernanceActionAggregate>>> GovernanceActionsAsync(CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<KpiGovernanceActionAggregate>>> GovernanceActionsAsync(CancellationToken cancellationToken = default)
     {
         await EnsureSeededAsync(cancellationToken);
-        return Result<IReadOnlyList<KpiGovernanceActionAggregate>>.Success(await _repo.ListGovernanceActionsAsync(cancellationToken));
+        return Response<IReadOnlyList<KpiGovernanceActionAggregate>>.Ok(await _repo.ListGovernanceActionsAsync(cancellationToken));
     }
 
     private async Task EnsureSeededAsync(CancellationToken cancellationToken)

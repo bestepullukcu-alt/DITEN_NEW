@@ -7,7 +7,7 @@ using MediatR;
 
 namespace Diten.Application.Handlers.DemandIdeaHandlers.CommandHandlers;
 
-public sealed class SubmitDemandIdeaCommandHandler : IRequestHandler<SubmitDemandIdeaCommand, Result<DemandIdeaResponseDto>>
+public sealed class SubmitDemandIdeaCommandHandler : IRequestHandler<SubmitDemandIdeaCommand, Response<DemandIdeaResponseDto>>
 {
     private readonly IRepository<DemandIdeaAggregate> _repository;
 
@@ -16,17 +16,17 @@ public sealed class SubmitDemandIdeaCommandHandler : IRequestHandler<SubmitDeman
         _repository = repository;
     }
 
-    public async Task<Result<DemandIdeaResponseDto>> Handle(SubmitDemandIdeaCommand request, CancellationToken cancellationToken)
+    public async Task<Response<DemandIdeaResponseDto>> Handle(SubmitDemandIdeaCommand request, CancellationToken cancellationToken)
     {
         var entity = await _repository.GetByIdAsync(request.Id);
         if (entity == null || entity.IsDeleted)
         {
-            return Result<DemandIdeaResponseDto>.Failure(ResultErrorCodes.NotFound);
+            return Response<DemandIdeaResponseDto>.Fail(ResultErrorCodes.NotFound);
         }
 
         if (!DemandIdeaHandlerSupport.CanSubmit(entity))
         {
-            return Result<DemandIdeaResponseDto>.Failure(
+            return Response<DemandIdeaResponseDto>.Fail(
                 ResultErrorCodes.Conflict,
                 new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
                 {
@@ -37,7 +37,7 @@ public sealed class SubmitDemandIdeaCommandHandler : IRequestHandler<SubmitDeman
         var validationErrors = DemandIdeaHandlerSupport.ValidateSubmit(entity);
         if (validationErrors.Count > 0)
         {
-            return Result<DemandIdeaResponseDto>.Failure(ResultErrorCodes.Validation, validationErrors);
+            return Response<DemandIdeaResponseDto>.Fail(ResultErrorCodes.Validation, validationErrors);
         }
 
         entity.Status = "Submitted";
@@ -46,6 +46,6 @@ public sealed class SubmitDemandIdeaCommandHandler : IRequestHandler<SubmitDeman
         entity.LastModifiedBy = request.UserId;
 
         await _repository.UpdateAsync(entity);
-        return Result<DemandIdeaResponseDto>.Success(DemandIdeaHandlerSupport.MapToDto(entity));
+        return Response<DemandIdeaResponseDto>.Ok(DemandIdeaHandlerSupport.MapToDto(entity));
     }
 }

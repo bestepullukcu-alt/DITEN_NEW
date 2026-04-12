@@ -39,14 +39,14 @@ public sealed class EnterpriseStrategyLookupsController : EnterpriseStrategyApiC
     }
 
     [HttpGet("lookups")]
-    public ActionResult<ApiResponseEnvelope<EnterpriseStrategyWorkbookLookupsDto>> Lookups()
+    public ActionResult<Response<EnterpriseStrategyWorkbookLookupsDto>> Lookups()
     {
         var dto = EnterpriseStrategyLookupCatalog.BuildWorkbookLookups();
-        return Ok(ApiResponseEnvelope<EnterpriseStrategyWorkbookLookupsDto>.Ok(dto, HttpContext.TraceIdentifier));
+        return Ok(Response<EnterpriseStrategyWorkbookLookupsDto>.Ok(dto, HttpContext.TraceIdentifier));
     }
 
     [HttpGet("runtime-ids/preview")]
-    public async Task<ActionResult<ApiResponseEnvelope<EnterpriseStrategyRuntimeIdPreviewDto>>> RuntimeIdPreview(CancellationToken ct)
+    public async Task<ActionResult<Response<EnterpriseStrategyRuntimeIdPreviewDto>>> RuntimeIdPreview(CancellationToken ct)
     {
         var goals = await SafeListAsync(() => _goals.ListAsync(ct));
         var objectives = await SafeListAsync(() => _objectives.ListAsync(ct));
@@ -70,7 +70,7 @@ public sealed class EnterpriseStrategyLookupsController : EnterpriseStrategyApiC
             ProjectId = EnterpriseStrategyRuntimeIds.NextProjectId(projectIds)
         };
 
-        return Ok(ApiResponseEnvelope<EnterpriseStrategyRuntimeIdPreviewDto>.Ok(preview, _correlation.CorrelationId));
+        return Ok(Response<EnterpriseStrategyRuntimeIdPreviewDto>.Ok(preview, _correlation.CorrelationId));
     }
 
     private static async Task<IReadOnlyList<T>> SafeListAsync<T>(Func<Task<IReadOnlyList<T>>> loader)

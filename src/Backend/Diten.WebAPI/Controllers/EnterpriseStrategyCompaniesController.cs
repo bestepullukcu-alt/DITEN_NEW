@@ -12,9 +12,9 @@ namespace Diten.WebAPI.Controllers;
 public sealed class EnterpriseStrategyCompaniesController : EnterpriseStrategyApiControllerBase
 {
     [HttpGet]
-    public ActionResult<ApiResponseEnvelope<IReadOnlyList<CompanyReferenceDto>>> List()
+    public ActionResult<Response<IReadOnlyList<CompanyReferenceDto>>> List()
     {
         var rows = EnterpriseStrategyLookupCatalog.Companies;
-        return Ok(ApiResponseEnvelope<IReadOnlyList<CompanyReferenceDto>>.Ok(rows, HttpContext.TraceIdentifier));
+        return Ok(Response<IReadOnlyList<CompanyReferenceDto>>.Ok(rows, HttpContext.TraceIdentifier));
     }
 }

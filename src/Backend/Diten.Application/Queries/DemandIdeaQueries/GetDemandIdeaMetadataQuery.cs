@@ -4,6 +4,6 @@ using MediatR;
 
 namespace Diten.Application.Queries.DemandIdeaQueries;
 
-public sealed class GetDemandIdeaMetadataQuery : IRequest<Result<DemandIdeaMetadataDto>>
+public sealed class GetDemandIdeaMetadataQuery : IRequest<Response<DemandIdeaMetadataDto>>
 {
 }

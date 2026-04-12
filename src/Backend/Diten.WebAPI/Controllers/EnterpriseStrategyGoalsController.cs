@@ -27,12 +27,12 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
 
     [HttpGet]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.GoalView)]
-    public async Task<ActionResult<ApiResponseEnvelope<PagedResponseDto<GoalDto>>>> List([FromQuery] PagedRequestDto request, CancellationToken ct)
+    public async Task<ActionResult<Response<PagedResponseDto<GoalDto>>>> List([FromQuery] PagedRequestDto request, CancellationToken ct)
         => HandleResult(await _mediator.Send(new ListGoalsQuery { Request = request }, ct), _correlation.CorrelationId);
 
     [HttpPost]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.GoalCreate)]
-    public async Task<ActionResult<ApiResponseEnvelope<CreateGoalResponseDto>>> Create([FromBody] CreateGoalRequestDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<CreateGoalResponseDto>>> Create([FromBody] CreateGoalRequestDto body, CancellationToken ct)
     {
         var mapped = ToGoalDto(body);
         var result = await _mediator.Send(new CreateGoalCommand
@@ -41,21 +41,21 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
             Actor = User?.Identity?.Name ?? "anonymous",
             CorrelationId = _correlation.CorrelationId
         }, ct);
-        if (!result.IsSuccess)
-            return HandleResult(Result<CreateGoalResponseDto>.Failure(result.ErrorCode ?? EnterpriseStrategyErrorCodes.ValidationError, result.Errors), _correlation.CorrelationId);
+        if (!result.Success)
+            return HandleResult(Response<CreateGoalResponseDto>.Fail(result.Error?.Code ?? EnterpriseStrategyErrorCodes.ValidationError, result.Error?.Details), _correlation.CorrelationId);
 
-        var response = ToCreateResponse(result.Value!);
-        return HandleResult(Result<CreateGoalResponseDto>.Success(response), _correlation.CorrelationId);
+        var response = ToCreateResponse(result.Data!);
+        return HandleResult(Response<CreateGoalResponseDto>.Ok(response), _correlation.CorrelationId);
     }
 
     [HttpGet("{goalId}")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.GoalView)]
-    public async Task<ActionResult<ApiResponseEnvelope<GoalDetailDto>>> Get(string goalId, CancellationToken ct)
+    public async Task<ActionResult<Response<GoalDetailDto>>> Get(string goalId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetGoalByIdQuery { GoalId = goalId }, ct), _correlation.CorrelationId);
 
     [HttpPut("{goalId}")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.GoalEdit)]
-    public async Task<ActionResult<ApiResponseEnvelope<GoalDto>>> Update(string goalId, [FromBody] GoalDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
+    public async Task<ActionResult<Response<GoalDto>>> Update(string goalId, [FromBody] GoalDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
         => HandleResult(await _mediator.Send(new UpdateGoalCommand
         {
             GoalId = goalId,
@@ -67,7 +67,7 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
 
     [HttpPatch("{goalId}/status")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.GoalActivate)]
-    public async Task<ActionResult<ApiResponseEnvelope<GoalDto>>> ChangeStatus(string goalId, [FromBody] StatusChangeRequestDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<GoalDto>>> ChangeStatus(string goalId, [FromBody] StatusChangeRequestDto body, CancellationToken ct)
         => HandleResult(await _mediator.Send(new ChangeGoalStatusCommand
         {
             GoalId = goalId,
@@ -79,7 +79,7 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
 
     [HttpPost("{goalId}/archive")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.GoalArchive)]
-    public async Task<ActionResult<ApiResponseEnvelope<GoalDto>>> Archive(string goalId, [FromBody] MutationMetadataDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<GoalDto>>> Archive(string goalId, [FromBody] MutationMetadataDto body, CancellationToken ct)
         => HandleResult(await _mediator.Send(new ArchiveGoalCommand
         {
             GoalId = goalId,
@@ -90,7 +90,7 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
 
     [HttpPost("{goalId}/restore")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.GoalEdit)]
-    public async Task<ActionResult<ApiResponseEnvelope<GoalDto>>> Restore(string goalId, [FromBody] MutationMetadataDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<GoalDto>>> Restore(string goalId, [FromBody] MutationMetadataDto body, CancellationToken ct)
         => HandleResult(await _mediator.Send(new RestoreGoalCommand
         {
             GoalId = goalId,
@@ -101,12 +101,12 @@ public sealed class EnterpriseStrategyGoalsController : EnterpriseStrategyApiCon
 
     [HttpGet("{goalId}/objectives")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ObjectiveView)]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<ObjectiveDto>>>> Objectives(string goalId, CancellationToken ct)
+    public async Task<ActionResult<Response<IReadOnlyList<ObjectiveDto>>>> Objectives(string goalId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetGoalObjectivesQuery { GoalId = goalId }, ct), _correlation.CorrelationId);
 
     [HttpGet("{goalId}/summary")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.GoalView)]
-    public async Task<ActionResult<ApiResponseEnvelope<GoalSummaryDto>>> Summary(string goalId, CancellationToken ct)
+    public async Task<ActionResult<Response<GoalSummaryDto>>> Summary(string goalId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetGoalSummaryQuery { GoalId = goalId }, ct), _correlation.CorrelationId);
 
     private static GoalDto ToGoalDto(CreateGoalRequestDto request)

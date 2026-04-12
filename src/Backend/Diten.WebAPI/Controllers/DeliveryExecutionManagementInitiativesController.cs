@@ -30,17 +30,17 @@ public sealed class DeliveryExecutionManagementInitiativesController : Enterpris
 
     [HttpGet]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.InitiativeView)]
-    public async Task<ActionResult<ApiResponseEnvelope<PagedResponseDto<InitiativeStrategyLinkViewDto>>>> List([FromQuery] PagedRequestDto request, CancellationToken ct)
+    public async Task<ActionResult<Response<PagedResponseDto<InitiativeStrategyLinkViewDto>>>> List([FromQuery] PagedRequestDto request, CancellationToken ct)
         => HandleResult(await _mediator.Send(new ListInitiativesQuery { Request = request }, ct), _correlation.CorrelationId);
 
     [HttpGet("{initiativeId}")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.InitiativeView)]
-    public async Task<ActionResult<ApiResponseEnvelope<InitiativeDetailDto>>> Get(string initiativeId, CancellationToken ct)
+    public async Task<ActionResult<Response<InitiativeDetailDto>>> Get(string initiativeId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetInitiativeByIdQuery { InitiativeId = initiativeId }, ct), _correlation.CorrelationId);
 
     [HttpPost]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.InitiativeLink)]
-    public async Task<ActionResult<ApiResponseEnvelope<InitiativeStrategyLinkViewDto>>> Create([FromBody] InitiativeStrategyLinkViewDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<InitiativeStrategyLinkViewDto>>> Create([FromBody] InitiativeStrategyLinkViewDto body, CancellationToken ct)
         => HandleResult(await _mediator.Send(new CreateInitiativeCommand
         {
             Initiative = body,
@@ -50,7 +50,7 @@ public sealed class DeliveryExecutionManagementInitiativesController : Enterpris
 
     [HttpPut("{initiativeId}")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.InitiativeLink)]
-    public async Task<ActionResult<ApiResponseEnvelope<InitiativeStrategyLinkViewDto>>> Update(string initiativeId, [FromBody] InitiativeStrategyLinkViewDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
+    public async Task<ActionResult<Response<InitiativeStrategyLinkViewDto>>> Update(string initiativeId, [FromBody] InitiativeStrategyLinkViewDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
         => HandleResult(await _mediator.Send(new UpdateInitiativeCommand
         {
             InitiativeId = initiativeId,
@@ -62,7 +62,7 @@ public sealed class DeliveryExecutionManagementInitiativesController : Enterpris
 
     [HttpPut("{initiativeId}/strategy-link")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.InitiativeLink)]
-    public async Task<ActionResult<ApiResponseEnvelope<InitiativeStrategyLinkViewDto>>> UpsertLink(string initiativeId, [FromBody] InitiativeStrategyLinkViewDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
+    public async Task<ActionResult<Response<InitiativeStrategyLinkViewDto>>> UpsertLink(string initiativeId, [FromBody] InitiativeStrategyLinkViewDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
         => HandleResult(await _mediator.Send(new UpsertInitiativeStrategyLinkCommand
         {
             InitiativeId = initiativeId,
@@ -74,7 +74,7 @@ public sealed class DeliveryExecutionManagementInitiativesController : Enterpris
 
     [HttpPatch("{initiativeId}/strategy-link/status")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.InitiativeLink)]
-    public async Task<ActionResult<ApiResponseEnvelope<InitiativeStrategyLinkViewDto>>> ChangeLinkStatus(string initiativeId, [FromBody] StatusChangeRequestDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<InitiativeStrategyLinkViewDto>>> ChangeLinkStatus(string initiativeId, [FromBody] StatusChangeRequestDto body, CancellationToken ct)
         => HandleResult(await _mediator.Send(new ChangeInitiativeStrategyLinkStatusCommand
         {
             InitiativeId = initiativeId,
@@ -86,7 +86,7 @@ public sealed class DeliveryExecutionManagementInitiativesController : Enterpris
 
     [HttpDelete("{initiativeId}/strategy-link")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.InitiativeUnlink)]
-    public async Task<ActionResult<ApiResponseEnvelope<bool>>> DeleteLink(string initiativeId, CancellationToken ct)
+    public async Task<ActionResult<Response<bool>>> DeleteLink(string initiativeId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new DeleteInitiativeStrategyLinkCommand
         {
             InitiativeId = initiativeId,
@@ -96,7 +96,7 @@ public sealed class DeliveryExecutionManagementInitiativesController : Enterpris
 
     [HttpPost("sync")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.InitiativeSync)]
-    public async Task<ActionResult<ApiResponseEnvelope<SyncResultDto>>> Sync(CancellationToken ct)
+    public async Task<ActionResult<Response<SyncResultDto>>> Sync(CancellationToken ct)
         => HandleResult(await _mediator.Send(new SyncInitiativesCommand
         {
             CorrelationId = _correlation.CorrelationId,
@@ -105,11 +105,11 @@ public sealed class DeliveryExecutionManagementInitiativesController : Enterpris
 
     [HttpGet("{initiativeId}/projects")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.ProjectView)]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<ProjectStrategyLinkViewDto>>>> Projects(string initiativeId, CancellationToken ct)
+    public async Task<ActionResult<Response<IReadOnlyList<ProjectStrategyLinkViewDto>>>> Projects(string initiativeId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetInitiativeProjectsQuery { InitiativeId = initiativeId }, ct), _correlation.CorrelationId);
 
     [HttpGet("{initiativeId}/traceability")]
     [DeliveryExecutionManagementPermission(DeliveryExecutionManagementPermissions.InitiativeView)]
-    public async Task<ActionResult<ApiResponseEnvelope<string>>> Traceability(string initiativeId, CancellationToken ct)
+    public async Task<ActionResult<Response<string>>> Traceability(string initiativeId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetInitiativeTraceabilityQuery { InitiativeId = initiativeId }, ct), _correlation.CorrelationId);
 }

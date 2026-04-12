@@ -22,7 +22,7 @@ public sealed class EnterpriseStrategyKpisController : EnterpriseStrategyApiCont
     }
 
     [HttpGet]
-    public async Task<ActionResult<ApiResponseEnvelope<PagedResponseDto<KpiDefinitionDto>>>> List([FromQuery] PagedRequestDto request, CancellationToken ct)
+    public async Task<ActionResult<Response<PagedResponseDto<KpiDefinitionDto>>>> List([FromQuery] PagedRequestDto request, CancellationToken ct)
     {
         try
         {
@@ -32,7 +32,7 @@ public sealed class EnterpriseStrategyKpisController : EnterpriseStrategyApiCont
         {
             var page = Math.Max(1, request.Page);
             var pageSize = request.PageSize > 0 ? request.PageSize : 20;
-            return Ok(ApiResponseEnvelope<PagedResponseDto<KpiDefinitionDto>>.Ok(new PagedResponseDto<KpiDefinitionDto>
+            return Ok(Response<PagedResponseDto<KpiDefinitionDto>>.Ok(new PagedResponseDto<KpiDefinitionDto>
             {
                 Page = page,
                 PageSize = pageSize,
@@ -43,38 +43,38 @@ public sealed class EnterpriseStrategyKpisController : EnterpriseStrategyApiCont
     }
 
     [HttpGet("{kpiId}")]
-    public async Task<ActionResult<ApiResponseEnvelope<KpiDefinitionDto>>> Get(string kpiId, CancellationToken ct)
+    public async Task<ActionResult<Response<KpiDefinitionDto>>> Get(string kpiId, CancellationToken ct)
         => HandleResult(await _service.GetAsync(kpiId, ct), _correlation.CorrelationId);
 
     [HttpPost]
-    public async Task<ActionResult<ApiResponseEnvelope<KpiDefinitionDto>>> Create([FromBody] KpiDefinitionDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<KpiDefinitionDto>>> Create([FromBody] KpiDefinitionDto body, CancellationToken ct)
         => HandleResult(await _service.CreateAsync(body, User?.Identity?.Name ?? "anonymous", _correlation.CorrelationId, ct), _correlation.CorrelationId);
 
     [HttpPut("{kpiId}")]
-    public async Task<ActionResult<ApiResponseEnvelope<KpiDefinitionDto>>> Update(string kpiId, [FromBody] KpiDefinitionDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
+    public async Task<ActionResult<Response<KpiDefinitionDto>>> Update(string kpiId, [FromBody] KpiDefinitionDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
         => HandleResult(await _service.UpdateAsync(kpiId, body, expectedVersion, User?.Identity?.Name ?? "anonymous", _correlation.CorrelationId, ct), _correlation.CorrelationId);
 
     [HttpPost("{kpiId}/archive")]
-    public async Task<ActionResult<ApiResponseEnvelope<KpiDefinitionDto>>> Archive(string kpiId, [FromBody] MutationMetadataDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<KpiDefinitionDto>>> Archive(string kpiId, [FromBody] MutationMetadataDto body, CancellationToken ct)
         => HandleResult(await _service.ArchiveAsync(kpiId, body.ExpectedVersion, User?.Identity?.Name ?? "anonymous", _correlation.CorrelationId, ct), _correlation.CorrelationId);
 
     [HttpPost("instantiate-from-library")]
-    public async Task<ActionResult<ApiResponseEnvelope<KpiDefinitionDto>>> InstantiateFromLibrary([FromBody] KpiInstantiateFromTemplateRequestDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<KpiDefinitionDto>>> InstantiateFromLibrary([FromBody] KpiInstantiateFromTemplateRequestDto body, CancellationToken ct)
     {
         if (!AllowRole("Admin", "Strategy Architect", "Planner")) return ForbidEnvelope<KpiDefinitionDto>("Instantiate requires planner/architect/admin role.");
         return HandleResult(await _service.CreateFromTemplateAsync(body, User?.Identity?.Name ?? "anonymous", _correlation.CorrelationId, ct), _correlation.CorrelationId);
     }
 
     [HttpGet("{kpiId}/usage")]
-    public async Task<ActionResult<ApiResponseEnvelope<KpiUsageDto>>> Usage(string kpiId, CancellationToken ct)
+    public async Task<ActionResult<Response<KpiUsageDto>>> Usage(string kpiId, CancellationToken ct)
         => HandleResult(await _service.UsageAsync(kpiId, ct), _correlation.CorrelationId);
 
     [HttpGet("ownership")]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<KpiOwnershipRowDto>>>> Ownership(CancellationToken ct)
+    public async Task<ActionResult<Response<IReadOnlyList<KpiOwnershipRowDto>>>> Ownership(CancellationToken ct)
         => HandleResult(await _service.OwnershipAsync(ct), _correlation.CorrelationId);
 
     [HttpGet("scorecard")]
-    public async Task<ActionResult<ApiResponseEnvelope<ScorecardSnapshotDto>>> Scorecard([FromQuery] string? goalId, [FromQuery] string? objectiveId, [FromQuery] string? company, [FromQuery] string? period, CancellationToken ct)
+    public async Task<ActionResult<Response<ScorecardSnapshotDto>>> Scorecard([FromQuery] string? goalId, [FromQuery] string? objectiveId, [FromQuery] string? company, [FromQuery] string? period, CancellationToken ct)
         => HandleResult(await _service.ScorecardAsync(goalId, objectiveId, company, period, ct), _correlation.CorrelationId);
 
     private bool AllowRole(params string[] roles)
@@ -85,9 +85,9 @@ public sealed class EnterpriseStrategyKpisController : EnterpriseStrategyApiCont
         return currentRoles.Any(r => roles.Contains(r, StringComparer.OrdinalIgnoreCase));
     }
 
-    private ActionResult<ApiResponseEnvelope<T>> ForbidEnvelope<T>(string message)
+    private ActionResult<Response<T>> ForbidEnvelope<T>(string message)
     {
-        var payload = ApiResponseEnvelope<T>.Fail(_correlation.CorrelationId, EnterpriseStrategyErrorCodes.Forbidden, new Dictionary<string, List<string>>
+        var payload = Response<T>.Fail(EnterpriseStrategyErrorCodes.Forbidden, StatusCodes.Status403Forbidden, _correlation.CorrelationId, new Dictionary<string, List<string>>
         {
             ["general"] = new() { message }
         });

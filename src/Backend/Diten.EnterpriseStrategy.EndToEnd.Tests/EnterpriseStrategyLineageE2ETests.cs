@@ -74,13 +74,13 @@ public sealed class EnterpriseStrategyLineageE2ETests
                 }
             }
         }, "tester", "corr");
-        Assert.True(goal.IsSuccess);
+        Assert.True(goal.Success);
 
         var objective = await services.Objectives.CreateAsync(
             BuildValidObjective("obj-e2e-1", "goal-e2e-1", "Improve adoption", 2027, 2031),
             "tester",
             "corr");
-        Assert.True(objective.IsSuccess);
+        Assert.True(objective.Success);
 
         var connect = await services.Connections.CreateAsync(new StrategyConnectionDto
         {
@@ -93,7 +93,7 @@ public sealed class EnterpriseStrategyLineageE2ETests
             ContributionType = "Supports",
             Status = "Active"
         }, "tester", "corr");
-        Assert.True(connect.IsSuccess);
+        Assert.True(connect.Success);
 
         var initiative = await services.Initiatives.UpsertStrategyLinkAsync("init-001", new InitiativeStrategyLinkViewDto
         {
@@ -104,7 +104,7 @@ public sealed class EnterpriseStrategyLineageE2ETests
             ContributionWeight = 50,
             SponsoringCompanyId = "cmp-001"
         }, 0, "tester", "corr");
-        Assert.True(initiative.IsSuccess);
+        Assert.True(initiative.Success);
 
         var project = await services.Projects.UpsertStrategyLinkAsync("prj-001", new ProjectStrategyLinkViewDto
         {
@@ -114,13 +114,13 @@ public sealed class EnterpriseStrategyLineageE2ETests
             ContributionNote = "Delivery linkage",
             DeliveryCompanyId = "cmp-001"
         }, 0, "tester", "corr");
-        Assert.True(project.IsSuccess);
+        Assert.True(project.Success);
 
         var lineage = await services.Projects.UpstreamLineageAsync("prj-001");
-        Assert.True(lineage.IsSuccess);
-        Assert.Contains("goal-e2e-1", lineage.Value!, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("obj-e2e-1", lineage.Value!, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("init-001", lineage.Value!, StringComparison.OrdinalIgnoreCase);
+        Assert.True(lineage.Success);
+        Assert.Contains("goal-e2e-1", lineage.Data!, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("obj-e2e-1", lineage.Data!, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("init-001", lineage.Data!, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public sealed class EnterpriseStrategyLineageE2ETests
             BuildValidObjective("o1", "g1", "O1", 2027, 2028),
             "tester",
             "corr");
-        Assert.True(objective.IsSuccess);
+        Assert.True(objective.Success);
         await services.Connections.CreateAsync(new StrategyConnectionDto { Id = "edge-1", FromType = "Goal", FromId = "g1", ToType = "Objective", ToId = "o1", RelationshipType = "Supports", ContributionType = "Supports" }, "tester", "corr");
 
         var invalid = await services.Connections.CreateAsync(new StrategyConnectionDto
@@ -165,8 +165,8 @@ public sealed class EnterpriseStrategyLineageE2ETests
             ContributionType = "Supports"
         }, "tester", "corr");
 
-        Assert.False(invalid.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, invalid.ErrorCode);
+        Assert.False(invalid.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, invalid.Error?.Code);
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public sealed class EnterpriseStrategyLineageE2ETests
             BuildValidObjective("o2", "g2", "O2", 2027, 2028),
             "tester",
             "corr");
-        Assert.True(objective.IsSuccess);
+        Assert.True(objective.Success);
         var link = await services.Initiatives.UpsertStrategyLinkAsync("init-001", new InitiativeStrategyLinkViewDto
         {
             InitiativeId = "init-001",
@@ -205,7 +205,7 @@ public sealed class EnterpriseStrategyLineageE2ETests
             StrategyLinkStatus = "Linked",
             SponsoringCompanyId = "cmp-001"
         }, 0, "tester", "corr");
-        Assert.True(link.IsSuccess);
+        Assert.True(link.Success);
 
         var stale = await services.Initiatives.UpsertStrategyLinkAsync("init-001", new InitiativeStrategyLinkViewDto
         {
@@ -215,8 +215,8 @@ public sealed class EnterpriseStrategyLineageE2ETests
             Version = 1,
             SponsoringCompanyId = "cmp-001"
         }, 99, "tester", "corr");
-        Assert.False(stale.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.StaleVersion, stale.ErrorCode);
+        Assert.False(stale.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.StaleVersion, stale.Error?.Code);
 
         var auth = new DefaultEnterpriseStrategyAuthorizationService();
         var principal = new ClaimsPrincipal(new ClaimsIdentity());
@@ -300,10 +300,10 @@ public sealed class EnterpriseStrategyLineageE2ETests
         var syncInitiative = await services.Initiatives.SyncAsync("corr-i", "tester");
         var syncProject = await services.Projects.SyncAsync("corr-p", "tester");
 
-        Assert.False(syncInitiative.IsSuccess);
-        Assert.False(syncProject.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.DependencyUnavailable, syncInitiative.ErrorCode);
-        Assert.Equal(EnterpriseStrategyErrorCodes.DependencyUnavailable, syncProject.ErrorCode);
+        Assert.False(syncInitiative.Success);
+        Assert.False(syncProject.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.DependencyUnavailable, syncInitiative.Error?.Code);
+        Assert.Equal(EnterpriseStrategyErrorCodes.DependencyUnavailable, syncProject.Error?.Code);
     }
 }
 

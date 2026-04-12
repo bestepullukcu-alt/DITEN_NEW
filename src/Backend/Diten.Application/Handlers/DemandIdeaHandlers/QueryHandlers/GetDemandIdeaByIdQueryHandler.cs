@@ -7,7 +7,7 @@ using MediatR;
 
 namespace Diten.Application.Handlers.DemandIdeaHandlers.QueryHandlers;
 
-public sealed class GetDemandIdeaByIdQueryHandler : IRequestHandler<GetDemandIdeaByIdQuery, Result<DemandIdeaResponseDto>>
+public sealed class GetDemandIdeaByIdQueryHandler : IRequestHandler<GetDemandIdeaByIdQuery, Response<DemandIdeaResponseDto>>
 {
     private readonly IRepository<DemandIdeaAggregate> _repository;
 
@@ -16,14 +16,14 @@ public sealed class GetDemandIdeaByIdQueryHandler : IRequestHandler<GetDemandIde
         _repository = repository;
     }
 
-    public async Task<Result<DemandIdeaResponseDto>> Handle(GetDemandIdeaByIdQuery request, CancellationToken cancellationToken)
+    public async Task<Response<DemandIdeaResponseDto>> Handle(GetDemandIdeaByIdQuery request, CancellationToken cancellationToken)
     {
         var entity = await _repository.GetByIdAsync(request.Id);
         if (entity == null || entity.IsDeleted)
         {
-            return Result<DemandIdeaResponseDto>.Failure(ResultErrorCodes.NotFound);
+            return Response<DemandIdeaResponseDto>.Fail(ResultErrorCodes.NotFound);
         }
 
-        return Result<DemandIdeaResponseDto>.Success(DemandIdeaHandlerSupport.MapToDto(entity));
+        return Response<DemandIdeaResponseDto>.Ok(DemandIdeaHandlerSupport.MapToDto(entity));
     }
 }

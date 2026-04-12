@@ -4,7 +4,7 @@ using FluentValidation;
 
 namespace Diten.Application.Commands.TaskCommands;
 
-public class CreateTaskCommand : IRequest<ServiceResponse<string>>
+public class CreateTaskCommand : IRequest<Response<string>>
 {
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;

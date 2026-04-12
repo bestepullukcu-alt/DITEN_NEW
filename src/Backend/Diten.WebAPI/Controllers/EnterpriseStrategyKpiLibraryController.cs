@@ -23,57 +23,57 @@ public sealed class EnterpriseStrategyKpiLibraryController : EnterpriseStrategyA
     }
 
     [HttpGet("templates")]
-    public async Task<ActionResult<ApiResponseEnvelope<PagedResponseDto<KpiTemplateDto>>>> Templates([FromQuery] PagedRequestDto request, CancellationToken ct)
+    public async Task<ActionResult<Response<PagedResponseDto<KpiTemplateDto>>>> Templates([FromQuery] PagedRequestDto request, CancellationToken ct)
         => HandleResult(await _library.CatalogAsync(request, ct), _correlation.CorrelationId);
 
     [HttpGet("templates/{id}")]
-    public async Task<ActionResult<ApiResponseEnvelope<KpiTemplateDto>>> Template(string id, CancellationToken ct)
+    public async Task<ActionResult<Response<KpiTemplateDto>>> Template(string id, CancellationToken ct)
         => HandleResult(await _library.TemplateAsync(id, ct), _correlation.CorrelationId);
 
     [HttpPost("templates/{id}/clone")]
-    public async Task<ActionResult<ApiResponseEnvelope<KpiTemplateDto>>> Clone(string id, CancellationToken ct)
+    public async Task<ActionResult<Response<KpiTemplateDto>>> Clone(string id, CancellationToken ct)
     {
         if (!AllowRole("Admin", "Strategy Architect")) return ForbidEnvelope<KpiTemplateDto>("Clone requires admin or strategy architect role.");
         return HandleResult(await _library.CloneTemplateAsync(id, User?.Identity?.Name ?? "anonymous", _correlation.CorrelationId, ct), _correlation.CorrelationId);
     }
 
     [HttpPost("templates/{id}/lifecycle")]
-    public async Task<ActionResult<ApiResponseEnvelope<KpiTemplateDto>>> Lifecycle(string id, [FromBody] KpiLifecycleActionRequestDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<KpiTemplateDto>>> Lifecycle(string id, [FromBody] KpiLifecycleActionRequestDto body, CancellationToken ct)
     {
         if (!AllowRole("Admin", "Strategy Architect")) return ForbidEnvelope<KpiTemplateDto>("Lifecycle actions require admin or strategy architect role.");
         return HandleResult(await _library.LifecycleAsync(id, body.Action, User?.Identity?.Name ?? "anonymous", _correlation.CorrelationId, ct), _correlation.CorrelationId);
     }
 
     [HttpGet("threshold-models")]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<KpiThresholdModelDto>>>> ThresholdModels(CancellationToken ct)
+    public async Task<ActionResult<Response<IReadOnlyList<KpiThresholdModelDto>>>> ThresholdModels(CancellationToken ct)
         => HandleResult(await _library.ThresholdModelsAsync(ct), _correlation.CorrelationId);
 
     [HttpGet("threshold-models/{idOrCode}")]
-    public async Task<ActionResult<ApiResponseEnvelope<KpiThresholdModelDto>>> ThresholdModel(string idOrCode, CancellationToken ct)
+    public async Task<ActionResult<Response<KpiThresholdModelDto>>> ThresholdModel(string idOrCode, CancellationToken ct)
         => HandleResult(await _library.ThresholdModelAsync(idOrCode, ct), _correlation.CorrelationId);
 
     [HttpGet("packs")]
-    public async Task<ActionResult<ApiResponseEnvelope<PagedResponseDto<KpiScorecardPackDto>>>> Packs([FromQuery] PagedRequestDto request, CancellationToken ct)
+    public async Task<ActionResult<Response<PagedResponseDto<KpiScorecardPackDto>>>> Packs([FromQuery] PagedRequestDto request, CancellationToken ct)
         => HandleResult(await _library.PacksAsync(request, ct), _correlation.CorrelationId);
 
     [HttpGet("packs/{id}")]
-    public async Task<ActionResult<ApiResponseEnvelope<KpiScorecardPackDto>>> Pack(string id, CancellationToken ct)
+    public async Task<ActionResult<Response<KpiScorecardPackDto>>> Pack(string id, CancellationToken ct)
         => HandleResult(await _library.PackAsync(id, ct), _correlation.CorrelationId);
 
     [HttpGet("packs/{id}/items")]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<KpiScorecardPackItemDto>>>> PackItems(string id, CancellationToken ct)
+    public async Task<ActionResult<Response<IReadOnlyList<KpiScorecardPackItemDto>>>> PackItems(string id, CancellationToken ct)
         => HandleResult(await _library.PackItemsAsync(id, ct), _correlation.CorrelationId);
 
     [HttpGet("governance/summary")]
-    public async Task<ActionResult<ApiResponseEnvelope<KpiGovernanceSummaryDto>>> GovernanceSummary(CancellationToken ct)
+    public async Task<ActionResult<Response<KpiGovernanceSummaryDto>>> GovernanceSummary(CancellationToken ct)
         => HandleResult(await _library.GovernanceSummaryAsync(ct), _correlation.CorrelationId);
 
     [HttpGet("governance/exceptions")]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<KpiGovernanceExceptionDto>>>> GovernanceExceptions(CancellationToken ct)
+    public async Task<ActionResult<Response<IReadOnlyList<KpiGovernanceExceptionDto>>>> GovernanceExceptions(CancellationToken ct)
         => HandleResult(await _library.GovernanceExceptionsAsync(ct), _correlation.CorrelationId);
 
     [HttpGet("governance/actions")]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<KpiGovernanceActionAggregate>>>> GovernanceActions(CancellationToken ct)
+    public async Task<ActionResult<Response<IReadOnlyList<KpiGovernanceActionAggregate>>>> GovernanceActions(CancellationToken ct)
         => HandleResult(await _library.GovernanceActionsAsync(ct), _correlation.CorrelationId);
 
     private bool AllowRole(params string[] roles)
@@ -84,9 +84,9 @@ public sealed class EnterpriseStrategyKpiLibraryController : EnterpriseStrategyA
         return currentRoles.Any(r => roles.Contains(r, StringComparer.OrdinalIgnoreCase));
     }
 
-    private ActionResult<ApiResponseEnvelope<T>> ForbidEnvelope<T>(string message)
+    private ActionResult<Response<T>> ForbidEnvelope<T>(string message)
     {
-        var payload = ApiResponseEnvelope<T>.Fail(_correlation.CorrelationId, EnterpriseStrategyErrorCodes.Forbidden, new Dictionary<string, List<string>>
+        var payload = Response<T>.Fail(EnterpriseStrategyErrorCodes.Forbidden, StatusCodes.Status403Forbidden, _correlation.CorrelationId, new Dictionary<string, List<string>>
         {
             ["general"] = new() { message }
         });

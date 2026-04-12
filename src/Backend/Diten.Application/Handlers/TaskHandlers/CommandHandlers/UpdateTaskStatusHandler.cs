@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Diten.Application.Handlers.TaskHandlers.CommandHandlers;
 
-public class UpdateTaskStatusHandler : IRequestHandler<UpdateTaskStatusCommand, ServiceResponse<bool>>
+public class UpdateTaskStatusHandler : IRequestHandler<UpdateTaskStatusCommand, Response<bool>>
 {
     private readonly ITaskRepository _taskRepository;
 
@@ -17,13 +17,13 @@ public class UpdateTaskStatusHandler : IRequestHandler<UpdateTaskStatusCommand, 
         _taskRepository = taskRepository;
     }
 
-    public async Task<ServiceResponse<bool>> Handle(UpdateTaskStatusCommand request, CancellationToken cancellationToken)
+    public async Task<Response<bool>> Handle(UpdateTaskStatusCommand request, CancellationToken cancellationToken)
     {
         var task = await _taskRepository.GetByIdAsync(request.Id);
 
         if (task == null)
         {
-            return ServiceResponse<bool>.ReturnError("Task not found.");
+            return Response<bool>.Fail(ResultErrorCodes.NotFound, 404);
         }
 
         task.Status = request.Status;
@@ -31,6 +31,6 @@ public class UpdateTaskStatusHandler : IRequestHandler<UpdateTaskStatusCommand, 
 
         await _taskRepository.UpdateAsync(task);
 
-        return ServiceResponse<bool>.ReturnSuccess(true, "Task status updated successfully.");
+        return Response<bool>.Ok(true);
     }
 }

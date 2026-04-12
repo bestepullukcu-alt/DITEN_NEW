@@ -11,45 +11,45 @@ namespace Diten.Application.EnterpriseStrategy.Services;
 
 public interface IGoalService
 {
-    Task<Result<PagedResponseDto<GoalDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
-    Task<Result<GoalDetailDto>> GetAsync(string goalId, CancellationToken cancellationToken = default);
-    Task<Result<GoalDto>> CreateAsync(GoalDto goal, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<GoalDto>> UpdateAsync(string goalId, GoalDto goal, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<GoalDto>> ChangeStatusAsync(string goalId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<GoalDto>> ArchiveAsync(string goalId, int expectedVersion, bool archiveGuardEnabled, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<GoalDto>> RestoreAsync(string goalId, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<ObjectiveDto>>> GetObjectivesAsync(string goalId, CancellationToken cancellationToken = default);
-    Task<Result<GoalSummaryDto>> GetSummaryAsync(string goalId, CancellationToken cancellationToken = default);
-    Task<Result<GoalPlanningContextDto>> ResolvePlanningContextAsync(string goalId, CancellationToken cancellationToken = default);
+    Task<Response<PagedResponseDto<GoalDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
+    Task<Response<GoalDetailDto>> GetAsync(string goalId, CancellationToken cancellationToken = default);
+    Task<Response<GoalDto>> CreateAsync(GoalDto goal, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<GoalDto>> UpdateAsync(string goalId, GoalDto goal, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<GoalDto>> ChangeStatusAsync(string goalId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<GoalDto>> ArchiveAsync(string goalId, int expectedVersion, bool archiveGuardEnabled, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<GoalDto>> RestoreAsync(string goalId, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<ObjectiveDto>>> GetObjectivesAsync(string goalId, CancellationToken cancellationToken = default);
+    Task<Response<GoalSummaryDto>> GetSummaryAsync(string goalId, CancellationToken cancellationToken = default);
+    Task<Response<GoalPlanningContextDto>> ResolvePlanningContextAsync(string goalId, CancellationToken cancellationToken = default);
 }
 
 public interface IObjectiveService
 {
-    Task<Result<PagedResponseDto<ObjectiveDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
-    Task<Result<ObjectiveDetailDto>> GetAsync(string objectiveId, CancellationToken cancellationToken = default);
-    Task<Result<ObjectiveDto>> CreateAsync(ObjectiveDto objective, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<ObjectiveDto>> UpdateAsync(string objectiveId, ObjectiveDto objective, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<ObjectiveDto>> ChangeStatusAsync(string objectiveId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<ObjectiveDto>> ArchiveAsync(string objectiveId, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<ObjectiveDto>> RestoreAsync(string objectiveId, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<InitiativeStrategyLinkViewDto>>> GetInitiativesAsync(string objectiveId, CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<ProjectStrategyLinkViewDto>>> GetProjectsAsync(string objectiveId, CancellationToken cancellationToken = default);
-    Task<Result<ObjectiveAlignmentSummaryDto>> GetAlignmentSummaryAsync(string objectiveId, CancellationToken cancellationToken = default);
+    Task<Response<PagedResponseDto<ObjectiveDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
+    Task<Response<ObjectiveDetailDto>> GetAsync(string objectiveId, CancellationToken cancellationToken = default);
+    Task<Response<ObjectiveDto>> CreateAsync(ObjectiveDto objective, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<ObjectiveDto>> UpdateAsync(string objectiveId, ObjectiveDto objective, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<ObjectiveDto>> ChangeStatusAsync(string objectiveId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<ObjectiveDto>> ArchiveAsync(string objectiveId, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<ObjectiveDto>> RestoreAsync(string objectiveId, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<InitiativeStrategyLinkViewDto>>> GetInitiativesAsync(string objectiveId, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<ProjectStrategyLinkViewDto>>> GetProjectsAsync(string objectiveId, CancellationToken cancellationToken = default);
+    Task<Response<ObjectiveAlignmentSummaryDto>> GetAlignmentSummaryAsync(string objectiveId, CancellationToken cancellationToken = default);
 }
 
 public interface IConnectionService
 {
-    Task<Result<PagedResponseDto<StrategyConnectionDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
-    Task<Result<StrategyConnectionDto>> GetAsync(string connectionId, CancellationToken cancellationToken = default);
-    Task<Result<StrategyConnectionDto>> CreateAsync(StrategyConnectionDto connection, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<StrategyConnectionDto>> UpdateAsync(string connectionId, StrategyConnectionDto connection, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<StrategyConnectionDto>> ChangeStatusAsync(string connectionId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<bool>> DeleteAsync(string connectionId, CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<ConnectionTreeNodeDto>>> TreeAsync(CancellationToken cancellationToken = default);
-    Task<Result<ConnectionGraphViewDto>> GraphAsync(CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<ConnectionMatrixCellDto>>> MatrixAsync(string mode, CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<CoverageGapDto>>> CoverageGapsAsync(CancellationToken cancellationToken = default);
-    Task<Result<ConnectionGraphViewDto>> ValidateGraphAsync(CancellationToken cancellationToken = default);
+    Task<Response<PagedResponseDto<StrategyConnectionDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
+    Task<Response<StrategyConnectionDto>> GetAsync(string connectionId, CancellationToken cancellationToken = default);
+    Task<Response<StrategyConnectionDto>> CreateAsync(StrategyConnectionDto connection, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<StrategyConnectionDto>> UpdateAsync(string connectionId, StrategyConnectionDto connection, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<StrategyConnectionDto>> ChangeStatusAsync(string connectionId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<bool>> DeleteAsync(string connectionId, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<ConnectionTreeNodeDto>>> TreeAsync(CancellationToken cancellationToken = default);
+    Task<Response<ConnectionGraphViewDto>> GraphAsync(CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<ConnectionMatrixCellDto>>> MatrixAsync(string mode, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<CoverageGapDto>>> CoverageGapsAsync(CancellationToken cancellationToken = default);
+    Task<Response<ConnectionGraphViewDto>> ValidateGraphAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed class GoalService : IGoalService
@@ -80,7 +80,7 @@ public sealed class GoalService : IGoalService
         _goalTemplateSnapshot = goalTemplateSnapshot;
     }
 
-    public async Task<Result<PagedResponseDto<GoalDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<Response<PagedResponseDto<GoalDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
     {
         var rows = await _goals.ListAsync(cancellationToken);
         var objectives = await _objectives.ListAsync(cancellationToken);
@@ -123,15 +123,15 @@ public sealed class GoalService : IGoalService
         var size = Math.Clamp(request.PageSize, 1, 10_000);
         var items = query.Skip((page - 1) * size).Take(size).Select(x => x.ToDto()).ToList();
 
-        return Result<PagedResponseDto<GoalDto>>.Success(new PagedResponseDto<GoalDto> { Page = page, PageSize = size, TotalCount = total, Items = items });
+        return Response<PagedResponseDto<GoalDto>>.Ok(new PagedResponseDto<GoalDto> { Page = page, PageSize = size, TotalCount = total, Items = items });
     }
 
-    public async Task<Result<GoalDetailDto>> GetAsync(string goalId, CancellationToken cancellationToken = default)
+    public async Task<Response<GoalDetailDto>> GetAsync(string goalId, CancellationToken cancellationToken = default)
     {
         var goal = await _goals.GetByIdAsync(goalId, cancellationToken);
-        if (goal is null) return Result<GoalDetailDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (goal is null) return Response<GoalDetailDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         var summary = await GetSummaryInternal(goalId, cancellationToken);
-        return Result<GoalDetailDto>.Success(new GoalDetailDto
+        return Response<GoalDetailDto>.Ok(new GoalDetailDto
         {
             Goal = goal.ToDto(),
             ChildObjectivesSummary = summary.ChildObjectivesSummary,
@@ -141,7 +141,7 @@ public sealed class GoalService : IGoalService
         });
     }
 
-    public async Task<Result<GoalDto>> CreateAsync(GoalDto goal, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<GoalDto>> CreateAsync(GoalDto goal, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         goal.Version = 1;
         NormalizeGoalPlanningDates(goal);
@@ -192,15 +192,15 @@ public sealed class GoalService : IGoalService
             }
 
             if (string.IsNullOrWhiteSpace(goal.Id))
-                return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.InternalError, new() { ["id"] = new() { "Could not allocate a unique goal id." } });
+                return Response<GoalDto>.Fail(EnterpriseStrategyErrorCodes.InternalError, new() { ["id"] = new() { "Could not allocate a unique goal id." } });
         }
         else if (await _goals.ExistsAsync(goal.Id, cancellationToken))
-            return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["id"] = new() { "Goal id must be unique." } });
+            return Response<GoalDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["id"] = new() { "Goal id must be unique." } });
 
         var validation = EnterpriseStrategyValidators.ValidateGoal(goal);
-        if (validation.Count > 0) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validation);
+        if (validation.Count > 0) return Response<GoalDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, validation);
         var planningValidation = await ValidateGoalStrategyPeriodAssignmentAsync(goal, null, cancellationToken);
-        if (planningValidation.Count > 0) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, planningValidation);
+        if (planningValidation.Count > 0) return Response<GoalDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, planningValidation);
 
         var aggregate = ToAggregate(goal, actor);
         await _goals.AddAsync(aggregate, cancellationToken);
@@ -220,13 +220,13 @@ public sealed class GoalService : IGoalService
 
         var createdDto = aggregate.ToDto();
         createdDto.SavedTemplateId = savedTemplateId;
-        return Result<GoalDto>.Success(createdDto);
+        return Response<GoalDto>.Ok(createdDto);
     }
 
-    public async Task<Result<GoalDto>> UpdateAsync(string goalId, GoalDto goal, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<GoalDto>> UpdateAsync(string goalId, GoalDto goal, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var aggregate = await _goals.GetByIdAsync(goalId, cancellationToken);
-        if (aggregate is null) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (aggregate is null) return Response<GoalDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (EnterpriseStrategyResult.IsStaleWrite(expectedVersion, aggregate.Version)) return EnterpriseStrategyResult.StaleVersion<GoalDto>();
 
         NormalizeGoalPlanningDates(goal);
@@ -239,9 +239,9 @@ public sealed class GoalService : IGoalService
         }
 
         var validation = EnterpriseStrategyValidators.ValidateGoal(goal);
-        if (validation.Count > 0) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validation);
+        if (validation.Count > 0) return Response<GoalDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, validation);
         var planningValidation = await ValidateGoalStrategyPeriodAssignmentAsync(goal, aggregate.StrategyPeriodId, cancellationToken);
-        if (planningValidation.Count > 0) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, planningValidation);
+        if (planningValidation.Count > 0) return Response<GoalDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, planningValidation);
 
         var before = aggregate.Name;
         MapInto(aggregate, goal, actor);
@@ -264,13 +264,13 @@ public sealed class GoalService : IGoalService
 
         var updatedDto = aggregate.ToDto();
         updatedDto.SavedTemplateId = savedTemplateId;
-        return Result<GoalDto>.Success(updatedDto);
+        return Response<GoalDto>.Ok(updatedDto);
     }
 
-    public async Task<Result<GoalDto>> ChangeStatusAsync(string goalId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<GoalDto>> ChangeStatusAsync(string goalId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var aggregate = await _goals.GetByIdAsync(goalId, cancellationToken);
-        if (aggregate is null) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (aggregate is null) return Response<GoalDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (EnterpriseStrategyResult.IsStaleWrite(expectedVersion, aggregate.Version)) return EnterpriseStrategyResult.StaleVersion<GoalDto>();
 
         aggregate.Status = status;
@@ -278,24 +278,24 @@ public sealed class GoalService : IGoalService
         aggregate.UpdatedBy = actor;
         aggregate.UpdatedAt = DateTime.UtcNow;
         var validation = EnterpriseStrategyValidators.ValidateGoal(aggregate.ToDto());
-        if (validation.Count > 0) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validation);
+        if (validation.Count > 0) return Response<GoalDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, validation);
 
         await _goals.UpdateAsync(aggregate, cancellationToken);
         await EmitAudit(actor, correlationId, aggregate.Id, EnterpriseStrategyEventNames.GoalStatusChanged, "", status, cancellationToken);
-        return Result<GoalDto>.Success(aggregate.ToDto());
+        return Response<GoalDto>.Ok(aggregate.ToDto());
     }
 
-    public async Task<Result<GoalDto>> ArchiveAsync(string goalId, int expectedVersion, bool archiveGuardEnabled, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<GoalDto>> ArchiveAsync(string goalId, int expectedVersion, bool archiveGuardEnabled, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var aggregate = await _goals.GetByIdAsync(goalId, cancellationToken);
-        if (aggregate is null) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (aggregate is null) return Response<GoalDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (EnterpriseStrategyResult.IsStaleWrite(expectedVersion, aggregate.Version)) return EnterpriseStrategyResult.StaleVersion<GoalDto>();
 
         if (archiveGuardEnabled)
         {
             var hasActiveObjectives = (await _objectives.ListAsync(cancellationToken)).Any(x => x.ParentGoalId == goalId && string.Equals(x.Status, "Active", StringComparison.OrdinalIgnoreCase));
             if (hasActiveObjectives)
-                return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["status"] = new() { "Cannot archive a goal with active objectives." } });
+                return Response<GoalDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["status"] = new() { "Cannot archive a goal with active objectives." } });
         }
 
         aggregate.Status = "Archived";
@@ -305,13 +305,13 @@ public sealed class GoalService : IGoalService
         aggregate.UpdatedAt = DateTime.UtcNow;
         await _goals.UpdateAsync(aggregate, cancellationToken);
         await EmitAudit(actor, correlationId, aggregate.Id, EnterpriseStrategyEventNames.GoalArchived, "", aggregate.Status, cancellationToken);
-        return Result<GoalDto>.Success(aggregate.ToDto());
+        return Response<GoalDto>.Ok(aggregate.ToDto());
     }
 
-    public async Task<Result<GoalDto>> RestoreAsync(string goalId, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<GoalDto>> RestoreAsync(string goalId, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var aggregate = await _goals.GetByIdAsync(goalId, cancellationToken);
-        if (aggregate is null) return Result<GoalDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (aggregate is null) return Response<GoalDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (EnterpriseStrategyResult.IsStaleWrite(expectedVersion, aggregate.Version)) return EnterpriseStrategyResult.StaleVersion<GoalDto>();
 
         aggregate.Status = "Draft";
@@ -321,27 +321,27 @@ public sealed class GoalService : IGoalService
         aggregate.UpdatedAt = DateTime.UtcNow;
         await _goals.UpdateAsync(aggregate, cancellationToken);
         await EmitAudit(actor, correlationId, aggregate.Id, EnterpriseStrategyEventNames.GoalRestored, "", aggregate.Status, cancellationToken);
-        return Result<GoalDto>.Success(aggregate.ToDto());
+        return Response<GoalDto>.Ok(aggregate.ToDto());
     }
 
-    public async Task<Result<IReadOnlyList<ObjectiveDto>>> GetObjectivesAsync(string goalId, CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<ObjectiveDto>>> GetObjectivesAsync(string goalId, CancellationToken cancellationToken = default)
     {
         var all = await _objectives.ListAsync(cancellationToken);
-        return Result<IReadOnlyList<ObjectiveDto>>.Success(all.Where(x => x.ParentGoalId == goalId).Select(x => x.ToDto()).ToList());
+        return Response<IReadOnlyList<ObjectiveDto>>.Ok(all.Where(x => x.ParentGoalId == goalId).Select(x => x.ToDto()).ToList());
     }
 
-    public async Task<Result<GoalSummaryDto>> GetSummaryAsync(string goalId, CancellationToken cancellationToken = default)
+    public async Task<Response<GoalSummaryDto>> GetSummaryAsync(string goalId, CancellationToken cancellationToken = default)
     {
         var goal = await _goals.GetByIdAsync(goalId, cancellationToken);
-        if (goal is null) return Result<GoalSummaryDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
-        return Result<GoalSummaryDto>.Success(await GetSummaryInternal(goalId, cancellationToken));
+        if (goal is null) return Response<GoalSummaryDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
+        return Response<GoalSummaryDto>.Ok(await GetSummaryInternal(goalId, cancellationToken));
     }
 
-    public async Task<Result<GoalPlanningContextDto>> ResolvePlanningContextAsync(string goalId, CancellationToken cancellationToken = default)
+    public async Task<Response<GoalPlanningContextDto>> ResolvePlanningContextAsync(string goalId, CancellationToken cancellationToken = default)
     {
         var goal = await _goals.GetByIdAsync(goalId, cancellationToken);
         if (goal is null)
-            return Result<GoalPlanningContextDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+            return Response<GoalPlanningContextDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
 
         return await GoalPlanningContextResolver.ResolveForGoalAsync(goal, _strategyPeriods, cancellationToken);
     }
@@ -650,7 +650,7 @@ public sealed class ObjectiveService : IObjectiveService
         _audit = audit;
     }
 
-    public async Task<Result<PagedResponseDto<ObjectiveDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<Response<PagedResponseDto<ObjectiveDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
     {
         var rows = await _objectives.ListAsync(cancellationToken);
         var initiatives = await _initiativeLinks.ListAsync(cancellationToken);
@@ -693,18 +693,18 @@ public sealed class ObjectiveService : IObjectiveService
         var page = Math.Max(1, request.Page);
         var size = Math.Clamp(request.PageSize, 1, 10_000);
         var items = query.Skip((page - 1) * size).Take(size).Select(x => x.ToDto()).ToList();
-        return Result<PagedResponseDto<ObjectiveDto>>.Success(new PagedResponseDto<ObjectiveDto> { Page = page, PageSize = size, TotalCount = total, Items = items });
+        return Response<PagedResponseDto<ObjectiveDto>>.Ok(new PagedResponseDto<ObjectiveDto> { Page = page, PageSize = size, TotalCount = total, Items = items });
     }
 
-    public async Task<Result<ObjectiveDetailDto>> GetAsync(string objectiveId, CancellationToken cancellationToken = default)
+    public async Task<Response<ObjectiveDetailDto>> GetAsync(string objectiveId, CancellationToken cancellationToken = default)
     {
         var objective = await _objectives.GetByIdAsync(objectiveId, cancellationToken);
-        if (objective is null) return Result<ObjectiveDetailDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (objective is null) return Response<ObjectiveDetailDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         var parentGoal = await _goals.GetByIdAsync(objective.ParentGoalId, cancellationToken);
         var initiatives = await _initiativeLinks.ListByObjectiveIdAsync(objectiveId, cancellationToken);
         var projects = await _projectLinks.ListByObjectiveIdAsync(objectiveId, cancellationToken);
         var alignment = await GetAlignmentSummaryAsync(objectiveId, cancellationToken);
-        return Result<ObjectiveDetailDto>.Success(new ObjectiveDetailDto
+        return Response<ObjectiveDetailDto>.Ok(new ObjectiveDetailDto
         {
             Objective = objective.ToDto(),
             ParentGoal = parentGoal?.ToDto(),
@@ -729,12 +729,12 @@ public sealed class ObjectiveService : IObjectiveService
                 SyncedAt = x.SyncedAt,
                 SyncFreshness = x.SyncedAt.HasValue && x.SyncedAt.Value >= DateTime.UtcNow.AddHours(-24) ? "Fresh" : "Stale"
             }).ToList(),
-            AlignmentSummary = alignment.Value ?? new ObjectiveAlignmentSummaryDto(),
+            AlignmentSummary = alignment.Data ?? new ObjectiveAlignmentSummaryDto(),
             AuditSummary = $"v{objective.Version} updated {objective.UpdatedAt:O}"
         });
     }
 
-    public async Task<Result<ObjectiveDto>> CreateAsync(ObjectiveDto objective, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<ObjectiveDto>> CreateAsync(ObjectiveDto objective, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         objective.Status = "Draft";
         if (string.IsNullOrWhiteSpace(objective.ApprovalStatus))
@@ -765,47 +765,47 @@ public sealed class ObjectiveService : IObjectiveService
             }
 
             if (string.IsNullOrWhiteSpace(objective.Id))
-                return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.InternalError, new() { ["id"] = new() { "Could not allocate a unique objective id." } });
+                return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.InternalError, new() { ["id"] = new() { "Could not allocate a unique objective id." } });
         }
 
         var parent = await _goals.GetByIdAsync(objective.ParentGoalId, cancellationToken);
-        if (parent is null) return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal must exist." } });
+        if (parent is null) return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal must exist." } });
         if (string.IsNullOrWhiteSpace(parent.StrategyPeriodId))
-            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal must be linked to an Active strategy period before creating objectives." } });
+            return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal must be linked to an Active strategy period before creating objectives." } });
 
         var planningContextResult = await GoalPlanningContextResolver.ResolveForGoalAsync(parent, _strategyPeriods, cancellationToken);
-        if (!planningContextResult.IsSuccess)
-            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, planningContextResult.Errors);
-        if (!string.Equals(planningContextResult.Value!.StrategyPeriodStatus, "Active", StringComparison.OrdinalIgnoreCase))
-            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal strategy period must be Active." } });
+        if (!planningContextResult.Success)
+            return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, planningContextResult.Error?.Details);
+        if (!string.Equals(planningContextResult.Data!.StrategyPeriodStatus, "Active", StringComparison.OrdinalIgnoreCase))
+            return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal strategy period must be Active." } });
 
-        ApplyParentDerivedObjectiveDefaults(parent, planningContextResult.Value!, objective);
+        ApplyParentDerivedObjectiveDefaults(parent, planningContextResult.Data!, objective);
         NormalizeObjectiveYearlyStructures(objective);
         var validation = EnterpriseStrategyValidators.ValidateObjective(objective);
-        if (validation.Count > 0) return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validation);
+        if (validation.Count > 0) return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, validation);
         if (!IsObjectiveTypeCompatibleWithGoal(parent, objective))
-            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["type"] = new() { "Objective type is not compatible with selected parent goal type." } });
+            return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["type"] = new() { "Objective type is not compatible with selected parent goal type." } });
         if (!IsObjectiveDatesWithinGoal(parent, objective))
-            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["timeHorizon"] = new() { "Objective Start Date and End Date must fall within the Parent Goal planning horizon." } });
+            return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["timeHorizon"] = new() { "Objective Start Date and End Date must fall within the Parent Goal planning horizon." } });
         if (!IsObjectiveScopeWithinGoal(parent, objective))
-            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["companyScope"] = new() { "Objective company scope cannot exceed parent goal scope." } });
+            return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["companyScope"] = new() { "Objective company scope cannot exceed parent goal scope." } });
         if (_duplicateNameGuardEnabled)
         {
             var existing = await _objectives.ListAsync(cancellationToken);
             if (existing.Any(x => x.ParentGoalId == objective.ParentGoalId && string.Equals(x.Name, objective.Name, StringComparison.OrdinalIgnoreCase)))
-                return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["name"] = new() { "Duplicate objective name under same goal." } });
+                return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["name"] = new() { "Duplicate objective name under same goal." } });
         }
 
         var aggregate = ToAggregate(objective, actor);
         await _objectives.AddAsync(aggregate, cancellationToken);
         await EmitAudit(actor, correlationId, aggregate.Id, EnterpriseStrategyEventNames.ObjectiveCreated, "", aggregate.Name, cancellationToken);
-        return Result<ObjectiveDto>.Success(aggregate.ToDto());
+        return Response<ObjectiveDto>.Ok(aggregate.ToDto());
     }
 
-    public async Task<Result<ObjectiveDto>> UpdateAsync(string objectiveId, ObjectiveDto objective, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<ObjectiveDto>> UpdateAsync(string objectiveId, ObjectiveDto objective, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var aggregate = await _objectives.GetByIdAsync(objectiveId, cancellationToken);
-        if (aggregate is null) return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (aggregate is null) return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (EnterpriseStrategyResult.IsStaleWrite(expectedVersion, aggregate.Version)) return EnterpriseStrategyResult.StaleVersion<ObjectiveDto>();
 
         objective.CoOwnerIds = NormalizeIds(objective.CoOwnerIds);
@@ -821,31 +821,31 @@ public sealed class ObjectiveService : IObjectiveService
         objective.ApprovedBy = aggregate.ApprovedBy;
         objective.ApprovedOn = aggregate.ApprovedOn;
         var parent = await _goals.GetByIdAsync(objective.ParentGoalId, cancellationToken);
-        if (parent is null) return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal must exist." } });
+        if (parent is null) return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal must exist." } });
         if (string.IsNullOrWhiteSpace(parent.StrategyPeriodId))
-            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal must be linked to an Active strategy period before updating objectives." } });
+            return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal must be linked to an Active strategy period before updating objectives." } });
 
         var planningContextResult = await GoalPlanningContextResolver.ResolveForGoalAsync(parent, _strategyPeriods, cancellationToken);
-        if (!planningContextResult.IsSuccess)
-            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, planningContextResult.Errors);
-        if (!string.Equals(planningContextResult.Value!.StrategyPeriodStatus, "Active", StringComparison.OrdinalIgnoreCase))
-            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal strategy period must be Active." } });
+        if (!planningContextResult.Success)
+            return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, planningContextResult.Error?.Details);
+        if (!string.Equals(planningContextResult.Data!.StrategyPeriodStatus, "Active", StringComparison.OrdinalIgnoreCase))
+            return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentGoalId"] = new() { "Parent goal strategy period must be Active." } });
 
-        ApplyParentDerivedObjectiveDefaults(parent, planningContextResult.Value!, objective);
+        ApplyParentDerivedObjectiveDefaults(parent, planningContextResult.Data!, objective);
         NormalizeObjectiveYearlyStructures(objective);
         var validation = EnterpriseStrategyValidators.ValidateObjective(objective);
-        if (validation.Count > 0) return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validation);
+        if (validation.Count > 0) return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, validation);
         if (!IsObjectiveTypeCompatibleWithGoal(parent, objective))
-            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["type"] = new() { "Objective type is not compatible with selected parent goal type." } });
+            return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["type"] = new() { "Objective type is not compatible with selected parent goal type." } });
         if (!IsObjectiveDatesWithinGoal(parent, objective))
-            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["timeHorizon"] = new() { "Objective Start Date and End Date must fall within the Parent Goal planning horizon." } });
+            return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["timeHorizon"] = new() { "Objective Start Date and End Date must fall within the Parent Goal planning horizon." } });
         if (!IsObjectiveScopeWithinGoal(parent, objective))
-            return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["companyScope"] = new() { "Objective company scope cannot exceed parent goal scope." } });
+            return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["companyScope"] = new() { "Objective company scope cannot exceed parent goal scope." } });
         if (_duplicateNameGuardEnabled)
         {
             var existing = await _objectives.ListAsync(cancellationToken);
             if (existing.Any(x => x.Id != objectiveId && x.ParentGoalId == objective.ParentGoalId && string.Equals(x.Name, objective.Name, StringComparison.OrdinalIgnoreCase)))
-                return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["name"] = new() { "Duplicate objective name under same goal." } });
+                return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["name"] = new() { "Duplicate objective name under same goal." } });
         }
         if (!string.Equals(aggregate.ParentGoalId, objective.ParentGoalId, StringComparison.OrdinalIgnoreCase))
             await EmitAudit(actor, correlationId, aggregate.Id, EnterpriseStrategyEventNames.ObjectiveReparented, aggregate.ParentGoalId, objective.ParentGoalId, cancellationToken);
@@ -855,19 +855,19 @@ public sealed class ObjectiveService : IObjectiveService
         aggregate.UpdatedAt = DateTime.UtcNow;
         await _objectives.UpdateAsync(aggregate, cancellationToken);
         await EmitAudit(actor, correlationId, aggregate.Id, EnterpriseStrategyEventNames.ObjectiveUpdated, "", aggregate.Name, cancellationToken);
-        return Result<ObjectiveDto>.Success(aggregate.ToDto());
+        return Response<ObjectiveDto>.Ok(aggregate.ToDto());
     }
 
-    public async Task<Result<ObjectiveDto>> ChangeStatusAsync(string objectiveId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<ObjectiveDto>> ChangeStatusAsync(string objectiveId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var aggregate = await _objectives.GetByIdAsync(objectiveId, cancellationToken);
-        if (aggregate is null) return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (aggregate is null) return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (EnterpriseStrategyResult.IsStaleWrite(expectedVersion, aggregate.Version)) return EnterpriseStrategyResult.StaleVersion<ObjectiveDto>();
         if (string.Equals(status, "Active", StringComparison.OrdinalIgnoreCase))
         {
             var parent = await _goals.GetByIdAsync(aggregate.ParentGoalId, cancellationToken);
             if (parent is null || EnterpriseStrategyValidators.IsArchived(parent.Status))
-                return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["parentGoalId"] = new() { "Cannot activate objective under archived parent goal." } });
+                return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["parentGoalId"] = new() { "Cannot activate objective under archived parent goal." } });
         }
 
         aggregate.Status = status;
@@ -876,29 +876,29 @@ public sealed class ObjectiveService : IObjectiveService
         aggregate.Version++;
         await _objectives.UpdateAsync(aggregate, cancellationToken);
         await EmitAudit(actor, correlationId, aggregate.Id, EnterpriseStrategyEventNames.ObjectiveStatusChanged, "", status, cancellationToken);
-        return Result<ObjectiveDto>.Success(aggregate.ToDto());
+        return Response<ObjectiveDto>.Ok(aggregate.ToDto());
     }
 
-    public async Task<Result<ObjectiveDto>> ArchiveAsync(string objectiveId, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<ObjectiveDto>> ArchiveAsync(string objectiveId, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         return await ChangeStatusInternal(objectiveId, "Archived", expectedVersion, actor, EnterpriseStrategyEventNames.ObjectiveArchived, correlationId, cancellationToken);
     }
 
-    public async Task<Result<ObjectiveDto>> RestoreAsync(string objectiveId, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<ObjectiveDto>> RestoreAsync(string objectiveId, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         return await ChangeStatusInternal(objectiveId, "Draft", expectedVersion, actor, EnterpriseStrategyEventNames.ObjectiveRestored, correlationId, cancellationToken);
     }
 
-    public async Task<Result<IReadOnlyList<InitiativeStrategyLinkViewDto>>> GetInitiativesAsync(string objectiveId, CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<InitiativeStrategyLinkViewDto>>> GetInitiativesAsync(string objectiveId, CancellationToken cancellationToken = default)
     {
         var rows = await _initiativeLinks.ListByObjectiveIdAsync(objectiveId, cancellationToken);
-        return Result<IReadOnlyList<InitiativeStrategyLinkViewDto>>.Success(rows.Select(MapInitiativeReference).ToList());
+        return Response<IReadOnlyList<InitiativeStrategyLinkViewDto>>.Ok(rows.Select(MapInitiativeReference).ToList());
     }
 
-    public async Task<Result<IReadOnlyList<ProjectStrategyLinkViewDto>>> GetProjectsAsync(string objectiveId, CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<ProjectStrategyLinkViewDto>>> GetProjectsAsync(string objectiveId, CancellationToken cancellationToken = default)
     {
         var rows = await _projectLinks.ListByObjectiveIdAsync(objectiveId, cancellationToken);
-        return Result<IReadOnlyList<ProjectStrategyLinkViewDto>>.Success(rows.Select(x => new ProjectStrategyLinkViewDto
+        return Response<IReadOnlyList<ProjectStrategyLinkViewDto>>.Ok(rows.Select(x => new ProjectStrategyLinkViewDto
         {
             LinkId = x.Id,
             ProjectId = x.ProjectId,
@@ -920,11 +920,11 @@ public sealed class ObjectiveService : IObjectiveService
         }).ToList());
     }
 
-    public async Task<Result<ObjectiveAlignmentSummaryDto>> GetAlignmentSummaryAsync(string objectiveId, CancellationToken cancellationToken = default)
+    public async Task<Response<ObjectiveAlignmentSummaryDto>> GetAlignmentSummaryAsync(string objectiveId, CancellationToken cancellationToken = default)
     {
         var initiatives = await _initiativeLinks.ListByObjectiveIdAsync(objectiveId, cancellationToken);
         var projects = await _projectLinks.ListByObjectiveIdAsync(objectiveId, cancellationToken);
-        return Result<ObjectiveAlignmentSummaryDto>.Success(new ObjectiveAlignmentSummaryDto
+        return Response<ObjectiveAlignmentSummaryDto>.Ok(new ObjectiveAlignmentSummaryDto
         {
             ObjectiveId = objectiveId,
             LinkedInitiativesCount = initiatives.Count,
@@ -1034,10 +1034,10 @@ public sealed class ObjectiveService : IObjectiveService
         return contributionReady ? "Planning Ready" : "Draft Ready";
     }
 
-    private async Task<Result<ObjectiveDto>> ChangeStatusInternal(string objectiveId, string status, int expectedVersion, string actor, string eventName, string correlationId, CancellationToken cancellationToken)
+    private async Task<Response<ObjectiveDto>> ChangeStatusInternal(string objectiveId, string status, int expectedVersion, string actor, string eventName, string correlationId, CancellationToken cancellationToken)
     {
         var aggregate = await _objectives.GetByIdAsync(objectiveId, cancellationToken);
-        if (aggregate is null) return Result<ObjectiveDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (aggregate is null) return Response<ObjectiveDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (EnterpriseStrategyResult.IsStaleWrite(expectedVersion, aggregate.Version)) return EnterpriseStrategyResult.StaleVersion<ObjectiveDto>();
         aggregate.Status = status;
         aggregate.UpdatedAt = DateTime.UtcNow;
@@ -1046,7 +1046,7 @@ public sealed class ObjectiveService : IObjectiveService
         aggregate.Version++;
         await _objectives.UpdateAsync(aggregate, cancellationToken);
         await EmitAudit(actor, correlationId, aggregate.Id, eventName, "", status, cancellationToken);
-        return Result<ObjectiveDto>.Success(aggregate.ToDto());
+        return Response<ObjectiveDto>.Ok(aggregate.ToDto());
     }
 
     private async Task EmitAudit(string actor, string correlationId, string objectId, string action, string before, string after, CancellationToken cancellationToken)
@@ -1564,14 +1564,14 @@ public sealed class ObjectiveService : IObjectiveService
 
 internal static class GoalPlanningContextResolver
 {
-    public static async Task<Result<GoalPlanningContextDto>> ResolveForGoalAsync(
+    public static async Task<Response<GoalPlanningContextDto>> ResolveForGoalAsync(
         GoalAggregate goal,
         IStrategyPeriodRepository strategyPeriods,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(goal.StrategyPeriodId))
         {
-            return Result<GoalPlanningContextDto>.Failure(
+            return Response<GoalPlanningContextDto>.Fail(
                 EnterpriseStrategyErrorCodes.ValidationError,
                 new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
                 {
@@ -1582,7 +1582,7 @@ internal static class GoalPlanningContextResolver
         var period = await strategyPeriods.GetByIdAsync(goal.StrategyPeriodId.Trim(), cancellationToken);
         if (period is null)
         {
-            return Result<GoalPlanningContextDto>.Failure(
+            return Response<GoalPlanningContextDto>.Fail(
                 EnterpriseStrategyErrorCodes.ValidationError,
                 new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
                 {
@@ -1590,7 +1590,7 @@ internal static class GoalPlanningContextResolver
                 });
         }
 
-        return Result<GoalPlanningContextDto>.Success(ToContext(period));
+        return Response<GoalPlanningContextDto>.Ok(ToContext(period));
     }
 
     public static async Task<GoalPlanningContextDto?> TryResolveForGoalAsync(
@@ -1640,7 +1640,7 @@ public sealed class ConnectionService : IConnectionService
         _audit = audit;
     }
 
-    public async Task<Result<PagedResponseDto<StrategyConnectionDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<Response<PagedResponseDto<StrategyConnectionDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
     {
         var rows = await _connections.ListAsync(cancellationToken);
         IEnumerable<StrategyConnectionAggregate> query = rows;
@@ -1653,42 +1653,42 @@ public sealed class ConnectionService : IConnectionService
         var size = Math.Clamp(request.PageSize, 1, 200);
         var total = query.Count();
         var items = query.Skip((page - 1) * size).Take(size).Select(x => x.ToDto()).ToList();
-        return Result<PagedResponseDto<StrategyConnectionDto>>.Success(new PagedResponseDto<StrategyConnectionDto> { Page = page, PageSize = size, TotalCount = total, Items = items });
+        return Response<PagedResponseDto<StrategyConnectionDto>>.Ok(new PagedResponseDto<StrategyConnectionDto> { Page = page, PageSize = size, TotalCount = total, Items = items });
     }
 
-    public async Task<Result<StrategyConnectionDto>> GetAsync(string connectionId, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyConnectionDto>> GetAsync(string connectionId, CancellationToken cancellationToken = default)
     {
         var row = await _connections.GetByIdAsync(connectionId, cancellationToken);
-        return row is null ? Result<StrategyConnectionDto>.Failure(EnterpriseStrategyErrorCodes.NotFound) : Result<StrategyConnectionDto>.Success(row.ToDto());
+        return row is null ? Response<StrategyConnectionDto>.Fail(EnterpriseStrategyErrorCodes.NotFound) : Response<StrategyConnectionDto>.Ok(row.ToDto());
     }
 
-    public async Task<Result<StrategyConnectionDto>> CreateAsync(StrategyConnectionDto connection, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyConnectionDto>> CreateAsync(StrategyConnectionDto connection, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var validation = EnterpriseStrategyValidators.ValidateConnection(connection, _allowDirectGoalLinks);
         if (_evidenceRequiredForSensitiveChanges && string.IsNullOrWhiteSpace(connection.EvidenceReferencesJson))
             validation["evidence"] = new() { "Evidence reference is required for sensitive changes." };
-        if (validation.Count > 0) return Result<StrategyConnectionDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validation);
+        if (validation.Count > 0) return Response<StrategyConnectionDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, validation);
 
         var duplicate = await _connections.GetByEdgeAsync(connection.FromType, connection.FromId, connection.ToType, connection.ToId, cancellationToken);
-        if (duplicate is not null) return Result<StrategyConnectionDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["edge"] = new() { "Duplicate edge." } });
+        if (duplicate is not null) return Response<StrategyConnectionDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["edge"] = new() { "Duplicate edge." } });
 
         if (!await IsEndpointValid(connection, cancellationToken))
-            return Result<StrategyConnectionDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["edge"] = new() { "From/To entity does not exist." } });
+            return Response<StrategyConnectionDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["edge"] = new() { "From/To entity does not exist." } });
 
         var aggregate = ToAggregate(connection, actor);
         var all = await _connections.ListAsync(cancellationToken);
         if (EnterpriseStrategyValidators.IsCircularEdge(aggregate, all))
-            return Result<StrategyConnectionDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["graph"] = new() { "Circular lineage detected." } });
+            return Response<StrategyConnectionDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["graph"] = new() { "Circular lineage detected." } });
 
         await _connections.AddAsync(aggregate, cancellationToken);
         await EmitAudit(actor, correlationId, aggregate.Id, EnterpriseStrategyEventNames.ConnectionCreated, "", $"{aggregate.FromType}:{aggregate.FromId}->{aggregate.ToType}:{aggregate.ToId}", cancellationToken);
-        return Result<StrategyConnectionDto>.Success(aggregate.ToDto());
+        return Response<StrategyConnectionDto>.Ok(aggregate.ToDto());
     }
 
-    public async Task<Result<StrategyConnectionDto>> UpdateAsync(string connectionId, StrategyConnectionDto connection, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyConnectionDto>> UpdateAsync(string connectionId, StrategyConnectionDto connection, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var aggregate = await _connections.GetByIdAsync(connectionId, cancellationToken);
-        if (aggregate is null) return Result<StrategyConnectionDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (aggregate is null) return Response<StrategyConnectionDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (EnterpriseStrategyResult.IsStaleWrite(expectedVersion, aggregate.Version)) return EnterpriseStrategyResult.StaleVersion<StrategyConnectionDto>();
 
         var validation = EnterpriseStrategyValidators.ValidateConnection(connection, _allowDirectGoalLinks);
@@ -1697,7 +1697,7 @@ public sealed class ConnectionService : IConnectionService
         if (validation.Count > 0)
         {
             await EmitAudit(actor, correlationId, connectionId, EnterpriseStrategyEventNames.ConnectionValidationFailed, "", string.Join("; ", validation.SelectMany(x => x.Value)), cancellationToken);
-            return Result<StrategyConnectionDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validation);
+            return Response<StrategyConnectionDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, validation);
         }
 
         aggregate.FromType = connection.FromType;
@@ -1718,13 +1718,13 @@ public sealed class ConnectionService : IConnectionService
         aggregate.Version++;
         await _connections.UpdateAsync(aggregate, cancellationToken);
         await EmitAudit(actor, correlationId, connectionId, EnterpriseStrategyEventNames.ConnectionUpdated, "", aggregate.Status, cancellationToken);
-        return Result<StrategyConnectionDto>.Success(aggregate.ToDto());
+        return Response<StrategyConnectionDto>.Ok(aggregate.ToDto());
     }
 
-    public async Task<Result<StrategyConnectionDto>> ChangeStatusAsync(string connectionId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyConnectionDto>> ChangeStatusAsync(string connectionId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var aggregate = await _connections.GetByIdAsync(connectionId, cancellationToken);
-        if (aggregate is null) return Result<StrategyConnectionDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+        if (aggregate is null) return Response<StrategyConnectionDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (EnterpriseStrategyResult.IsStaleWrite(expectedVersion, aggregate.Version)) return EnterpriseStrategyResult.StaleVersion<StrategyConnectionDto>();
         aggregate.Status = status;
         aggregate.UpdatedAt = DateTime.UtcNow;
@@ -1732,16 +1732,16 @@ public sealed class ConnectionService : IConnectionService
         aggregate.Version++;
         await _connections.UpdateAsync(aggregate, cancellationToken);
         await EmitAudit(actor, correlationId, connectionId, EnterpriseStrategyEventNames.ConnectionStatusChanged, "", status, cancellationToken);
-        return Result<StrategyConnectionDto>.Success(aggregate.ToDto());
+        return Response<StrategyConnectionDto>.Ok(aggregate.ToDto());
     }
 
-    public async Task<Result<bool>> DeleteAsync(string connectionId, CancellationToken cancellationToken = default)
+    public async Task<Response<bool>> DeleteAsync(string connectionId, CancellationToken cancellationToken = default)
     {
         await _connections.DeleteAsync(connectionId, cancellationToken);
-        return Result<bool>.Success(true);
+        return Response<bool>.Ok(true);
     }
 
-    public async Task<Result<IReadOnlyList<ConnectionTreeNodeDto>>> TreeAsync(CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<ConnectionTreeNodeDto>>> TreeAsync(CancellationToken cancellationToken = default)
     {
         var goals = await _goals.ListAsync(cancellationToken);
         var objectives = await _objectives.ListAsync(cancellationToken);
@@ -1762,10 +1762,10 @@ public sealed class ConnectionService : IConnectionService
             }).ToList()
         }).ToList();
         _ = connections;
-        return Result<IReadOnlyList<ConnectionTreeNodeDto>>.Success(root);
+        return Response<IReadOnlyList<ConnectionTreeNodeDto>>.Ok(root);
     }
 
-    public async Task<Result<ConnectionGraphViewDto>> GraphAsync(CancellationToken cancellationToken = default)
+    public async Task<Response<ConnectionGraphViewDto>> GraphAsync(CancellationToken cancellationToken = default)
     {
         var rows = await _connections.ListAsync(cancellationToken);
         var nodes = rows.SelectMany(x => new[]
@@ -1775,18 +1775,18 @@ public sealed class ConnectionService : IConnectionService
         }).GroupBy(x => $"{x.Type}:{x.Id}", StringComparer.OrdinalIgnoreCase).Select(x => x.First()).ToList();
 
         var edges = rows.Select(x => new ConnectionEdgeDto { Id = x.Id, FromId = x.FromId, ToId = x.ToId, Status = x.Status }).ToList();
-        return Result<ConnectionGraphViewDto>.Success(new ConnectionGraphViewDto { Nodes = nodes, Edges = edges });
+        return Response<ConnectionGraphViewDto>.Ok(new ConnectionGraphViewDto { Nodes = nodes, Edges = edges });
     }
 
-    public async Task<Result<IReadOnlyList<ConnectionMatrixCellDto>>> MatrixAsync(string mode, CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<ConnectionMatrixCellDto>>> MatrixAsync(string mode, CancellationToken cancellationToken = default)
     {
         var rows = await _connections.ListAsync(cancellationToken);
         var cells = rows.Select(x => new ConnectionMatrixCellDto { RowId = $"{x.FromType}:{x.FromId}", ColumnId = $"{x.ToType}:{x.ToId}", State = string.Equals(x.Status, "Needs Review", StringComparison.OrdinalIgnoreCase) ? "needs review" : "linked" }).ToList();
         _ = mode;
-        return Result<IReadOnlyList<ConnectionMatrixCellDto>>.Success(cells);
+        return Response<IReadOnlyList<ConnectionMatrixCellDto>>.Ok(cells);
     }
 
-    public async Task<Result<IReadOnlyList<CoverageGapDto>>> CoverageGapsAsync(CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<CoverageGapDto>>> CoverageGapsAsync(CancellationToken cancellationToken = default)
     {
         var goals = await _goals.ListAsync(cancellationToken);
         var objectives = await _objectives.ListAsync(cancellationToken);
@@ -1795,17 +1795,17 @@ public sealed class ConnectionService : IConnectionService
         var gaps = new List<CoverageGapDto>();
         gaps.AddRange(goals.Where(g => objectives.All(o => o.ParentGoalId != g.Id)).Select(g => new CoverageGapDto { GapType = "goal_without_objective", EntityId = g.Id, Message = "Goal has no objectives." }));
         gaps.AddRange(objectives.Where(o => edges.All(e => !(e.FromType == "Objective" && e.FromId == o.Id && e.ToType == "Initiative"))).Select(o => new CoverageGapDto { GapType = "objective_without_initiative", EntityId = o.Id, Message = "Objective has no initiative links." }));
-        return Result<IReadOnlyList<CoverageGapDto>>.Success(gaps);
+        return Response<IReadOnlyList<CoverageGapDto>>.Ok(gaps);
     }
 
-    public async Task<Result<ConnectionGraphViewDto>> ValidateGraphAsync(CancellationToken cancellationToken = default)
+    public async Task<Response<ConnectionGraphViewDto>> ValidateGraphAsync(CancellationToken cancellationToken = default)
     {
         var edges = await _connections.ListAsync(cancellationToken);
         foreach (var edge in edges)
         {
             var subset = edges.Where(x => x.Id != edge.Id).ToList();
             if (EnterpriseStrategyValidators.IsCircularEdge(edge, subset))
-                return Result<ConnectionGraphViewDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["graph"] = new() { $"Circular edge at {edge.Id}" } });
+                return Response<ConnectionGraphViewDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["graph"] = new() { $"Circular edge at {edge.Id}" } });
         }
 
         return await GraphAsync(cancellationToken);

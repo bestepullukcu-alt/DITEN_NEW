@@ -4,7 +4,7 @@ using MediatR;
 
 namespace Diten.Application.Commands.DemandIdeaCommands;
 
-public sealed class SubmitDemandIdeaCommand : IRequest<Result<DemandIdeaResponseDto>>
+public sealed class SubmitDemandIdeaCommand : IRequest<Response<DemandIdeaResponseDto>>
 {
     public string Id { get; set; } = string.Empty;
     public string? UserId { get; set; }
