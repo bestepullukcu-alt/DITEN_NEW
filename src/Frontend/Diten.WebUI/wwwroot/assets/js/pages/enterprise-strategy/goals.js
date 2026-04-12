@@ -3917,6 +3917,22 @@
   function getCell(item, key) {
     const startYear = fromDateToYear(item.planningHorizonStart);
     const endYear = fromDateToYear(item.planningHorizonEnd);
+    const getStatusBadgeClass = (value) => {
+      const normalized = String(value || "").trim().toLowerCase();
+      if (["active", "published", "approved"].includes(normalized)) return "bg-label-success";
+      if (["draft"].includes(normalized)) return "bg-label-warning";
+      if (["in review", "pending", "pending approval", "proposed"].includes(normalized)) return "bg-label-warning";
+      if (["archived", "retired", "inactive", "cancelled", "canceled"].includes(normalized)) return "bg-label-secondary";
+      return "bg-label-info";
+    };
+    const getPriorityBadgeClass = (value) => {
+      const normalized = String(value || "").trim().toLowerCase();
+      if (["critical"].includes(normalized)) return "bg-label-danger";
+      if (["high"].includes(normalized)) return "bg-label-warning";
+      if (["medium"].includes(normalized)) return "bg-label-info";
+      if (["low"].includes(normalized)) return "bg-label-secondary";
+      return "bg-label-primary";
+    };
     if (key === "id") return item.id || "";
     if (key === "name") return item.name || "";
     if (key === "category") return item.category || "-";
@@ -3927,8 +3943,8 @@
       if (role && company) return `${escapeHtml(role)} — ${escapeHtml(company)}`;
       return escapeHtml(person || role || company || "-");
     }
-    if (key === "status") return `<span class="badge bg-label-info">${item.status || "-"}</span>`;
-    if (key === "priority") return item.priority || "-";
+    if (key === "status") return `<span class="badge ${getStatusBadgeClass(item.status)}">${escapeHtml(item.status || "-")}</span>`;
+    if (key === "priority") return `<span class="badge ${getPriorityBadgeClass(item.priority)}">${escapeHtml(item.priority || "-")}</span>`;
     if (key === "scopeMode") return toUiScopeMode(item.scopeMode || "Enterprise");
     if (key === "primaryCompanyId") return companyLabelById(item.primaryCompanyId) || "-";
     if (key === "applicableCompanyIds") return (item.applicableCompanyIds || []).map(companyLabelById).join(", ") || "-";
