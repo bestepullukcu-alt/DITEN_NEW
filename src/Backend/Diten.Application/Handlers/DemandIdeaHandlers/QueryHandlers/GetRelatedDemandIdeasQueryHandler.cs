@@ -7,7 +7,7 @@ using MediatR;
 
 namespace Diten.Application.Handlers.DemandIdeaHandlers.QueryHandlers;
 
-public sealed class GetRelatedDemandIdeasQueryHandler : IRequestHandler<GetRelatedDemandIdeasQuery, Result<IReadOnlyList<RelatedIdeaItemDto>>>
+public sealed class GetRelatedDemandIdeasQueryHandler : IRequestHandler<GetRelatedDemandIdeasQuery, Response<IReadOnlyList<RelatedIdeaItemDto>>>
 {
     private readonly IRepository<DemandIdeaAggregate> _repository;
 
@@ -16,7 +16,7 @@ public sealed class GetRelatedDemandIdeasQueryHandler : IRequestHandler<GetRelat
         _repository = repository;
     }
 
-    public async Task<Result<IReadOnlyList<RelatedIdeaItemDto>>> Handle(GetRelatedDemandIdeasQuery request, CancellationToken cancellationToken)
+    public async Task<Response<IReadOnlyList<RelatedIdeaItemDto>>> Handle(GetRelatedDemandIdeasQuery request, CancellationToken cancellationToken)
     {
         var all = (await _repository.GetAllAsync())
             .Where(x => !x.IsDeleted && x.Id != request.ExcludeId)
@@ -36,6 +36,6 @@ public sealed class GetRelatedDemandIdeasQueryHandler : IRequestHandler<GetRelat
             })
             .ToList();
 
-        return Result<IReadOnlyList<RelatedIdeaItemDto>>.Success(scored);
+        return Response<IReadOnlyList<RelatedIdeaItemDto>>.Ok(scored);
     }
 }

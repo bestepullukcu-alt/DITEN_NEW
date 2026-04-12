@@ -5,10 +5,10 @@ using MediatR;
 
 namespace Diten.Application.Handlers.DemandIdeaHandlers.QueryHandlers;
 
-public sealed class GetStrategicThemesQueryHandler : IRequestHandler<GetStrategicThemesQuery, Result<IReadOnlyList<StrategicThemeDto>>>
+public sealed class GetStrategicThemesQueryHandler : IRequestHandler<GetStrategicThemesQuery, Response<IReadOnlyList<StrategicThemeDto>>>
 {
-    public Task<Result<IReadOnlyList<StrategicThemeDto>>> Handle(GetStrategicThemesQuery request, CancellationToken cancellationToken)
+    public Task<Response<IReadOnlyList<StrategicThemeDto>>> Handle(GetStrategicThemesQuery request, CancellationToken cancellationToken)
     {
-        return Task.FromResult(Result<IReadOnlyList<StrategicThemeDto>>.Success(DemandIdeaHandlerSupport.StrategicThemes()));
+        return Task.FromResult(Response<IReadOnlyList<StrategicThemeDto>>.Ok(DemandIdeaHandlerSupport.StrategicThemes()));
     }
 }

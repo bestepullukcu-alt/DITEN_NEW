@@ -4,7 +4,7 @@ using MediatR;
 
 namespace Diten.Application.Queries.DemandIdeaQueries;
 
-public sealed class CheckDemandIdeaDuplicatesQuery : IRequest<Result<IReadOnlyList<DuplicateIdeaItemDto>>>
+public sealed class CheckDemandIdeaDuplicatesQuery : IRequest<Response<IReadOnlyList<DuplicateIdeaItemDto>>>
 {
     public string? Title { get; set; }
     public string? RequestType { get; set; }

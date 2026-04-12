@@ -4,23 +4,39 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Diten.WebAPI.Controllers;
 
-public abstract class EnterpriseStrategyApiControllerBase : ControllerBase
+public abstract class EnterpriseStrategyApiControllerBase : CustomBaseController
 {
-    protected static ActionResult<ApiResponseEnvelope<T>> HandleResult<T>(Result<T> result, string correlationId)
+    protected ActionResult HandleResult<T>(Response<T> response, string correlationId)
     {
-        if (result.IsSuccess)
-            return new OkObjectResult(ApiResponseEnvelope<T>.Ok(result.Value!, correlationId));
-
-        var payload = ApiResponseEnvelope<T>.Fail(correlationId, result.ErrorCode ?? EnterpriseStrategyErrorCodes.InternalError, result.Errors);
-        return (result.ErrorCode ?? string.Empty) switch
+        if (response.Success)
         {
-            EnterpriseStrategyErrorCodes.ValidationError => new BadRequestObjectResult(payload),
-            EnterpriseStrategyErrorCodes.NotFound => new NotFoundObjectResult(payload),
-            EnterpriseStrategyErrorCodes.Forbidden => new ObjectResult(payload) { StatusCode = StatusCodes.Status403Forbidden },
-            EnterpriseStrategyErrorCodes.StaleVersion => new ConflictObjectResult(payload),
-            EnterpriseStrategyErrorCodes.DependencyUnavailable => new ObjectResult(payload) { StatusCode = StatusCodes.Status503ServiceUnavailable },
-            EnterpriseStrategyErrorCodes.Conflict => new ConflictObjectResult(payload),
-            _ => new ObjectResult(payload) { StatusCode = StatusCodes.Status500InternalServerError }
+            response.CorrelationId = string.IsNullOrWhiteSpace(response.CorrelationId) ? correlationId : response.CorrelationId;
+            response.StatusCode = response.StatusCode == 0 ? StatusCodes.Status200OK : response.StatusCode;
+            return CreateActionResultInstance(response);
+        }
+
+        response.CorrelationId = string.IsNullOrWhiteSpace(response.CorrelationId) ? correlationId : response.CorrelationId;
+        response.StatusCode = response.StatusCode switch
+        {
+            > 0 and not StatusCodes.Status200OK => response.StatusCode,
+            _ => (response.Error?.Code ?? string.Empty) switch
+            {
+                EnterpriseStrategyErrorCodes.ValidationError => StatusCodes.Status400BadRequest,
+                EnterpriseStrategyErrorCodes.NotFound => StatusCodes.Status404NotFound,
+                EnterpriseStrategyErrorCodes.Forbidden => StatusCodes.Status403Forbidden,
+                EnterpriseStrategyErrorCodes.StaleVersion => StatusCodes.Status409Conflict,
+                EnterpriseStrategyErrorCodes.DependencyUnavailable => StatusCodes.Status503ServiceUnavailable,
+                EnterpriseStrategyErrorCodes.Conflict => StatusCodes.Status409Conflict,
+                _ => StatusCodes.Status500InternalServerError
+            }
         };
+
+        response.Error ??= new ResponseError
+        {
+            Code = EnterpriseStrategyErrorCodes.InternalError,
+            Details = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
+        };
+
+        return CreateActionResultInstance(response);
     }
 }

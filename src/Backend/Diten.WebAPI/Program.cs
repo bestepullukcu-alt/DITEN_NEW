@@ -33,14 +33,21 @@ builder.Services.AddApiVersioning(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// CORS
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAll", policy =>
+    options.AddPolicy("FrontendPolicy", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
+        policy.WithOrigins(
+                "http://localhost:5002",
+                "https://localhost:5002",
+                "http://127.0.0.1:5002",
+                "https://127.0.0.1:5002",
+                "http://localhost:5003",
+                "https://localhost:5003",
+                "http://127.0.0.1:5003",
+                "https://127.0.0.1:5003")
+            .AllowAnyMethod()
+            .AllowAnyHeader();
     });
 });
 
@@ -66,7 +73,7 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
-app.UseCors("AllowAll");
+app.UseCors("FrontendPolicy");
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseAuthorization();
 app.MapControllers();

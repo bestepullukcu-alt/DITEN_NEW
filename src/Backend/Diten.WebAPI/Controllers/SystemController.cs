@@ -11,6 +11,6 @@ public class SystemController : BaseApiController
     [HttpGet("ping")]
     public async Task<IActionResult> Ping()
     {
-        return Ok(await Mediator.Send(new PingQuery()));
+        return CreateActionResultInstance(await Mediator.Send(new PingQuery()));
     }
 }

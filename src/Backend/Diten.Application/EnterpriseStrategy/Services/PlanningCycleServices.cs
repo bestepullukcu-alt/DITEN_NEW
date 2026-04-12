@@ -9,18 +9,18 @@ namespace Diten.Application.EnterpriseStrategy.Services;
 
 public interface IPlanningCycleService
 {
-    Task<Result<IReadOnlyList<PlanningCycleDto>>> ListPlanningCyclesAsync(string? search = null, string? status = null, CancellationToken cancellationToken = default);
-    Task<Result<PlanningCycleDto>> GetPlanningCycleAsync(string planningCycleId, CancellationToken cancellationToken = default);
-    Task<Result<PlanningCycleDto>> CreatePlanningCycleAsync(PlanningCycleDto input, string actor, CancellationToken cancellationToken = default);
-    Task<Result<PlanningCycleDto>> UpdatePlanningCycleAsync(string planningCycleId, PlanningCycleDto input, string actor, CancellationToken cancellationToken = default);
-    Task<Result<PlanningCycleDto>> ChangePlanningCycleStatusAsync(string planningCycleId, string newStatus, string actor, CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<StrategyPeriodDto>>> ListStrategyPeriodsAsync(string? planningCycleId = null, string? search = null, string? status = null, CancellationToken cancellationToken = default);
-    Task<Result<StrategyPeriodDto>> GetStrategyPeriodAsync(string strategyPeriodId, CancellationToken cancellationToken = default);
-    Task<Result<StrategyPeriodDto>> CreateStrategyPeriodAsync(StrategyPeriodDto input, string actor, CancellationToken cancellationToken = default);
-    Task<Result<StrategyPeriodDto>> UpdateStrategyPeriodAsync(string strategyPeriodId, StrategyPeriodDto input, string actor, CancellationToken cancellationToken = default);
-    Task<Result<StrategyPeriodDto>> ChangeStrategyPeriodStatusAsync(string strategyPeriodId, string newStatus, string actor, CancellationToken cancellationToken = default);
-    Task<Result<StrategyPeriodDto>> ResolveDefaultForScopeAsync(string companyId, string? businessUnitId, string? regionId, CancellationToken cancellationToken = default);
-    Task<Result<StrategyPeriodUsageSummaryDto>> GetStrategyPeriodUsageSummaryAsync(string strategyPeriodId, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<PlanningCycleDto>>> ListPlanningCyclesAsync(string? search = null, string? status = null, CancellationToken cancellationToken = default);
+    Task<Response<PlanningCycleDto>> GetPlanningCycleAsync(string planningCycleId, CancellationToken cancellationToken = default);
+    Task<Response<PlanningCycleDto>> CreatePlanningCycleAsync(PlanningCycleDto input, string actor, CancellationToken cancellationToken = default);
+    Task<Response<PlanningCycleDto>> UpdatePlanningCycleAsync(string planningCycleId, PlanningCycleDto input, string actor, CancellationToken cancellationToken = default);
+    Task<Response<PlanningCycleDto>> ChangePlanningCycleStatusAsync(string planningCycleId, string newStatus, string actor, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<StrategyPeriodDto>>> ListStrategyPeriodsAsync(string? planningCycleId = null, string? search = null, string? status = null, CancellationToken cancellationToken = default);
+    Task<Response<StrategyPeriodDto>> GetStrategyPeriodAsync(string strategyPeriodId, CancellationToken cancellationToken = default);
+    Task<Response<StrategyPeriodDto>> CreateStrategyPeriodAsync(StrategyPeriodDto input, string actor, CancellationToken cancellationToken = default);
+    Task<Response<StrategyPeriodDto>> UpdateStrategyPeriodAsync(string strategyPeriodId, StrategyPeriodDto input, string actor, CancellationToken cancellationToken = default);
+    Task<Response<StrategyPeriodDto>> ChangeStrategyPeriodStatusAsync(string strategyPeriodId, string newStatus, string actor, CancellationToken cancellationToken = default);
+    Task<Response<StrategyPeriodDto>> ResolveDefaultForScopeAsync(string companyId, string? businessUnitId, string? regionId, CancellationToken cancellationToken = default);
+    Task<Response<StrategyPeriodUsageSummaryDto>> GetStrategyPeriodUsageSummaryAsync(string strategyPeriodId, CancellationToken cancellationToken = default);
 }
 
 public sealed class PlanningCycleService : IPlanningCycleService
@@ -45,7 +45,7 @@ public sealed class PlanningCycleService : IPlanningCycleService
         _initiativeLinks = initiativeLinks;
     }
 
-    public async Task<Result<IReadOnlyList<PlanningCycleDto>>> ListPlanningCyclesAsync(string? search = null, string? status = null, CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<PlanningCycleDto>>> ListPlanningCyclesAsync(string? search = null, string? status = null, CancellationToken cancellationToken = default)
     {
         var rows = await _planningCycles.ListAsync(cancellationToken);
         IEnumerable<PlanningCycleAggregate> query = rows;
@@ -61,19 +61,19 @@ public sealed class PlanningCycleService : IPlanningCycleService
             query = query.Where(x => string.Equals(x.Status, status.Trim(), StringComparison.OrdinalIgnoreCase));
 
         query = query.OrderByDescending(x => x.UpdatedOn);
-        return Result<IReadOnlyList<PlanningCycleDto>>.Success(query.Select(x => x.ToDto()).ToList());
+        return Response<IReadOnlyList<PlanningCycleDto>>.Ok(query.Select(x => x.ToDto()).ToList());
     }
 
-    public async Task<Result<PlanningCycleDto>> GetPlanningCycleAsync(string planningCycleId, CancellationToken cancellationToken = default)
+    public async Task<Response<PlanningCycleDto>> GetPlanningCycleAsync(string planningCycleId, CancellationToken cancellationToken = default)
     {
         var row = await _planningCycles.GetByIdAsync(planningCycleId, cancellationToken);
         if (row is null)
-            return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.NotFound, NewError("planningCycleId", "PlanningCycle was not found."));
+            return Response<PlanningCycleDto>.Fail(EnterpriseStrategyErrorCodes.NotFound, NewError("planningCycleId", "PlanningCycle was not found."));
 
-        return Result<PlanningCycleDto>.Success(row.ToDto());
+        return Response<PlanningCycleDto>.Ok(row.ToDto());
     }
 
-    public async Task<Result<PlanningCycleDto>> CreatePlanningCycleAsync(PlanningCycleDto input, string actor, CancellationToken cancellationToken = default)
+    public async Task<Response<PlanningCycleDto>> CreatePlanningCycleAsync(PlanningCycleDto input, string actor, CancellationToken cancellationToken = default)
     {
         input.EffectiveFrom = NormalizeDateOnlyUtc(input.EffectiveFrom);
         input.EffectiveTo = NormalizeDateOnlyUtc(input.EffectiveTo);
@@ -83,12 +83,12 @@ public sealed class PlanningCycleService : IPlanningCycleService
         input.CurrentOwnerPersonId = string.IsNullOrWhiteSpace(input.CurrentOwnerPersonId) ? null : input.CurrentOwnerPersonId.Trim();
         var errors = ValidatePlanningCycle(input);
         if (errors.Count > 0)
-            return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, errors);
+            return Response<PlanningCycleDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, errors);
 
         var normalizedCode = input.Code.Trim().ToUpperInvariant();
         var duplicate = await _planningCycles.GetByCodeAsync(normalizedCode, cancellationToken);
         if (duplicate is not null)
-            return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, NewError("code", "PlanningCycle Code must be unique."));
+            return Response<PlanningCycleDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, NewError("code", "PlanningCycle Code must be unique."));
 
         var now = DateTime.UtcNow;
         var aggregate = new PlanningCycleAggregate
@@ -111,14 +111,14 @@ public sealed class PlanningCycleService : IPlanningCycleService
         };
 
         await _planningCycles.AddAsync(aggregate, cancellationToken);
-        return Result<PlanningCycleDto>.Success(aggregate.ToDto());
+        return Response<PlanningCycleDto>.Ok(aggregate.ToDto());
     }
 
-    public async Task<Result<PlanningCycleDto>> UpdatePlanningCycleAsync(string planningCycleId, PlanningCycleDto input, string actor, CancellationToken cancellationToken = default)
+    public async Task<Response<PlanningCycleDto>> UpdatePlanningCycleAsync(string planningCycleId, PlanningCycleDto input, string actor, CancellationToken cancellationToken = default)
     {
         var existing = await _planningCycles.GetByIdAsync(planningCycleId, cancellationToken);
         if (existing is null)
-            return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.NotFound, NewError("planningCycleId", "PlanningCycle was not found."));
+            return Response<PlanningCycleDto>.Fail(EnterpriseStrategyErrorCodes.NotFound, NewError("planningCycleId", "PlanningCycle was not found."));
 
         input.EffectiveFrom = NormalizeDateOnlyUtc(input.EffectiveFrom);
         input.EffectiveTo = NormalizeDateOnlyUtc(input.EffectiveTo);
@@ -128,22 +128,22 @@ public sealed class PlanningCycleService : IPlanningCycleService
         input.CurrentOwnerPersonId = string.IsNullOrWhiteSpace(input.CurrentOwnerPersonId) ? null : input.CurrentOwnerPersonId.Trim();
         var errors = ValidatePlanningCycle(input);
         if (errors.Count > 0)
-            return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, errors);
+            return Response<PlanningCycleDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, errors);
 
         var normalizedCode = input.Code.Trim().ToUpperInvariant();
         var duplicate = await _planningCycles.GetByCodeAsync(normalizedCode, cancellationToken);
         if (duplicate is not null && !string.Equals(duplicate.Id, planningCycleId, StringComparison.OrdinalIgnoreCase))
-            return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, NewError("code", "PlanningCycle Code must be unique."));
+            return Response<PlanningCycleDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, NewError("code", "PlanningCycle Code must be unique."));
 
         var shrinkErrors = await ValidatePlanningCycleDateShrinkAsync(planningCycleId, input.EffectiveFrom, input.EffectiveTo, cancellationToken);
         if (shrinkErrors.Count > 0)
-            return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, shrinkErrors);
+            return Response<PlanningCycleDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, shrinkErrors);
 
         if (string.Equals(input.Status, "Archived", StringComparison.OrdinalIgnoreCase))
         {
             var archiveErrors = await ValidatePlanningCycleArchiveUsageGuardAsync(planningCycleId, cancellationToken);
             if (archiveErrors.Count > 0)
-                return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, archiveErrors);
+                return Response<PlanningCycleDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, archiveErrors);
         }
 
         existing.Code = normalizedCode;
@@ -161,35 +161,35 @@ public sealed class PlanningCycleService : IPlanningCycleService
         existing.ArchivedAt = string.Equals(existing.Status, "Archived", StringComparison.OrdinalIgnoreCase) ? DateTime.UtcNow : null;
 
         await _planningCycles.UpdateAsync(existing, cancellationToken);
-        return Result<PlanningCycleDto>.Success(existing.ToDto());
+        return Response<PlanningCycleDto>.Ok(existing.ToDto());
     }
 
-    public async Task<Result<PlanningCycleDto>> ChangePlanningCycleStatusAsync(string planningCycleId, string newStatus, string actor, CancellationToken cancellationToken = default)
+    public async Task<Response<PlanningCycleDto>> ChangePlanningCycleStatusAsync(string planningCycleId, string newStatus, string actor, CancellationToken cancellationToken = default)
     {
         var existing = await _planningCycles.GetByIdAsync(planningCycleId, cancellationToken);
         if (existing is null)
-            return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.NotFound, NewError("planningCycleId", "PlanningCycle was not found."));
+            return Response<PlanningCycleDto>.Fail(EnterpriseStrategyErrorCodes.NotFound, NewError("planningCycleId", "PlanningCycle was not found."));
 
         var status = (newStatus ?? string.Empty).Trim();
         if (!EnterpriseStrategyPlanningLookupCatalog.LifecycleStatuses.Contains(status))
-            return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, NewError("status", "Status must be Draft, Active, or Archived."));
+            return Response<PlanningCycleDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, NewError("status", "Status must be Draft, Active, or Archived."));
 
         if (!IsAllowedTransition(existing.Status, status))
-            return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, NewError("status", $"Status transition {existing.Status} -> {status} is not allowed."));
+            return Response<PlanningCycleDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, NewError("status", $"Status transition {existing.Status} -> {status} is not allowed."));
 
         // Draft -> Active must still satisfy required invariants.
         if (string.Equals(status, "Active", StringComparison.OrdinalIgnoreCase))
         {
             var errors = ValidatePlanningCycle(existing.ToDto());
             if (errors.Count > 0)
-                return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, errors);
+                return Response<PlanningCycleDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, errors);
         }
 
         if (string.Equals(status, "Archived", StringComparison.OrdinalIgnoreCase))
         {
             var archiveErrors = await ValidatePlanningCycleArchiveUsageGuardAsync(planningCycleId, cancellationToken);
             if (archiveErrors.Count > 0)
-                return Result<PlanningCycleDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, archiveErrors);
+                return Response<PlanningCycleDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, archiveErrors);
         }
 
         existing.Status = status;
@@ -197,10 +197,10 @@ public sealed class PlanningCycleService : IPlanningCycleService
         existing.UpdatedBy = actor;
         existing.ArchivedAt = string.Equals(status, "Archived", StringComparison.OrdinalIgnoreCase) ? DateTime.UtcNow : null;
         await _planningCycles.UpdateAsync(existing, cancellationToken);
-        return Result<PlanningCycleDto>.Success(existing.ToDto());
+        return Response<PlanningCycleDto>.Ok(existing.ToDto());
     }
 
-    public async Task<Result<IReadOnlyList<StrategyPeriodDto>>> ListStrategyPeriodsAsync(string? planningCycleId = null, string? search = null, string? status = null, CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<StrategyPeriodDto>>> ListStrategyPeriodsAsync(string? planningCycleId = null, string? search = null, string? status = null, CancellationToken cancellationToken = default)
     {
         IReadOnlyList<StrategyPeriodAggregate> rows = string.IsNullOrWhiteSpace(planningCycleId)
             ? await _strategyPeriods.ListAsync(cancellationToken)
@@ -219,19 +219,19 @@ public sealed class PlanningCycleService : IPlanningCycleService
             query = query.Where(x => string.Equals(x.Status, status.Trim(), StringComparison.OrdinalIgnoreCase));
 
         query = query.OrderByDescending(x => x.UpdatedOn);
-        return Result<IReadOnlyList<StrategyPeriodDto>>.Success(query.Select(x => x.ToDto()).ToList());
+        return Response<IReadOnlyList<StrategyPeriodDto>>.Ok(query.Select(x => x.ToDto()).ToList());
     }
 
-    public async Task<Result<StrategyPeriodDto>> GetStrategyPeriodAsync(string strategyPeriodId, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyPeriodDto>> GetStrategyPeriodAsync(string strategyPeriodId, CancellationToken cancellationToken = default)
     {
         var row = await _strategyPeriods.GetByIdAsync(strategyPeriodId, cancellationToken);
         if (row is null)
-            return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.NotFound, NewError("strategyPeriodId", "StrategyPeriod was not found."));
+            return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.NotFound, NewError("strategyPeriodId", "StrategyPeriod was not found."));
 
-        return Result<StrategyPeriodDto>.Success(row.ToDto());
+        return Response<StrategyPeriodDto>.Ok(row.ToDto());
     }
 
-    public async Task<Result<StrategyPeriodDto>> CreateStrategyPeriodAsync(StrategyPeriodDto input, string actor, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyPeriodDto>> CreateStrategyPeriodAsync(StrategyPeriodDto input, string actor, CancellationToken cancellationToken = default)
     {
         input.StartDate = NormalizeDateOnlyUtc(input.StartDate);
         input.EndDate = NormalizeDateOnlyUtc(input.EndDate);
@@ -242,12 +242,12 @@ public sealed class PlanningCycleService : IPlanningCycleService
         input.OwnerPositionId = string.IsNullOrWhiteSpace(input.OwnerPositionId) ? null : input.OwnerPositionId.Trim();
         var errors = await ValidateStrategyPeriodAsync(input, cancellationToken);
         if (errors.Count > 0)
-            return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, errors);
+            return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, errors);
 
         var normalizedCode = input.Code.Trim().ToUpperInvariant();
         var duplicate = await _strategyPeriods.GetByCodeAsync(normalizedCode, cancellationToken);
         if (duplicate is not null)
-            return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, NewError("code", "StrategyPeriod Code must be unique."));
+            return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, NewError("code", "StrategyPeriod Code must be unique."));
 
         var now = DateTime.UtcNow;
         var aggregate = new StrategyPeriodAggregate
@@ -280,22 +280,22 @@ public sealed class PlanningCycleService : IPlanningCycleService
         {
             var overlapErrors = await ValidateActivePeriodOverlapAsync(aggregate, cancellationToken);
             if (overlapErrors.Count > 0)
-                return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, overlapErrors);
+                return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, overlapErrors);
 
             var defaultErrors = await ValidateSingleDefaultForScopeAsync(aggregate, cancellationToken);
             if (defaultErrors.Count > 0)
-                return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, defaultErrors);
+                return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, defaultErrors);
         }
 
         await _strategyPeriods.AddAsync(aggregate, cancellationToken);
-        return Result<StrategyPeriodDto>.Success(aggregate.ToDto());
+        return Response<StrategyPeriodDto>.Ok(aggregate.ToDto());
     }
 
-    public async Task<Result<StrategyPeriodDto>> UpdateStrategyPeriodAsync(string strategyPeriodId, StrategyPeriodDto input, string actor, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyPeriodDto>> UpdateStrategyPeriodAsync(string strategyPeriodId, StrategyPeriodDto input, string actor, CancellationToken cancellationToken = default)
     {
         var existing = await _strategyPeriods.GetByIdAsync(strategyPeriodId, cancellationToken);
         if (existing is null)
-            return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.NotFound, NewError("strategyPeriodId", "StrategyPeriod was not found."));
+            return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.NotFound, NewError("strategyPeriodId", "StrategyPeriod was not found."));
 
         input.StartDate = NormalizeDateOnlyUtc(input.StartDate);
         input.EndDate = NormalizeDateOnlyUtc(input.EndDate);
@@ -306,15 +306,15 @@ public sealed class PlanningCycleService : IPlanningCycleService
         input.OwnerPositionId = string.IsNullOrWhiteSpace(input.OwnerPositionId) ? null : input.OwnerPositionId.Trim();
         var errors = await ValidateStrategyPeriodAsync(input, cancellationToken);
         if (errors.Count > 0)
-            return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, errors);
+            return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, errors);
 
         var normalizedCode = input.Code.Trim().ToUpperInvariant();
         var duplicate = await _strategyPeriods.GetByCodeAsync(normalizedCode, cancellationToken);
         if (duplicate is not null && !string.Equals(duplicate.Id, strategyPeriodId, StringComparison.OrdinalIgnoreCase))
-            return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, NewError("code", "StrategyPeriod Code must be unique."));
+            return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, NewError("code", "StrategyPeriod Code must be unique."));
 
         if (!IsAllowedTransition(existing.Status, input.Status))
-            return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, NewError("status", $"Status transition {existing.Status} -> {input.Status} is not allowed."));
+            return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, NewError("status", $"Status transition {existing.Status} -> {input.Status} is not allowed."));
 
         var candidate = new StrategyPeriodAggregate
         {
@@ -346,70 +346,70 @@ public sealed class PlanningCycleService : IPlanningCycleService
         // ─── Usage-Aware Governing Guards ───
         var structuralLockErrors = await ValidateStructuralFieldLockAsync(existing, candidate, cancellationToken);
         if (structuralLockErrors.Count > 0)
-            return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, structuralLockErrors);
+            return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, structuralLockErrors);
 
         if (existing.StartDate.Date != candidate.StartDate.Date || existing.EndDate.Date != candidate.EndDate.Date)
         {
             var dateShrinkErrors = await ValidateDateShrinkAgainstUsageAsync(existing.Id, candidate.StartDate, candidate.EndDate, cancellationToken);
             if (dateShrinkErrors.Count > 0)
-                return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, dateShrinkErrors);
+                return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, dateShrinkErrors);
         }
 
         if (string.Equals(candidate.Status, "Active", StringComparison.OrdinalIgnoreCase))
         {
             var overlapErrors = await ValidateActivePeriodOverlapAsync(candidate, cancellationToken);
             if (overlapErrors.Count > 0)
-                return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, overlapErrors);
+                return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, overlapErrors);
 
             var defaultErrors = await ValidateSingleDefaultForScopeAsync(candidate, cancellationToken);
             if (defaultErrors.Count > 0)
-                return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, defaultErrors);
+                return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, defaultErrors);
         }
 
         if (string.Equals(candidate.Status, "Archived", StringComparison.OrdinalIgnoreCase))
         {
             var archiveErrors = await ValidateArchiveUsageGuardAsync(candidate.Id, cancellationToken);
             if (archiveErrors.Count > 0)
-                return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, archiveErrors);
+                return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, archiveErrors);
         }
 
         await _strategyPeriods.UpdateAsync(candidate, cancellationToken);
-        return Result<StrategyPeriodDto>.Success(candidate.ToDto());
+        return Response<StrategyPeriodDto>.Ok(candidate.ToDto());
     }
 
-    public async Task<Result<StrategyPeriodDto>> ChangeStrategyPeriodStatusAsync(string strategyPeriodId, string newStatus, string actor, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyPeriodDto>> ChangeStrategyPeriodStatusAsync(string strategyPeriodId, string newStatus, string actor, CancellationToken cancellationToken = default)
     {
         var existing = await _strategyPeriods.GetByIdAsync(strategyPeriodId, cancellationToken);
         if (existing is null)
-            return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.NotFound, NewError("strategyPeriodId", "StrategyPeriod was not found."));
+            return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.NotFound, NewError("strategyPeriodId", "StrategyPeriod was not found."));
 
         var status = (newStatus ?? string.Empty).Trim();
         if (!EnterpriseStrategyPlanningLookupCatalog.LifecycleStatuses.Contains(status))
-            return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, NewError("status", "Status must be Draft, Active, or Archived."));
+            return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, NewError("status", "Status must be Draft, Active, or Archived."));
 
         if (!IsAllowedTransition(existing.Status, status))
-            return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, NewError("status", $"Status transition {existing.Status} -> {status} is not allowed."));
+            return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, NewError("status", $"Status transition {existing.Status} -> {status} is not allowed."));
 
         if (string.Equals(status, "Active", StringComparison.OrdinalIgnoreCase))
         {
             var validationErrors = await ValidateStrategyPeriodAsync(existing.ToDto(), cancellationToken);
             if (validationErrors.Count > 0)
-                return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validationErrors);
+                return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, validationErrors);
 
             var overlapErrors = await ValidateActivePeriodOverlapAsync(existing, cancellationToken);
             if (overlapErrors.Count > 0)
-                return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, overlapErrors);
+                return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, overlapErrors);
 
             var defaultErrors = await ValidateSingleDefaultForScopeAsync(existing, cancellationToken);
             if (defaultErrors.Count > 0)
-                return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, defaultErrors);
+                return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, defaultErrors);
         }
 
         if (string.Equals(status, "Archived", StringComparison.OrdinalIgnoreCase))
         {
             var archiveErrors = await ValidateArchiveUsageGuardAsync(existing.Id, cancellationToken);
             if (archiveErrors.Count > 0)
-                return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, archiveErrors);
+                return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, archiveErrors);
         }
 
         existing.Status = status;
@@ -418,10 +418,10 @@ public sealed class PlanningCycleService : IPlanningCycleService
         existing.ArchivedAt = string.Equals(status, "Archived", StringComparison.OrdinalIgnoreCase) ? DateTime.UtcNow : null;
 
         await _strategyPeriods.UpdateAsync(existing, cancellationToken);
-        return Result<StrategyPeriodDto>.Success(existing.ToDto());
+        return Response<StrategyPeriodDto>.Ok(existing.ToDto());
     }
 
-    public async Task<Result<StrategyPeriodDto>> ResolveDefaultForScopeAsync(string companyId, string? businessUnitId, string? regionId, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyPeriodDto>> ResolveDefaultForScopeAsync(string companyId, string? businessUnitId, string? regionId, CancellationToken cancellationToken = default)
     {
         var rows = await _strategyPeriods.ListAsync(cancellationToken);
         var scopedRows = rows
@@ -435,9 +435,9 @@ public sealed class PlanningCycleService : IPlanningCycleService
 
         var resolved = scopedRows.FirstOrDefault();
         if (resolved is null)
-            return Result<StrategyPeriodDto>.Failure(EnterpriseStrategyErrorCodes.NotFound, NewError("scope", "No default StrategyPeriod was found for the requested scope."));
+            return Response<StrategyPeriodDto>.Fail(EnterpriseStrategyErrorCodes.NotFound, NewError("scope", "No default StrategyPeriod was found for the requested scope."));
 
-        return Result<StrategyPeriodDto>.Success(resolved.ToDto());
+        return Response<StrategyPeriodDto>.Ok(resolved.ToDto());
     }
 
     private static Dictionary<string, List<string>> ValidatePlanningCycle(PlanningCycleDto input)
@@ -550,11 +550,11 @@ public sealed class PlanningCycleService : IPlanningCycleService
             "isDefaultForScope",
             $"Scope already has an active default Strategy Period ('{conflict.Code}'). Keep only one active default per Company/Business Unit/Region scope.");
     }
-    public async Task<Result<StrategyPeriodUsageSummaryDto>> GetStrategyPeriodUsageSummaryAsync(string strategyPeriodId, CancellationToken cancellationToken = default)
+    public async Task<Response<StrategyPeriodUsageSummaryDto>> GetStrategyPeriodUsageSummaryAsync(string strategyPeriodId, CancellationToken cancellationToken = default)
     {
         var period = await _strategyPeriods.GetByIdAsync(strategyPeriodId, cancellationToken);
         if (period is null)
-            return Result<StrategyPeriodUsageSummaryDto>.Failure(EnterpriseStrategyErrorCodes.NotFound, NewError("strategyPeriodId", "StrategyPeriod was not found."));
+            return Response<StrategyPeriodUsageSummaryDto>.Fail(EnterpriseStrategyErrorCodes.NotFound, NewError("strategyPeriodId", "StrategyPeriod was not found."));
 
         var goals = await _goals.ListAsync(cancellationToken);
         var scopedGoals = goals
@@ -579,7 +579,7 @@ public sealed class PlanningCycleService : IPlanningCycleService
             }).ToList()
         };
 
-        return Result<StrategyPeriodUsageSummaryDto>.Success(dto);
+        return Response<StrategyPeriodUsageSummaryDto>.Ok(dto);
     }
 
     private async Task<Dictionary<string, List<string>>> ValidateStructuralFieldLockAsync(StrategyPeriodAggregate existing, StrategyPeriodAggregate candidate, CancellationToken cancellationToken)

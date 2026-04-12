@@ -11,33 +11,33 @@ namespace Diten.Application.EnterpriseStrategy.Services;
 
 public interface IInitiativeOrchestrationService
 {
-    Task<Result<PagedResponseDto<InitiativeStrategyLinkViewDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
-    Task<Result<InitiativeDetailDto>> GetAsync(string initiativeId, CancellationToken cancellationToken = default);
-    Task<Result<InitiativeStrategyLinkViewDto>> CreateAsync(InitiativeStrategyLinkViewDto initiative, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<InitiativeStrategyLinkViewDto>> UpdateAsync(string initiativeId, InitiativeStrategyLinkViewDto initiative, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<InitiativeStrategyLinkViewDto>> UpsertStrategyLinkAsync(string initiativeId, InitiativeStrategyLinkViewDto link, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<InitiativeStrategyLinkViewDto>> ChangeStrategyLinkStatusAsync(string initiativeId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<bool>> DeleteStrategyLinkAsync(string initiativeId, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<SyncResultDto>> SyncAsync(string correlationId, string actor, CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<ProjectStrategyLinkViewDto>>> ProjectsAsync(string initiativeId, CancellationToken cancellationToken = default);
-    Task<Result<string>> TraceabilityAsync(string initiativeId, CancellationToken cancellationToken = default);
+    Task<Response<PagedResponseDto<InitiativeStrategyLinkViewDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
+    Task<Response<InitiativeDetailDto>> GetAsync(string initiativeId, CancellationToken cancellationToken = default);
+    Task<Response<InitiativeStrategyLinkViewDto>> CreateAsync(InitiativeStrategyLinkViewDto initiative, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<InitiativeStrategyLinkViewDto>> UpdateAsync(string initiativeId, InitiativeStrategyLinkViewDto initiative, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<InitiativeStrategyLinkViewDto>> UpsertStrategyLinkAsync(string initiativeId, InitiativeStrategyLinkViewDto link, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<InitiativeStrategyLinkViewDto>> ChangeStrategyLinkStatusAsync(string initiativeId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<bool>> DeleteStrategyLinkAsync(string initiativeId, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<SyncResultDto>> SyncAsync(string correlationId, string actor, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<ProjectStrategyLinkViewDto>>> ProjectsAsync(string initiativeId, CancellationToken cancellationToken = default);
+    Task<Response<string>> TraceabilityAsync(string initiativeId, CancellationToken cancellationToken = default);
 }
 
 public interface IProjectOrchestrationService
 {
-    Task<Result<PagedResponseDto<ProjectStrategyLinkViewDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
-    Task<Result<ProjectDetailDto>> GetAsync(string projectId, CancellationToken cancellationToken = default);
-    Task<Result<ProjectStrategyLinkViewDto>> CreateAsync(ProjectStrategyLinkViewDto project, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<ProjectStrategyLinkViewDto>> UpdateAsync(string projectId, ProjectStrategyLinkViewDto project, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<ProjectStrategyLinkViewDto>> UpsertStrategyLinkAsync(string projectId, ProjectStrategyLinkViewDto link, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<ProjectStrategyLinkViewDto>> ChangeStrategyLinkStatusAsync(string projectId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<bool>> DeleteStrategyLinkAsync(string projectId, string actor, string correlationId, CancellationToken cancellationToken = default);
-    Task<Result<SyncResultDto>> SyncAsync(string correlationId, string actor, CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<ProjectCreationTemplateDto>>> GetCompatibleTemplatesAsync(string parentType, string entityScope, CancellationToken cancellationToken = default);
-    Task<Result<IReadOnlyList<EnterpriseStrategyAuditEventDto>>> GetAuditTrailAsync(string projectId, CancellationToken cancellationToken = default);
-    Task<Result<string>> TraceabilityAsync(string projectId, CancellationToken cancellationToken = default);
-    Task<Result<string>> UpstreamLineageAsync(string projectId, CancellationToken cancellationToken = default);
-    Task<Result<ProjectStrategyLinkViewDto>> CreateStrategyLinkedAsync(
+    Task<Response<PagedResponseDto<ProjectStrategyLinkViewDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default);
+    Task<Response<ProjectDetailDto>> GetAsync(string projectId, CancellationToken cancellationToken = default);
+    Task<Response<ProjectStrategyLinkViewDto>> CreateAsync(ProjectStrategyLinkViewDto project, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<ProjectStrategyLinkViewDto>> UpdateAsync(string projectId, ProjectStrategyLinkViewDto project, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<ProjectStrategyLinkViewDto>> UpsertStrategyLinkAsync(string projectId, ProjectStrategyLinkViewDto link, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<ProjectStrategyLinkViewDto>> ChangeStrategyLinkStatusAsync(string projectId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<bool>> DeleteStrategyLinkAsync(string projectId, string actor, string correlationId, CancellationToken cancellationToken = default);
+    Task<Response<SyncResultDto>> SyncAsync(string correlationId, string actor, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<ProjectCreationTemplateDto>>> GetCompatibleTemplatesAsync(string parentType, string entityScope, CancellationToken cancellationToken = default);
+    Task<Response<IReadOnlyList<EnterpriseStrategyAuditEventDto>>> GetAuditTrailAsync(string projectId, CancellationToken cancellationToken = default);
+    Task<Response<string>> TraceabilityAsync(string projectId, CancellationToken cancellationToken = default);
+    Task<Response<string>> UpstreamLineageAsync(string projectId, CancellationToken cancellationToken = default);
+    Task<Response<ProjectStrategyLinkViewDto>> CreateStrategyLinkedAsync(
         Commands.EnterpriseStrategyCommands.CreateStrategyLinkedProjectPayloadDto project,
         Commands.EnterpriseStrategyCommands.CreateStrategyLinkedContextDto strategyContext,
         string actor, string correlationId, CancellationToken cancellationToken = default);
@@ -72,7 +72,7 @@ public sealed class InitiativeOrchestrationService : IInitiativeOrchestrationSer
         _audit = audit;
     }
 
-    public async Task<Result<PagedResponseDto<InitiativeStrategyLinkViewDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<Response<PagedResponseDto<InitiativeStrategyLinkViewDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
     {
         var ppm = await GetPpmInitiativesSafeAsync(cancellationToken);
         var links = await _initiativeLinks.ListAsync(cancellationToken);
@@ -118,7 +118,7 @@ public sealed class InitiativeOrchestrationService : IInitiativeOrchestrationSer
         var total = query.Count();
         var rows = query.Skip((page - 1) * size).Take(size).ToList();
 
-        return Result<PagedResponseDto<InitiativeStrategyLinkViewDto>>.Success(new PagedResponseDto<InitiativeStrategyLinkViewDto>
+        return Response<PagedResponseDto<InitiativeStrategyLinkViewDto>>.Ok(new PagedResponseDto<InitiativeStrategyLinkViewDto>
         {
             Page = page,
             PageSize = size,
@@ -127,12 +127,12 @@ public sealed class InitiativeOrchestrationService : IInitiativeOrchestrationSer
         });
     }
 
-    public async Task<Result<InitiativeDetailDto>> GetAsync(string initiativeId, CancellationToken cancellationToken = default)
+    public async Task<Response<InitiativeDetailDto>> GetAsync(string initiativeId, CancellationToken cancellationToken = default)
     {
         var initiative = await GetInitiativeAsync(initiativeId, cancellationToken);
         var link = await _initiativeLinks.GetByInitiativeIdAsync(initiativeId, cancellationToken);
         if (initiative is null && link is null)
-            return Result<InitiativeDetailDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+            return Response<InitiativeDetailDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
 
         var projects = await _projectLinks.ListByInitiativeIdAsync(initiativeId, cancellationToken);
         ObjectiveAggregate? objective = null;
@@ -145,7 +145,7 @@ public sealed class InitiativeOrchestrationService : IInitiativeOrchestrationSer
         }
 
         var linkDto = BuildInitiativeView(initiative, link, objective, goal);
-        return Result<InitiativeDetailDto>.Success(new InitiativeDetailDto
+        return Response<InitiativeDetailDto>.Ok(new InitiativeDetailDto
         {
             Initiative = BuildInitiativeRuntimeModel(initiative, linkDto),
             StrategyLink = linkDto,
@@ -157,36 +157,36 @@ public sealed class InitiativeOrchestrationService : IInitiativeOrchestrationSer
         });
     }
 
-    public async Task<Result<InitiativeStrategyLinkViewDto>> CreateAsync(InitiativeStrategyLinkViewDto initiative, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<InitiativeStrategyLinkViewDto>> CreateAsync(InitiativeStrategyLinkViewDto initiative, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var initiativeId = string.IsNullOrWhiteSpace(initiative.InitiativeId) ? $"init-{Guid.NewGuid():N}"[..15] : initiative.InitiativeId.Trim();
         var existing = await _initiativeLinks.GetByInitiativeIdAsync(initiativeId, cancellationToken);
         if (existing is not null)
-            return Result<InitiativeStrategyLinkViewDto>.Failure(EnterpriseStrategyErrorCodes.Conflict, new() { ["initiativeId"] = new() { "Initiative id already exists." } });
+            return Response<InitiativeStrategyLinkViewDto>.Fail(EnterpriseStrategyErrorCodes.Conflict, new() { ["initiativeId"] = new() { "Initiative id already exists." } });
 
         return await SaveInitiativeAsync(initiativeId, initiative, null, actor, correlationId, cancellationToken);
     }
 
-    public Task<Result<InitiativeStrategyLinkViewDto>> UpdateAsync(string initiativeId, InitiativeStrategyLinkViewDto initiative, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default) =>
+    public Task<Response<InitiativeStrategyLinkViewDto>> UpdateAsync(string initiativeId, InitiativeStrategyLinkViewDto initiative, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default) =>
         SaveInitiativeAsync(initiativeId, initiative, expectedVersion, actor, correlationId, cancellationToken);
 
-    public async Task<Result<InitiativeStrategyLinkViewDto>> UpsertStrategyLinkAsync(string initiativeId, InitiativeStrategyLinkViewDto link, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<InitiativeStrategyLinkViewDto>> UpsertStrategyLinkAsync(string initiativeId, InitiativeStrategyLinkViewDto link, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var ppm = await GetInitiativeAsync(initiativeId, cancellationToken);
         var existing = await _initiativeLinks.GetByInitiativeIdAsync(initiativeId, cancellationToken);
         if (ppm is null && existing is null)
-            return Result<InitiativeStrategyLinkViewDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["initiativeId"] = new() { "Initiative must exist in Delivery or PPM/cache." } });
+            return Response<InitiativeStrategyLinkViewDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["initiativeId"] = new() { "Initiative must exist in Delivery or PPM/cache." } });
 
         if (string.IsNullOrWhiteSpace(link.ParentObjectiveId) && existing is not null)
             link.ParentObjectiveId = existing.ParentObjectiveId;
         if (string.Equals(link.StrategyLinkStatus, "Linked", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(link.ParentObjectiveId))
-            return Result<InitiativeStrategyLinkViewDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentObjectiveId"] = new() { "Parent objective is required for Linked status." } });
+            return Response<InitiativeStrategyLinkViewDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentObjectiveId"] = new() { "Parent objective is required for Linked status." } });
 
         var objective = await _objectives.GetByIdAsync(link.ParentObjectiveId, cancellationToken);
         if (objective is null)
-            return Result<InitiativeStrategyLinkViewDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentObjectiveId"] = new() { "Parent objective must exist." } });
+            return Response<InitiativeStrategyLinkViewDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentObjectiveId"] = new() { "Parent objective must exist." } });
         if (string.IsNullOrWhiteSpace(link.SponsoringCompanyId))
-            return Result<InitiativeStrategyLinkViewDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["sponsoringCompanyId"] = new() { "Sponsoring company is required." } });
+            return Response<InitiativeStrategyLinkViewDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["sponsoringCompanyId"] = new() { "Sponsoring company is required." } });
 
         if (existing is not null && EnterpriseStrategyResult.IsStaleWrite(expectedVersion, existing.Version))
             return EnterpriseStrategyResult.StaleVersion<InitiativeStrategyLinkViewDto>();
@@ -266,14 +266,14 @@ public sealed class InitiativeOrchestrationService : IInitiativeOrchestrationSer
 
         var goal = await _goals.GetByIdAsync(objective.ParentGoalId, cancellationToken);
         var output = BuildInitiativeView(ppm, aggregate, objective, goal);
-        return Result<InitiativeStrategyLinkViewDto>.Success(output);
+        return Response<InitiativeStrategyLinkViewDto>.Ok(output);
     }
 
-    public async Task<Result<InitiativeStrategyLinkViewDto>> ChangeStrategyLinkStatusAsync(string initiativeId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<InitiativeStrategyLinkViewDto>> ChangeStrategyLinkStatusAsync(string initiativeId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var existing = await _initiativeLinks.GetByInitiativeIdAsync(initiativeId, cancellationToken);
         if (existing is null)
-            return Result<InitiativeStrategyLinkViewDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+            return Response<InitiativeStrategyLinkViewDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
         if (EnterpriseStrategyResult.IsStaleWrite(expectedVersion, existing.Version))
             return EnterpriseStrategyResult.StaleVersion<InitiativeStrategyLinkViewDto>();
 
@@ -288,10 +288,10 @@ public sealed class InitiativeOrchestrationService : IInitiativeOrchestrationSer
         var objective = await _objectives.GetByIdAsync(existing.ParentObjectiveId, cancellationToken);
         var goal = objective is null ? null : await _goals.GetByIdAsync(objective.ParentGoalId, cancellationToken);
         var dto = BuildInitiativeView(ppm, existing, objective, goal);
-        return Result<InitiativeStrategyLinkViewDto>.Success(dto);
+        return Response<InitiativeStrategyLinkViewDto>.Ok(dto);
     }
 
-    public async Task<Result<bool>> DeleteStrategyLinkAsync(string initiativeId, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<bool>> DeleteStrategyLinkAsync(string initiativeId, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var existing = await _initiativeLinks.GetByInitiativeIdAsync(initiativeId, cancellationToken);
         await _initiativeLinks.DeleteByInitiativeIdAsync(initiativeId, cancellationToken);
@@ -299,10 +299,10 @@ public sealed class InitiativeOrchestrationService : IInitiativeOrchestrationSer
         {
             await _audit.WriteMutationAsync(actor, "InitiativeStrategyLink", existing.Id, EnterpriseStrategyEventNames.InitiativeStrategyUnlinked, correlationId, DeliveryExecutionManagementModules.Initiatives, existing.ParentObjectiveId, "Unlinked", cancellationToken);
         }
-        return Result<bool>.Success(true);
+        return Response<bool>.Ok(true);
     }
 
-    public async Task<Result<SyncResultDto>> SyncAsync(string correlationId, string actor, CancellationToken cancellationToken = default)
+    public async Task<Response<SyncResultDto>> SyncAsync(string correlationId, string actor, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -330,7 +330,7 @@ public sealed class InitiativeOrchestrationService : IInitiativeOrchestrationSer
 
             await _audit.WriteMutationAsync(actor, "InitiativeSync", "ppm-initiatives", EnterpriseStrategyEventNames.InitiativeSyncCompleted, correlationId, DeliveryExecutionManagementModules.Initiatives, "", rows.Count.ToString(), cancellationToken);
 
-            return Result<SyncResultDto>.Success(new SyncResultDto
+            return Response<SyncResultDto>.Ok(new SyncResultDto
             {
                 CorrelationId = correlationId,
                 ImportedCount = rows.Count,
@@ -341,25 +341,25 @@ public sealed class InitiativeOrchestrationService : IInitiativeOrchestrationSer
         catch (Exception ex)
         {
             await _audit.WriteMutationAsync(actor, "InitiativeSync", "ppm-initiatives", EnterpriseStrategyEventNames.InitiativeSyncFailed, correlationId, DeliveryExecutionManagementModules.Initiatives, "", ex.Message, cancellationToken);
-            return Result<SyncResultDto>.Failure(EnterpriseStrategyErrorCodes.DependencyUnavailable, new() { ["ppm"] = new() { ex.Message } });
+            return Response<SyncResultDto>.Fail(EnterpriseStrategyErrorCodes.DependencyUnavailable, new() { ["ppm"] = new() { ex.Message } });
         }
     }
 
-    public async Task<Result<IReadOnlyList<ProjectStrategyLinkViewDto>>> ProjectsAsync(string initiativeId, CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<ProjectStrategyLinkViewDto>>> ProjectsAsync(string initiativeId, CancellationToken cancellationToken = default)
     {
         var rows = await _projectLinks.ListByInitiativeIdAsync(initiativeId, cancellationToken);
-        return Result<IReadOnlyList<ProjectStrategyLinkViewDto>>.Success(rows.Select(x => x.ToViewDto()).ToList());
+        return Response<IReadOnlyList<ProjectStrategyLinkViewDto>>.Ok(rows.Select(x => x.ToViewDto()).ToList());
     }
 
-    public async Task<Result<string>> TraceabilityAsync(string initiativeId, CancellationToken cancellationToken = default)
+    public async Task<Response<string>> TraceabilityAsync(string initiativeId, CancellationToken cancellationToken = default)
     {
         var link = await _initiativeLinks.GetByInitiativeIdAsync(initiativeId, cancellationToken);
         if (link is null)
-            return Result<string>.Success("Unlinked");
-        return Result<string>.Success($"Goal {link.ParentGoalId} -> Objective {link.ParentObjectiveId} -> Initiative {initiativeId}");
+            return Response<string>.Ok("Unlinked");
+        return Response<string>.Ok($"Goal {link.ParentGoalId} -> Objective {link.ParentObjectiveId} -> Initiative {initiativeId}");
     }
 
-    private async Task<Result<InitiativeStrategyLinkViewDto>> SaveInitiativeAsync(
+    private async Task<Response<InitiativeStrategyLinkViewDto>> SaveInitiativeAsync(
         string initiativeId,
         InitiativeStrategyLinkViewDto initiative,
         int? expectedVersion,
@@ -377,17 +377,17 @@ public sealed class InitiativeOrchestrationService : IInitiativeOrchestrationSer
         if (string.IsNullOrWhiteSpace(initiative.InitiativeName))
             errors["initiativeName"] = new() { "Initiative name is required." };
         if (errors.Count > 0)
-            return Result<InitiativeStrategyLinkViewDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, errors);
+            return Response<InitiativeStrategyLinkViewDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, errors);
 
         var objective = await _objectives.GetByIdAsync(initiative.ParentObjectiveId, cancellationToken);
         if (objective is null)
-            return Result<InitiativeStrategyLinkViewDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentObjectiveId"] = new() { "Parent objective must exist." } });
+            return Response<InitiativeStrategyLinkViewDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, new() { ["parentObjectiveId"] = new() { "Parent objective must exist." } });
 
         var goal = await _goals.GetByIdAsync(objective.ParentGoalId, cancellationToken);
         var aggregate = BuildAggregateForSave(existing, initiativeId, initiative, objective, actor);
         var validationErrors = ValidateInitiativeAggregate(aggregate, objective, goal);
         if (validationErrors.Count > 0)
-            return Result<InitiativeStrategyLinkViewDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validationErrors);
+            return Response<InitiativeStrategyLinkViewDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, validationErrors);
 
         await _initiativeLinks.AddOrUpdateAsync(aggregate, cancellationToken);
         await _audit.WriteMutationAsync(
@@ -402,7 +402,7 @@ public sealed class InitiativeOrchestrationService : IInitiativeOrchestrationSer
             cancellationToken);
 
         var ppm = await GetInitiativeAsync(initiativeId, cancellationToken);
-        return Result<InitiativeStrategyLinkViewDto>.Success(BuildInitiativeView(ppm, aggregate, objective, goal));
+        return Response<InitiativeStrategyLinkViewDto>.Ok(BuildInitiativeView(ppm, aggregate, objective, goal));
     }
 
     private async Task<List<PpmInitiativeReadModelDto>> GetPpmInitiativesSafeAsync(CancellationToken cancellationToken)
@@ -956,7 +956,7 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         _audit = audit;
     }
 
-    public async Task<Result<PagedResponseDto<ProjectStrategyLinkViewDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<Response<PagedResponseDto<ProjectStrategyLinkViewDto>>> ListAsync(PagedRequestDto request, CancellationToken cancellationToken = default)
     {
         var ppm = await GetPpmProjectsSafeAsync(cancellationToken);
         var links = await _projectLinks.ListAsync(cancellationToken);
@@ -1019,7 +1019,7 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         var total = query.Count();
         var items = query.Skip((page - 1) * size).Take(size).ToList();
 
-        return Result<PagedResponseDto<ProjectStrategyLinkViewDto>>.Success(new PagedResponseDto<ProjectStrategyLinkViewDto>
+        return Response<PagedResponseDto<ProjectStrategyLinkViewDto>>.Ok(new PagedResponseDto<ProjectStrategyLinkViewDto>
         {
             Page = page,
             PageSize = size,
@@ -1028,12 +1028,12 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         });
     }
 
-    public async Task<Result<ProjectDetailDto>> GetAsync(string projectId, CancellationToken cancellationToken = default)
+    public async Task<Response<ProjectDetailDto>> GetAsync(string projectId, CancellationToken cancellationToken = default)
     {
         var ppm = await GetProjectAsync(projectId, cancellationToken);
         var link = await _projectLinks.GetByProjectIdAsync(projectId, cancellationToken);
         if (ppm is null && link is null)
-            return Result<ProjectDetailDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+            return Response<ProjectDetailDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
 
         InitiativeStrategyLinkAggregate? initiative = null;
         ObjectiveAggregate? objective = null;
@@ -1048,29 +1048,29 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         var project = BuildProjectView(ppm, link, initiative, objective, goal);
         var auditTrail = await GetAuditTrailAsync(projectId, cancellationToken);
 
-        return Result<ProjectDetailDto>.Success(new ProjectDetailDto
+        return Response<ProjectDetailDto>.Ok(new ProjectDetailDto
         {
             Project = project,
             StrategyLink = link?.ToViewDto(),
             TraceabilitySummary = link is null ? "Unlinked" : $"Goal {link.ParentGoalId} -> Objective {link.ParentObjectiveId} -> Initiative {link.ParentInitiativeId} -> Project {projectId}",
             UpstreamLineage = link is null ? "Missing upstream strategy link." : $"Goal:{link.ParentGoalId}; Objective:{link.ParentObjectiveId}; Initiative:{link.ParentInitiativeId}",
-            AuditTrail = auditTrail.Value ?? Array.Empty<EnterpriseStrategyAuditEventDto>()
+            AuditTrail = auditTrail.Data ?? Array.Empty<EnterpriseStrategyAuditEventDto>()
         });
     }
 
-    public Task<Result<ProjectStrategyLinkViewDto>> CreateAsync(ProjectStrategyLinkViewDto project, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public Task<Response<ProjectStrategyLinkViewDto>> CreateAsync(ProjectStrategyLinkViewDto project, string actor, string correlationId, CancellationToken cancellationToken = default)
         => SaveProjectAsync(string.IsNullOrWhiteSpace(project.ProjectId) ? NextProjectId() : project.ProjectId.Trim(), project, null, actor, correlationId, cancellationToken);
 
-    public Task<Result<ProjectStrategyLinkViewDto>> UpdateAsync(string projectId, ProjectStrategyLinkViewDto project, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public Task<Response<ProjectStrategyLinkViewDto>> UpdateAsync(string projectId, ProjectStrategyLinkViewDto project, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
         => SaveProjectAsync(projectId, project, expectedVersion, actor, correlationId, cancellationToken);
 
-    public async Task<Result<ProjectStrategyLinkViewDto>> UpsertStrategyLinkAsync(string projectId, ProjectStrategyLinkViewDto link, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<ProjectStrategyLinkViewDto>> UpsertStrategyLinkAsync(string projectId, ProjectStrategyLinkViewDto link, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var ppm = await GetProjectAsync(projectId, cancellationToken);
         var existing = await _projectLinks.GetByProjectIdAsync(projectId, cancellationToken);
         if (ppm is null && existing is null)
         {
-            return Result<ProjectStrategyLinkViewDto>.Failure(
+            return Response<ProjectStrategyLinkViewDto>.Fail(
                 EnterpriseStrategyErrorCodes.ValidationError,
                 new() { ["projectId"] = new() { "Project must exist in Delivery or PPM/cache." } });
         }
@@ -1091,11 +1091,11 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         return await SaveProjectAsync(projectId, current, expectedVersion, actor, correlationId, cancellationToken);
     }
 
-    public async Task<Result<ProjectStrategyLinkViewDto>> ChangeStrategyLinkStatusAsync(string projectId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<ProjectStrategyLinkViewDto>> ChangeStrategyLinkStatusAsync(string projectId, string status, int expectedVersion, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var existing = await _projectLinks.GetByProjectIdAsync(projectId, cancellationToken);
         if (existing is null)
-            return Result<ProjectStrategyLinkViewDto>.Failure(EnterpriseStrategyErrorCodes.NotFound);
+            return Response<ProjectStrategyLinkViewDto>.Fail(EnterpriseStrategyErrorCodes.NotFound);
 
         var dto = existing.ToViewDto();
         dto.Status = string.IsNullOrWhiteSpace(status) ? dto.Status : status.Trim();
@@ -1103,7 +1103,7 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         return await SaveProjectAsync(projectId, dto, expectedVersion, actor, correlationId, cancellationToken);
     }
 
-    public async Task<Result<bool>> DeleteStrategyLinkAsync(string projectId, string actor, string correlationId, CancellationToken cancellationToken = default)
+    public async Task<Response<bool>> DeleteStrategyLinkAsync(string projectId, string actor, string correlationId, CancellationToken cancellationToken = default)
     {
         var existing = await _projectLinks.GetByProjectIdAsync(projectId, cancellationToken);
         await _projectLinks.DeleteByProjectIdAsync(projectId, cancellationToken);
@@ -1121,10 +1121,10 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
                 cancellationToken);
         }
 
-        return Result<bool>.Success(true);
+        return Response<bool>.Ok(true);
     }
 
-    public async Task<Result<SyncResultDto>> SyncAsync(string correlationId, string actor, CancellationToken cancellationToken = default)
+    public async Task<Response<SyncResultDto>> SyncAsync(string correlationId, string actor, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -1150,25 +1150,25 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
                 CachedAt = DateTime.UtcNow
             }).ToList(), cancellationToken);
             await _audit.WriteMutationAsync(actor, "ProjectSync", "ppm-projects", EnterpriseStrategyEventNames.ProjectSyncCompleted, correlationId, DeliveryExecutionManagementModules.Projects, "", rows.Count.ToString(), cancellationToken);
-            return Result<SyncResultDto>.Success(new SyncResultDto { CorrelationId = correlationId, ImportedCount = rows.Count, DegradedMode = false, EventName = EnterpriseStrategyEventNames.ProjectSyncCompleted });
+            return Response<SyncResultDto>.Ok(new SyncResultDto { CorrelationId = correlationId, ImportedCount = rows.Count, DegradedMode = false, EventName = EnterpriseStrategyEventNames.ProjectSyncCompleted });
         }
         catch (Exception ex)
         {
             await _audit.WriteMutationAsync(actor, "ProjectSync", "ppm-projects", EnterpriseStrategyEventNames.ProjectSyncFailed, correlationId, DeliveryExecutionManagementModules.Projects, "", ex.Message, cancellationToken);
-            return Result<SyncResultDto>.Failure(EnterpriseStrategyErrorCodes.DependencyUnavailable, new() { ["ppm"] = new() { ex.Message } });
+            return Response<SyncResultDto>.Fail(EnterpriseStrategyErrorCodes.DependencyUnavailable, new() { ["ppm"] = new() { ex.Message } });
         }
     }
 
-    public async Task<Result<IReadOnlyList<ProjectCreationTemplateDto>>> GetCompatibleTemplatesAsync(string parentType, string entityScope, CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<ProjectCreationTemplateDto>>> GetCompatibleTemplatesAsync(string parentType, string entityScope, CancellationToken cancellationToken = default)
     {
         var rows = await BuildCompatibleProjectTemplatesAsync(parentType, entityScope, cancellationToken);
-        return Result<IReadOnlyList<ProjectCreationTemplateDto>>.Success(rows);
+        return Response<IReadOnlyList<ProjectCreationTemplateDto>>.Ok(rows);
     }
 
-    public async Task<Result<IReadOnlyList<EnterpriseStrategyAuditEventDto>>> GetAuditTrailAsync(string projectId, CancellationToken cancellationToken = default)
+    public async Task<Response<IReadOnlyList<EnterpriseStrategyAuditEventDto>>> GetAuditTrailAsync(string projectId, CancellationToken cancellationToken = default)
     {
         var events = await _audit.ListAsync("Project", projectId, cancellationToken);
-        return Result<IReadOnlyList<EnterpriseStrategyAuditEventDto>>.Success(events.Select(x => new EnterpriseStrategyAuditEventDto
+        return Response<IReadOnlyList<EnterpriseStrategyAuditEventDto>>.Ok(events.Select(x => new EnterpriseStrategyAuditEventDto
         {
             Id = x.Id,
             Actor = x.Actor,
@@ -1183,19 +1183,19 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         }).ToList());
     }
 
-    public async Task<Result<string>> TraceabilityAsync(string projectId, CancellationToken cancellationToken = default)
+    public async Task<Response<string>> TraceabilityAsync(string projectId, CancellationToken cancellationToken = default)
     {
         var link = await _projectLinks.GetByProjectIdAsync(projectId, cancellationToken);
-        return Result<string>.Success(link is null ? "Unlinked" : $"Goal {link.ParentGoalId} -> Objective {link.ParentObjectiveId} -> Initiative {link.ParentInitiativeId} -> Project {projectId}");
+        return Response<string>.Ok(link is null ? "Unlinked" : $"Goal {link.ParentGoalId} -> Objective {link.ParentObjectiveId} -> Initiative {link.ParentInitiativeId} -> Project {projectId}");
     }
 
-    public async Task<Result<string>> UpstreamLineageAsync(string projectId, CancellationToken cancellationToken = default)
+    public async Task<Response<string>> UpstreamLineageAsync(string projectId, CancellationToken cancellationToken = default)
     {
         var link = await _projectLinks.GetByProjectIdAsync(projectId, cancellationToken);
-        return Result<string>.Success(link is null ? "Missing upstream strategy link." : $"Goal:{link.ParentGoalId}; Objective:{link.ParentObjectiveId}; Initiative:{link.ParentInitiativeId}");
+        return Response<string>.Ok(link is null ? "Missing upstream strategy link." : $"Goal:{link.ParentGoalId}; Objective:{link.ParentObjectiveId}; Initiative:{link.ParentInitiativeId}");
     }
 
-    public async Task<Result<ProjectStrategyLinkViewDto>> CreateStrategyLinkedAsync(
+    public async Task<Response<ProjectStrategyLinkViewDto>> CreateStrategyLinkedAsync(
         Commands.EnterpriseStrategyCommands.CreateStrategyLinkedProjectPayloadDto project,
         Commands.EnterpriseStrategyCommands.CreateStrategyLinkedContextDto ctx,
         string actor, string correlationId, CancellationToken cancellationToken = default)
@@ -1237,7 +1237,7 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         return await CreateAsync(payload, actor, correlationId, cancellationToken);
     }
 
-    private async Task<Result<ProjectStrategyLinkViewDto>> SaveProjectAsync(
+    private async Task<Response<ProjectStrategyLinkViewDto>> SaveProjectAsync(
         string projectId,
         ProjectStrategyLinkViewDto project,
         int? expectedVersion,
@@ -1252,7 +1252,7 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         var initiativeId = (project.ParentInitiativeId ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(initiativeId))
         {
-            return Result<ProjectStrategyLinkViewDto>.Failure(
+            return Response<ProjectStrategyLinkViewDto>.Fail(
                 EnterpriseStrategyErrorCodes.ValidationError,
                 new() { ["parentInitiativeId"] = new() { "Parent Initiative is required before a project can be saved." } });
         }
@@ -1260,7 +1260,7 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         var initiative = await _initiativeLinks.GetByInitiativeIdAsync(initiativeId, cancellationToken);
         if (initiative is null)
         {
-            return Result<ProjectStrategyLinkViewDto>.Failure(
+            return Response<ProjectStrategyLinkViewDto>.Fail(
                 EnterpriseStrategyErrorCodes.ValidationError,
                 new() { ["parentInitiativeId"] = new() { "Selected Parent Initiative must already exist in Delivery." } });
         }
@@ -1268,7 +1268,7 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         var objective = await _objectives.GetByIdAsync(initiative.ParentObjectiveId, cancellationToken);
         if (objective is null)
         {
-            return Result<ProjectStrategyLinkViewDto>.Failure(
+            return Response<ProjectStrategyLinkViewDto>.Fail(
                 EnterpriseStrategyErrorCodes.ValidationError,
                 new() { ["parentObjectiveId"] = new() { "Derived Parent Objective could not be resolved." } });
         }
@@ -1276,7 +1276,7 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         var goal = await _goals.GetByIdAsync(objective.ParentGoalId, cancellationToken);
         if (goal is null)
         {
-            return Result<ProjectStrategyLinkViewDto>.Failure(
+            return Response<ProjectStrategyLinkViewDto>.Fail(
                 EnterpriseStrategyErrorCodes.ValidationError,
                 new() { ["parentGoalId"] = new() { "Derived Parent Goal could not be resolved." } });
         }
@@ -1286,7 +1286,7 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         var template = await ResolveCompatibleTemplateAsync(project.SourceTemplateId, parentType, entityScope, cancellationToken);
         if (!string.IsNullOrWhiteSpace(project.SourceTemplateId) && template is null)
         {
-            return Result<ProjectStrategyLinkViewDto>.Failure(
+            return Response<ProjectStrategyLinkViewDto>.Fail(
                 EnterpriseStrategyErrorCodes.ValidationError,
                 new() { ["sourceTemplateId"] = new() { "Selected Project Template is incompatible with the selected Parent Initiative type." } });
         }
@@ -1294,14 +1294,14 @@ public sealed class ProjectOrchestrationService : IProjectOrchestrationService
         var aggregate = BuildAggregateForSave(existing, projectId, project, initiative, objective, goal, template, actor);
         var validationErrors = ValidateProjectAggregate(aggregate);
         if (validationErrors.Count > 0)
-            return Result<ProjectStrategyLinkViewDto>.Failure(EnterpriseStrategyErrorCodes.ValidationError, validationErrors);
+            return Response<ProjectStrategyLinkViewDto>.Fail(EnterpriseStrategyErrorCodes.ValidationError, validationErrors);
 
         await _projectLinks.AddOrUpdateAsync(aggregate, cancellationToken);
         await EmitProjectAuditAsync(existing, aggregate, project.TemplateApplicationMode, actor, correlationId, cancellationToken);
 
         var ppm = await GetProjectAsync(projectId, cancellationToken);
         var dto = BuildProjectView(ppm, aggregate, initiative, objective, goal);
-        return Result<ProjectStrategyLinkViewDto>.Success(dto);
+        return Response<ProjectStrategyLinkViewDto>.Ok(dto);
     }
 
     private static ProjectStrategyLinkAggregate BuildAggregateForSave(

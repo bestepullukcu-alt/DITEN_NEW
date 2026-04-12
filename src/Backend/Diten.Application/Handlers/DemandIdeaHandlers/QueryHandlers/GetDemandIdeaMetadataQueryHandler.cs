@@ -5,10 +5,10 @@ using MediatR;
 
 namespace Diten.Application.Handlers.DemandIdeaHandlers.QueryHandlers;
 
-public sealed class GetDemandIdeaMetadataQueryHandler : IRequestHandler<GetDemandIdeaMetadataQuery, Result<DemandIdeaMetadataDto>>
+public sealed class GetDemandIdeaMetadataQueryHandler : IRequestHandler<GetDemandIdeaMetadataQuery, Response<DemandIdeaMetadataDto>>
 {
-    public Task<Result<DemandIdeaMetadataDto>> Handle(GetDemandIdeaMetadataQuery request, CancellationToken cancellationToken)
+    public Task<Response<DemandIdeaMetadataDto>> Handle(GetDemandIdeaMetadataQuery request, CancellationToken cancellationToken)
     {
-        return Task.FromResult(Result<DemandIdeaMetadataDto>.Success(DemandIdeaHandlerSupport.Metadata()));
+        return Task.FromResult(Response<DemandIdeaMetadataDto>.Ok(DemandIdeaHandlerSupport.Metadata()));
     }
 }

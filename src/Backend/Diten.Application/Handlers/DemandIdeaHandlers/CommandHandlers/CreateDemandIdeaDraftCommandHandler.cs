@@ -7,7 +7,7 @@ using MediatR;
 
 namespace Diten.Application.Handlers.DemandIdeaHandlers.CommandHandlers;
 
-public sealed class CreateDemandIdeaDraftCommandHandler : IRequestHandler<CreateDemandIdeaDraftCommand, Result<DemandIdeaResponseDto>>
+public sealed class CreateDemandIdeaDraftCommandHandler : IRequestHandler<CreateDemandIdeaDraftCommand, Response<DemandIdeaResponseDto>>
 {
     private readonly IRepository<DemandIdeaAggregate> _repository;
 
@@ -16,7 +16,7 @@ public sealed class CreateDemandIdeaDraftCommandHandler : IRequestHandler<Create
         _repository = repository;
     }
 
-    public async Task<Result<DemandIdeaResponseDto>> Handle(CreateDemandIdeaDraftCommand request, CancellationToken cancellationToken)
+    public async Task<Response<DemandIdeaResponseDto>> Handle(CreateDemandIdeaDraftCommand request, CancellationToken cancellationToken)
     {
         var all = await _repository.GetAllAsync();
         var entity = new DemandIdeaAggregate
@@ -35,6 +35,6 @@ public sealed class CreateDemandIdeaDraftCommandHandler : IRequestHandler<Create
         }
 
         await _repository.AddAsync(entity);
-        return Result<DemandIdeaResponseDto>.Success(DemandIdeaHandlerSupport.MapToDto(entity));
+        return Response<DemandIdeaResponseDto>.Ok(DemandIdeaHandlerSupport.MapToDto(entity));
     }
 }

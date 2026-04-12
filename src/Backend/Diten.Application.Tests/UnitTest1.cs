@@ -41,8 +41,8 @@ public sealed class EnterpriseStrategyModuleTests
             ScopeMode = "Enterprise"
         }, "tester", "corr");
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.Conflict, result.ErrorCode);
+        Assert.False(result.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.Conflict, result.Error?.Code);
     }
 
     [Fact]
@@ -68,9 +68,9 @@ public sealed class EnterpriseStrategyModuleTests
             ScopeMode = "Enterprise"
         }, "tester", "corr");
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.ErrorCode);
-        Assert.True(result.Errors.ContainsKey("category"));
+        Assert.False(result.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.Error?.Code);
+        Assert.True(result.Error?.Details.ContainsKey("category"));
     }
 
     [Fact]
@@ -96,9 +96,9 @@ public sealed class EnterpriseStrategyModuleTests
             ScopeMode = "Enterprise"
         }, "tester", "corr");
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.ErrorCode);
-        Assert.True(result.Errors.ContainsKey("planning.endDate"));
+        Assert.False(result.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.Error?.Code);
+        Assert.True(result.Error?.Details.ContainsKey("planning.endDate"));
     }
 
     [Fact]
@@ -126,9 +126,9 @@ public sealed class EnterpriseStrategyModuleTests
             ApplicableCompanyIds = new() { "cmp-001" }
         }, "tester", "corr");
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.ErrorCode);
-        Assert.True(result.Errors.ContainsKey("companyScope.applicableCompanyIds"));
+        Assert.False(result.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.Error?.Code);
+        Assert.True(result.Error?.Details.ContainsKey("companyScope.applicableCompanyIds"));
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public sealed class EnterpriseStrategyModuleTests
             YearlyBudgets = new()
         }, "tester", "corr");
 
-        Assert.True(result.IsSuccess);
+        Assert.True(result.Success);
     }
 
     [Fact]
@@ -193,11 +193,11 @@ public sealed class EnterpriseStrategyModuleTests
             }
         }, "tester", "corr");
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.ErrorCode);
-        Assert.True(result.Errors.ContainsKey("metrics[0].yearlyValues"));
-        Assert.True(result.Errors.ContainsKey("changeLogRef"));
-        Assert.True(result.Errors.ContainsKey("decisionReference"));
+        Assert.False(result.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.Error?.Code);
+        Assert.True(result.Error?.Details.ContainsKey("metrics[0].yearlyValues"));
+        Assert.True(result.Error?.Details.ContainsKey("changeLogRef"));
+        Assert.True(result.Error?.Details.ContainsKey("decisionReference"));
     }
 
     [Fact]
@@ -245,10 +245,10 @@ public sealed class EnterpriseStrategyModuleTests
             }
         }, "tester", "corr");
 
-        Assert.True(result.IsSuccess);
-        Assert.NotNull(result.Value);
-        Assert.Equal("Active", result.Value!.Status);
-        Assert.Single(result.Value.Metrics);
+        Assert.True(result.Success);
+        Assert.NotNull(result.Data);
+        Assert.Equal("Active", result.Data!.Status);
+        Assert.Single(result.Data.Metrics);
     }
 
     [Fact]
@@ -311,11 +311,11 @@ public sealed class EnterpriseStrategyModuleTests
             }
         }, "tester", "corr");
 
-        Assert.True(created.IsSuccess);
+        Assert.True(created.Success);
         Assert.Equal(2, goals.PersistedMetrics.Count);
         Assert.Equal(3, goals.PersistedMetricYearlyTargets.Count);
 
-        var updatePayload = created.Value!;
+        var updatePayload = created.Data!;
         updatePayload.Status = "Draft";
         updatePayload.Metrics = new()
         {
@@ -340,8 +340,8 @@ public sealed class EnterpriseStrategyModuleTests
         };
         updatePayload.YearlyBudgets = new();
 
-        var updated = await service.UpdateAsync(updatePayload.Id, updatePayload, expectedVersion: created.Value!.Version, actor: "tester", correlationId: "corr");
-        Assert.True(updated.IsSuccess);
+        var updated = await service.UpdateAsync(updatePayload.Id, updatePayload, expectedVersion: created.Data!.Version, actor: "tester", correlationId: "corr");
+        Assert.True(updated.Success);
         Assert.Single(goals.PersistedMetrics);
         Assert.Single(goals.PersistedMetricYearlyTargets);
         Assert.Empty(goals.PersistedBudgetEnvelopes);
@@ -375,11 +375,11 @@ public sealed class EnterpriseStrategyModuleTests
 
         var result = await service.GetSummaryAsync("goal-4");
 
-        Assert.True(result.IsSuccess);
-        Assert.Equal(1, result.Value!.MetricsCount);
-        Assert.Equal(1, result.Value!.ChildObjectivesSummary.TotalObjectives);
-        Assert.Equal(1, result.Value!.LinkedInitiativesCount);
-        Assert.Equal(1, result.Value!.LinkedProjectsCount);
+        Assert.True(result.Success);
+        Assert.Equal(1, result.Data!.MetricsCount);
+        Assert.Equal(1, result.Data!.ChildObjectivesSummary.TotalObjectives);
+        Assert.Equal(1, result.Data!.LinkedInitiativesCount);
+        Assert.Equal(1, result.Data!.LinkedProjectsCount);
     }
 
     [Fact]
@@ -417,9 +417,9 @@ public sealed class EnterpriseStrategyModuleTests
 
         var result = await service.ChangePlanningCycleStatusAsync("pc-archive-1", "Archived", "tester");
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.Conflict, result.ErrorCode);
-        Assert.Contains("inUse", result.Errors.Keys, StringComparer.OrdinalIgnoreCase);
+        Assert.False(result.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.Conflict, result.Error?.Code);
+        Assert.Contains("inUse", result.Error?.Details.Keys, StringComparer.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -465,10 +465,10 @@ public sealed class EnterpriseStrategyModuleTests
             EffectiveTo = new DateTime(2026, 4, 15)
         }, "tester");
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.Conflict, result.ErrorCode);
-        Assert.Contains("effectiveFrom", result.Errors.Keys, StringComparer.OrdinalIgnoreCase);
-        Assert.Contains("effectiveTo", result.Errors.Keys, StringComparer.OrdinalIgnoreCase);
+        Assert.False(result.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.Conflict, result.Error?.Code);
+        Assert.Contains("effectiveFrom", result.Error?.Details.Keys, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("effectiveTo", result.Error?.Details.Keys, StringComparer.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -514,9 +514,9 @@ public sealed class EnterpriseStrategyModuleTests
             EffectiveTo = new DateTime(2026, 4, 25)
         }, "tester");
 
-        Assert.True(result.IsSuccess);
-        Assert.Equal(new DateTime(2026, 3, 28), result.Value!.EffectiveFrom);
-        Assert.Equal(new DateTime(2026, 4, 25), result.Value.EffectiveTo);
+        Assert.True(result.Success);
+        Assert.Equal(new DateTime(2026, 3, 28), result.Data!.EffectiveFrom);
+        Assert.Equal(new DateTime(2026, 4, 25), result.Data.EffectiveTo);
     }
 
     [Fact]
@@ -571,8 +571,8 @@ public sealed class EnterpriseStrategyModuleTests
             SponsoringCompanyId = "cmp-001"
         }, 0, "tester", "corr");
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.Conflict, result.ErrorCode);
+        Assert.False(result.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.Conflict, result.Error?.Code);
     }
 
     [Fact]
@@ -580,8 +580,8 @@ public sealed class EnterpriseStrategyModuleTests
     {
         var service = new InitiativeOrchestrationService(new MockPpmInitiativeReadAdapter(), new InMemoryPpmInitiativeCacheRepository(), new InMemoryInitiativeLinkRepository(), new InMemoryProjectLinkRepository(), new InMemoryObjectiveRepository(), new InMemoryGoalRepository(), new NoOpEnterpriseStrategyAuditSink());
         var result = await service.UpsertStrategyLinkAsync("init-001", new InitiativeStrategyLinkViewDto { InitiativeId = "init-001", ParentObjectiveId = "missing-obj", StrategyLinkStatus = "Linked" }, 0, "tester", "corr");
-        Assert.False(result.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.ErrorCode);
+        Assert.False(result.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.Error?.Code);
     }
 
     [Fact]
@@ -590,8 +590,8 @@ public sealed class EnterpriseStrategyModuleTests
         var failingAdapter = new ThrowingPpmInitiativeReadAdapter();
         var service = new InitiativeOrchestrationService(failingAdapter, new InMemoryPpmInitiativeCacheRepository(), new InMemoryInitiativeLinkRepository(), new InMemoryProjectLinkRepository(), new InMemoryObjectiveRepository(), new InMemoryGoalRepository(), new NoOpEnterpriseStrategyAuditSink());
         var sync = await service.SyncAsync("corr-1", "tester");
-        Assert.False(sync.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.DependencyUnavailable, sync.ErrorCode);
+        Assert.False(sync.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.DependencyUnavailable, sync.Error?.Code);
     }
 
     [Fact]
@@ -628,8 +628,8 @@ public sealed class EnterpriseStrategyModuleTests
             ParentInitiativeId = "missing-init",
             StrategyLinkStatus = "Linked"
         }, 0, "tester", "corr");
-        Assert.False(result.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.ErrorCode);
+        Assert.False(result.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.Error?.Code);
     }
 
     [Fact]
@@ -682,12 +682,12 @@ public sealed class EnterpriseStrategyModuleTests
             Status = "Draft"
         }, "tester", "corr");
 
-        Assert.True(result.IsSuccess);
-        Assert.NotNull(result.Value);
-        Assert.Equal("init-draft-1", result.Value!.ParentInitiativeId);
-        Assert.Equal("goal-draft-1", result.Value.ParentGoalId);
-        Assert.Equal("obj-draft-1", result.Value.ParentObjectiveId);
-        Assert.Equal("Growth", result.Value.ParentType);
+        Assert.True(result.Success);
+        Assert.NotNull(result.Data);
+        Assert.Equal("init-draft-1", result.Data!.ParentInitiativeId);
+        Assert.Equal("goal-draft-1", result.Data.ParentGoalId);
+        Assert.Equal("obj-draft-1", result.Data.ParentObjectiveId);
+        Assert.Equal("Growth", result.Data.ParentType);
     }
 
     [Fact]
@@ -747,9 +747,9 @@ public sealed class EnterpriseStrategyModuleTests
 
         var result = await service.GetCompatibleTemplatesAsync("Growth", "Enterprise");
 
-        Assert.True(result.IsSuccess);
-        Assert.Equal(2, result.Value!.Count);
-        Assert.Equal(new[] { "tmpl-match", "tmpl-wrong-scope" }, result.Value!.Select(x => x.TemplateId).ToArray());
+        Assert.True(result.Success);
+        Assert.Equal(2, result.Data!.Count);
+        Assert.Equal(new[] { "tmpl-match", "tmpl-wrong-scope" }, result.Data!.Select(x => x.TemplateId).ToArray());
     }
 
     [Fact]
@@ -793,9 +793,9 @@ public sealed class EnterpriseStrategyModuleTests
 
         var result = await service.GetCompatibleTemplatesAsync("Growth", "Enterprise");
 
-        Assert.True(result.IsSuccess);
-        Assert.Single(result.Value!);
-        Assert.Equal("tmpl-draft-growth", result.Value![0].TemplateId);
+        Assert.True(result.Success);
+        Assert.Single(result.Data!);
+        Assert.Equal("tmpl-draft-growth", result.Data![0].TemplateId);
     }
 
     [Fact]
@@ -882,12 +882,12 @@ public sealed class EnterpriseStrategyModuleTests
             Status = "Draft"
         }, "tester", "corr");
 
-        Assert.True(result.IsSuccess);
-        Assert.NotNull(result.Value);
-        Assert.Equal("project-template-growth-parent", result.Value!.SourceTemplateId);
-        Assert.Equal("goal-parent-type-1", result.Value.ParentGoalId);
-        Assert.Equal("Growth Initiative", result.Value.ParentType);
-        Assert.Equal("Technology", result.Value.DeliveryType);
+        Assert.True(result.Success);
+        Assert.NotNull(result.Data);
+        Assert.Equal("project-template-growth-parent", result.Data!.SourceTemplateId);
+        Assert.Equal("goal-parent-type-1", result.Data.ParentGoalId);
+        Assert.Equal("Growth Initiative", result.Data.ParentType);
+        Assert.Equal("Technology", result.Data.DeliveryType);
     }
 
     [Fact]
@@ -974,15 +974,15 @@ public sealed class EnterpriseStrategyModuleTests
             Status = "Draft"
         }, "tester", "corr");
 
-        Assert.True(result.IsSuccess);
-        Assert.NotNull(result.Value);
-        Assert.Equal("init-lock-1", result.Value!.ParentInitiativeId);
-        Assert.Equal("Objective Lock", result.Value.ParentObjectiveName);
-        Assert.Equal("Goal Lock", result.Value.ParentGoalName);
-        Assert.Equal("Growth Initiative", result.Value.ParentType);
-        Assert.Equal("Enterprise", result.Value.EntityScope);
-        Assert.Equal("project-template-lock-1", result.Value.SourceTemplateId);
-        Assert.Equal("Operations", result.Value.DeliveryType);
+        Assert.True(result.Success);
+        Assert.NotNull(result.Data);
+        Assert.Equal("init-lock-1", result.Data!.ParentInitiativeId);
+        Assert.Equal("Objective Lock", result.Data.ParentObjectiveName);
+        Assert.Equal("Goal Lock", result.Data.ParentGoalName);
+        Assert.Equal("Growth Initiative", result.Data.ParentType);
+        Assert.Equal("Enterprise", result.Data.EntityScope);
+        Assert.Equal("project-template-lock-1", result.Data.SourceTemplateId);
+        Assert.Equal("Operations", result.Data.DeliveryType);
     }
 
     [Fact]
@@ -1055,10 +1055,10 @@ public sealed class EnterpriseStrategyModuleTests
             BudgetBasis = "Estimate"
         }, "tester", "corr");
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.ErrorCode);
-        Assert.Contains("budgetOwner", result.Errors.Keys, StringComparer.OrdinalIgnoreCase);
-        Assert.Contains("approvalRoute", result.Errors.Keys, StringComparer.OrdinalIgnoreCase);
+        Assert.False(result.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.Error?.Code);
+        Assert.Contains("budgetOwner", result.Error?.Details.Keys, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("approvalRoute", result.Error?.Details.Keys, StringComparer.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -1099,8 +1099,8 @@ public sealed class EnterpriseStrategyModuleTests
             SponsoringCompanyId = "cmp-001"
         }, expectedVersion: 1, actor: "tester", correlationId: "corr");
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.StaleVersion, result.ErrorCode);
+        Assert.False(result.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.StaleVersion, result.Error?.Code);
     }
 
     [Fact]
@@ -1127,8 +1127,8 @@ public sealed class EnterpriseStrategyModuleTests
         );
         var service = new ConnectionService(connections, goals, objectives, new NoOpEnterpriseStrategyAuditSink());
         var result = await service.ValidateGraphAsync();
-        Assert.False(result.IsSuccess);
-        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.ErrorCode);
+        Assert.False(result.Success);
+        Assert.Equal(EnterpriseStrategyErrorCodes.ValidationError, result.Error?.Code);
     }
 
     [Fact]
@@ -1213,7 +1213,7 @@ public sealed class EnterpriseStrategyModuleTests
                 }
             }
         }, "tester", "corr");
-        Assert.True(createGoal.IsSuccess);
+        Assert.True(createGoal.Success);
 
         var createObjective = await objectiveService.CreateAsync(BuildValidObjective(
             id: "obj-e2e",
@@ -1221,7 +1221,7 @@ public sealed class EnterpriseStrategyModuleTests
             name: "Improve retention",
             startYear: 2027,
             endYear: 2030), "tester", "corr");
-        Assert.True(createObjective.IsSuccess);
+        Assert.True(createObjective.Success);
 
         var createConnection = await connectionService.CreateAsync(new StrategyConnectionDto
         {
@@ -1234,7 +1234,7 @@ public sealed class EnterpriseStrategyModuleTests
             ContributionType = "Supports",
             RelationshipType = "Supports"
         }, "tester", "corr");
-        Assert.True(createConnection.IsSuccess);
+        Assert.True(createConnection.Success);
 
         var linkInitiative = await initiativeService.UpsertStrategyLinkAsync("init-001", new InitiativeStrategyLinkViewDto
         {
@@ -1245,7 +1245,7 @@ public sealed class EnterpriseStrategyModuleTests
             ContributionWeight = 60,
             SponsoringCompanyId = "cmp-001"
         }, 0, "tester", "corr");
-        Assert.True(linkInitiative.IsSuccess);
+        Assert.True(linkInitiative.Success);
 
         var linkProject = await projectService.UpsertStrategyLinkAsync("prj-001", new ProjectStrategyLinkViewDto
         {
@@ -1255,13 +1255,13 @@ public sealed class EnterpriseStrategyModuleTests
             ContributionNote = "Execution package",
             DeliveryCompanyId = "cmp-001"
         }, 0, "tester", "corr");
-        Assert.True(linkProject.IsSuccess);
+        Assert.True(linkProject.Success);
 
         var lineage = await projectService.UpstreamLineageAsync("prj-001");
-        Assert.True(lineage.IsSuccess);
-        Assert.Contains("goal-e2e", lineage.Value!, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("obj-e2e", lineage.Value!, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("init-001", lineage.Value!, StringComparison.OrdinalIgnoreCase);
+        Assert.True(lineage.Success);
+        Assert.Contains("goal-e2e", lineage.Data!, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("obj-e2e", lineage.Data!, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("init-001", lineage.Data!, StringComparison.OrdinalIgnoreCase);
     }
 
     private static GoalService BuildGoalService(InMemoryGoalRepository goals)

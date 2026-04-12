@@ -37,6 +37,13 @@ public sealed class EnterpriseStrategyBusinessPerformanceController : Controller
         return View("GoalCreate");
     }
 
+    [HttpGet("goals/new-stepper")]
+    public IActionResult GoalCreateStepper()
+    {
+        SetViewData(ViewData, "Create Goal Wizard", "goals", "Stepper-based strategic goal draft workspace with staged entry flow.");
+        return View("GoalCreateStepper");
+    }
+
     [HttpGet("goals/{goalId}/edit")]
     public IActionResult GoalEdit(string goalId)
     {

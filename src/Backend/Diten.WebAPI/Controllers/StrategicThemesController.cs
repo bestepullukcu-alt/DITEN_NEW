@@ -21,6 +21,6 @@ public sealed class StrategicThemesController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<Diten.Application.Dtos.DemandIdeas.StrategicThemeDto>>> Get(CancellationToken ct)
     {
         var result = await _mediator.Send(new GetStrategicThemesQuery(), ct);
-        return result.IsSuccess ? Ok(result.Value) : BadRequest();
+        return result.Success ? Ok(result.Data) : BadRequest();
     }
 }

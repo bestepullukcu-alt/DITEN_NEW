@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace Diten.Application.Handlers.TaskHandlers.QueryHandlers;
 
-public class GetTaskReportSummaryHandler : IRequestHandler<GetTaskReportSummaryQuery, ServiceResponse<TaskReportSummaryResponse>>
+public class GetTaskReportSummaryHandler : IRequestHandler<GetTaskReportSummaryQuery, Response<TaskReportSummaryResponse>>
 {
     private readonly ITaskRepository _taskRepository;
 
@@ -20,7 +20,7 @@ public class GetTaskReportSummaryHandler : IRequestHandler<GetTaskReportSummaryQ
         _taskRepository = taskRepository;
     }
 
-    public async Task<ServiceResponse<TaskReportSummaryResponse>> Handle(GetTaskReportSummaryQuery request, CancellationToken cancellationToken)
+    public async Task<Response<TaskReportSummaryResponse>> Handle(GetTaskReportSummaryQuery request, CancellationToken cancellationToken)
     {
         var tasks = await _taskRepository.GetAllAsync();
 
@@ -42,6 +42,6 @@ public class GetTaskReportSummaryHandler : IRequestHandler<GetTaskReportSummaryQ
             ChartLabels = new List<string> { "Completed", "In Progress", "Pending" }
         };
 
-        return ServiceResponse<TaskReportSummaryResponse>.ReturnSuccess(response);
+        return Response<TaskReportSummaryResponse>.Ok(response);
     }
 }

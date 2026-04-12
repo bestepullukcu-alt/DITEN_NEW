@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace Diten.Application.Handlers.TaskHandlers.QueryHandlers;
 
-public class GetTaskListHandler : IRequestHandler<GetTaskListQuery, ServiceResponse<List<TaskResponse>>>
+public class GetTaskListHandler : IRequestHandler<GetTaskListQuery, Response<List<TaskResponse>>>
 {
     private readonly ITaskRepository _taskRepository;
 
@@ -19,7 +19,7 @@ public class GetTaskListHandler : IRequestHandler<GetTaskListQuery, ServiceRespo
         _taskRepository = taskRepository;
     }
 
-    public async Task<ServiceResponse<List<TaskResponse>>> Handle(GetTaskListQuery request, CancellationToken cancellationToken)
+    public async Task<Response<List<TaskResponse>>> Handle(GetTaskListQuery request, CancellationToken cancellationToken)
     {
         var tasks = await _taskRepository.GetAllAsync();
 
@@ -31,6 +31,6 @@ public class GetTaskListHandler : IRequestHandler<GetTaskListQuery, ServiceRespo
             CreatedDate = t.CreatedDate
         }).ToList();
 
-        return ServiceResponse<List<TaskResponse>>.ReturnSuccess(response);
+        return Response<List<TaskResponse>>.Ok(response);
     }
 }

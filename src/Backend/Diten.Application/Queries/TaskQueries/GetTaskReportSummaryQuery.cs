@@ -4,6 +4,6 @@ using MediatR;
 
 namespace Diten.Application.Queries.TaskQueries;
 
-public class GetTaskReportSummaryQuery : IRequest<ServiceResponse<TaskReportSummaryResponse>>
+public class GetTaskReportSummaryQuery : IRequest<Response<TaskReportSummaryResponse>>
 {
 }

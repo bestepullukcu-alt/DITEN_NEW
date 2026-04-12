@@ -6,110 +6,56 @@
 
 <div class="row g-3">
     <div class="col-12">
-        <div class="card mb-3 goal-toolbar-card">
-            <div class="card-body">
-                <div class="esbp-toolbar goal-toolbar-shell">
-                    <div class="esbp-toolbar-main">
-                        <input id="goal-search" class="form-control esbp-toolbar-search" placeholder="Search goals" />
-                        <div class="esbp-filter-trigger-group">
-                            <button id="goal-open-filters" class="btn btn-outline-secondary goal-toolbar-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#goalFilterDrawer" aria-controls="goalFilterDrawer">Filter</button>
-                            <button id="goal-columns-btn" class="btn btn-outline-secondary goal-toolbar-btn" type="button">Columns</button>
-                        </div>
-                    </div>
-                    <div class="d-flex flex-wrap gap-2 justify-content-end align-items-start goal-toolbar-actions">
-                        <a id="goal-create"
-                           class="btn btn-sm btn-primary goal-toolbar-btn esbp-create-btn"
-                           href="/management-governance/enterprise-strategy-business-performance/goals/new">Create</a>
-                        <div class="dropdown">
-                            <button id="goal-bulk-actions-toggle" class="btn btn-sm btn-outline-secondary dropdown-toggle goal-toolbar-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" disabled>Bulk Actions</button>
-                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3">
-                                <li><button type="button" class="dropdown-item" id="goal-export-csv">Export selected CSV</button></li>
-                                <li><button type="button" class="dropdown-item" id="goal-export-xlsx">Export selected Excel</button></li>
-                                <li><button type="button" class="dropdown-item" id="goal-export-workbook">Export selected workbook</button></li>
-                                <li><hr class="dropdown-divider" /></li>
-                                <li><button type="button" class="dropdown-item" id="goal-bulk-clear-selection">Clear selection</button></li>
-                                <li><button type="button" class="dropdown-item text-danger" id="goal-bulk-archive">Archive selected</button></li>
-                            </ul>
-                        </div>
-                        <div class="dropdown">
-                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle goal-toolbar-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">View</button>
-                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3">
-                                <li><hr class="dropdown-divider" /></li>
-                                <li><button type="button" class="dropdown-item" id="goal-density-default">Default density</button></li>
-                                <li><button type="button" class="dropdown-item" id="goal-density-compact">Compact density</button></li>
-                            </ul>
-                        </div>
-                        <input id="goal-import-file" type="file" accept=".csv,.xlsx" class="d-none" />
-                        <input id="goal-import-workbook-file" type="file" accept=".xlsx" class="d-none" />
-                    </div>
-                </div>
+        <div class="card goal-table-card" id="goals-register-card">
+            <div class="card-header border-bottom">
+                <h5 class="card-title mb-0">Strategy Goal Register</h5>
             </div>
-        </div>
-
-        <div class="offcanvas offcanvas-end esbp-filter-drawer" tabindex="-1" id="goalFilterDrawer" aria-labelledby="goal-filter-drawer-title">
-            <div class="offcanvas-header">
-                <div>
-                    <h5 class="offcanvas-title" id="goal-filter-drawer-title">Filter Goals</h5>
-                    <div class="small text-muted">Use the same governed filter drawer style for goals.</div>
-                </div>
-                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-            </div>
-            <div class="offcanvas-body">
-                <div class="esbp-filter-section">
-                    <div class="esbp-filter-section-title">Core Filters</div>
-                    <div class="row g-3">
-                        <div class="col-12 col-md-6 form-control-validation">
+            <div id="goalFilterCollapse" class="collapse">
+                <div class="card-body border-bottom">
+                    <div class="row g-4 align-items-end">
+                        <div class="col-md-3 form-control-validation">
                             <label class="form-label" for="goal-filter-category">Category</label>
                             <select id="goal-filter-category" class="select2 form-select form-select-lg"><option value="">All categories</option></select>
                         </div>
-                        <div class="col-12 col-md-6 form-control-validation">
+                        <div class="col-md-3 form-control-validation">
                             <label class="form-label" for="goal-filter-owner">Owner</label>
                             <select id="goal-filter-owner" class="select2 form-select form-select-lg"><option value="">All owners</option></select>
                         </div>
-                        <div class="col-12 col-md-6 form-control-validation">
+                        <div class="col-md-2 form-control-validation">
                             <label class="form-label" for="goal-filter-status">Status</label>
                             <select id="goal-filter-status" class="select2 form-select form-select-lg"><option value="">All statuses</option></select>
                         </div>
-                        <div class="col-12 col-md-6 form-control-validation">
+                        <div class="col-md-2 form-control-validation">
                             <label class="form-label" for="goal-filter-priority">Priority</label>
                             <select id="goal-filter-priority" class="select2 form-select form-select-lg"><option value="">All priorities</option></select>
                         </div>
+                        <div class="col-md-2 d-flex justify-content-end gap-2">
+                            <button id="goal-apply-filters" type="button" class="btn btn-sm btn-primary w-100">Apply</button>
+                            <button id="goal-reset-filters" type="button" class="btn btn-sm btn-label-danger w-100">Reset</button>
+                        </div>
                     </div>
-                </div>
-                <div class="esbp-filter-section">
-                    <div class="esbp-filter-section-title">Scope &amp; Horizon</div>
-                    <div class="row g-3">
-                        <div class="col-12 col-md-6 form-control-validation">
+                    <div class="row g-4 align-items-end mt-0">
+                        <div class="col-md-3 form-control-validation">
                             <label class="form-label" for="goal-filter-scope-mode">Scope Mode</label>
                             <select id="goal-filter-scope-mode" class="select2 form-select form-select-lg"><option value="">All scope modes</option></select>
                         </div>
-                        <div class="col-12 col-md-6 form-control-validation">
+                        <div class="col-md-3 form-control-validation">
                             <label class="form-label" for="goal-filter-company">Company</label>
                             <input id="goal-filter-company" class="form-control form-control-lg" placeholder="Company" list="goal-filter-company-list" />
                         </div>
-                        <div class="col-12 col-md-6 form-control-validation">
+                        <div class="col-md-3 form-control-validation">
                             <label class="form-label" for="goal-filter-scope">Entity Scope</label>
                             <input id="goal-filter-scope" class="form-control form-control-lg" placeholder="Entity Scope" />
                         </div>
-                        <div class="col-12 col-md-6 form-control-validation">
+                        <div class="col-md-3 form-control-validation">
                             <label class="form-label" for="goal-filter-year-range">Year Range</label>
                             <input id="goal-filter-year-range" class="form-control form-control-lg" placeholder="2027-2031" inputmode="numeric" />
                         </div>
                     </div>
                 </div>
-                <div class="esbp-filter-footer">
-                    <div class="esbp-filter-footer-actions">
-                        <button id="goal-apply-filters" type="button" class="btn btn-filter-apply">Apply</button>
-                        <button id="goal-cancel-filters" type="button" class="btn btn-filter-cancel">Cancel</button>
-                        <button id="goal-reset-filters" type="button" class="btn btn-filter-clear">Clear</button>
-                    </div>
-                </div>
             </div>
-        </div>
-
-        <div class="card goal-table-card">
-            <div class="table-responsive">
-                <table class="table" id="goals-table">
+            <div class="card-datatable table-responsive">
+                <table class="table border-top mb-0" id="goals-table">
                     <thead>
                         <tr id="goals-header-row"></tr>
                     </thead>
@@ -121,67 +67,9 @@
 </div>
 
 <datalist id="goal-filter-company-list"></datalist>
-
-<style>
-    .goal-toolbar-shell .goal-toolbar-field { min-width: 140px; }
-    .goal-toolbar-shell .goal-toolbar-field-search { min-width: min(100%, 240px); }
-    .goal-toolbar-shell .goal-toolbar-actions { min-width: 280px; }
-    .goal-toolbar-shell .esbp-toolbar-main { display: flex; align-items: center; gap: .55rem; flex-wrap: nowrap; flex: 1 1 auto; min-width: 0; }
-    .goal-toolbar-shell .esbp-toolbar-search { flex: 1 1 auto; min-width: 180px; }
-    .goal-toolbar-shell .esbp-filter-trigger-group { flex: 0 0 auto; display: flex; align-items: center; gap: .45rem; }
-    .goal-toolbar-shell #goal-open-filters { white-space: nowrap; }
-    .goal-toolbar-shell { --goal-toolbar-control-height: 2.5rem; }
-    .goal-toolbar-shell .goal-toolbar-actions { align-items: stretch !important; }
-    .goal-toolbar-shell .goal-toolbar-actions .dropdown,
-    .goal-toolbar-shell .goal-toolbar-actions .btn-group,
-    .goal-toolbar-shell .esbp-filter-trigger-group {
-        display: inline-flex;
-        align-items: stretch;
-    }
-    .goal-toolbar-shell #goal-open-filters,
-    .goal-toolbar-shell #goal-create,
-    .goal-toolbar-shell #goal-bulk-actions-toggle,
-    .goal-toolbar-shell .goal-toolbar-actions .dropdown > .btn,
-    .goal-toolbar-shell .goal-toolbar-actions .btn-group > .btn,
-    .goal-toolbar-shell .esbp-toolbar-search {
-        height: var(--goal-toolbar-control-height) !important;
-        min-height: var(--goal-toolbar-control-height) !important;
-        max-height: var(--goal-toolbar-control-height) !important;
-        line-height: 1.1 !important;
-        font-size: .82rem !important;
-        box-sizing: border-box;
-    }
-    .goal-toolbar-shell #goal-open-filters,
-    .goal-toolbar-shell #goal-create,
-    .goal-toolbar-shell #goal-bulk-actions-toggle,
-    .goal-toolbar-shell .goal-toolbar-actions .dropdown > .btn,
-    .goal-toolbar-shell .goal-toolbar-actions .btn-group > .btn {
-        padding: .45rem .8rem !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center;
-        border-radius: .4rem;
-    }
-    .goal-toolbar-shell .esbp-toolbar-search { padding: .45rem .75rem !important; }
-    .goal-toolbar-shell .goal-toolbar-actions .btn-group > .btn.dropdown-toggle-split {
-        width: var(--goal-toolbar-control-height) !important;
-        padding-left: 0 !important;
-        padding-right: 0 !important;
-    }
-    .goal-toolbar-shell .goal-toolbar-btn {
-        height: var(--goal-toolbar-control-height) !important;
-        min-height: var(--goal-toolbar-control-height) !important;
-        max-height: var(--goal-toolbar-control-height) !important;
-        line-height: 1.1 !important;
-        font-size: .82rem !important;
-        display: inline-flex !important;
-        align-items: center !important;
-    }
-    #goal-active-filters .goal-filter-chip { display: inline-flex; align-items: center; gap: .35rem; margin: 0 .35rem .35rem 0; padding: .35rem .55rem; border: 1px solid #d8deef; border-radius: 999px; background: #f8faff; font-size: .82rem; }
-    #goal-active-filters .goal-filter-chip button { border: 0; background: transparent; padding: 0; line-height: 1; color: #6c757d; }
-    #goal-active-filters .goal-filter-chip button:hover { color: #212529; }
-    #goals-table.table-sm td, #goals-table.table-sm th { padding-top: .45rem; padding-bottom: .45rem; }
-</style>
+<button id="goal-columns-btn" type="button" aria-hidden="true" tabindex="-1" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;"></button>
+<input id="goal-import-file" type="file" accept=".csv,.xlsx" class="d-none" />
+<input id="goal-import-workbook-file" type="file" accept=".xlsx" class="d-none" />
 
 @section Scripts {
     <script src="~/assets/js/pages/enterprise-strategy/strategy-apis.js" asp-append-version="true"></script>

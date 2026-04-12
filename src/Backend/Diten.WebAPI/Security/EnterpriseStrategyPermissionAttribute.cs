@@ -22,7 +22,11 @@ public sealed class EnterpriseStrategyPermissionAttribute : Attribute, IAsyncAct
 
         if (!await service.HasPermissionAsync(_permission, context.HttpContext.User, context.HttpContext.RequestAborted))
         {
-            context.Result = new ObjectResult(ApiResponseEnvelope<object>.Fail(correlation.CorrelationId, EnterpriseStrategyErrorCodes.Forbidden))
+            context.Result = new ObjectResult(
+                Response<object>.Fail(
+                    EnterpriseStrategyErrorCodes.Forbidden,
+                    StatusCodes.Status403Forbidden,
+                    correlation.CorrelationId))
             {
                 StatusCode = StatusCodes.Status403Forbidden
             };

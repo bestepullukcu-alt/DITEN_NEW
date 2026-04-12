@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Diten.Application.Handlers.TaskHandlers.QueryHandlers;
 
-public class GetTaskByIdHandler : IRequestHandler<GetTaskByIdQuery, ServiceResponse<TaskResponse>>
+public class GetTaskByIdHandler : IRequestHandler<GetTaskByIdQuery, Response<TaskResponse>>
 {
     private readonly ITaskRepository _taskRepository;
 
@@ -17,13 +17,13 @@ public class GetTaskByIdHandler : IRequestHandler<GetTaskByIdQuery, ServiceRespo
         _taskRepository = taskRepository;
     }
 
-    public async Task<ServiceResponse<TaskResponse>> Handle(GetTaskByIdQuery request, CancellationToken cancellationToken)
+    public async Task<Response<TaskResponse>> Handle(GetTaskByIdQuery request, CancellationToken cancellationToken)
     {
         var task = await _taskRepository.GetByIdAsync(request.Id);
 
         if (task == null)
         {
-            return ServiceResponse<TaskResponse>.ReturnError("Task not found.");
+            return Response<TaskResponse>.Fail(ResultErrorCodes.NotFound, 404);
         }
 
         var response = new TaskResponse
@@ -34,6 +34,6 @@ public class GetTaskByIdHandler : IRequestHandler<GetTaskByIdQuery, ServiceRespo
             CreatedDate = task.CreatedDate
         };
 
-        return ServiceResponse<TaskResponse>.ReturnSuccess(response);
+        return Response<TaskResponse>.Ok(response);
     }
 }

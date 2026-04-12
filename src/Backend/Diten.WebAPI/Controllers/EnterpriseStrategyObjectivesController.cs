@@ -26,12 +26,12 @@ public sealed class EnterpriseStrategyObjectivesController : EnterpriseStrategyA
 
     [HttpGet]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ObjectiveView)]
-    public async Task<ActionResult<ApiResponseEnvelope<PagedResponseDto<ObjectiveDto>>>> List([FromQuery] PagedRequestDto request, CancellationToken ct)
+    public async Task<ActionResult<Response<PagedResponseDto<ObjectiveDto>>>> List([FromQuery] PagedRequestDto request, CancellationToken ct)
         => HandleResult(await _mediator.Send(new ListObjectivesQuery { Request = request }, ct), _correlation.CorrelationId);
 
     [HttpPost]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ObjectiveCreate)]
-    public async Task<ActionResult<ApiResponseEnvelope<ObjectiveDto>>> Create([FromBody] ObjectiveDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<ObjectiveDto>>> Create([FromBody] ObjectiveDto body, CancellationToken ct)
         => HandleResult(await _mediator.Send(new CreateObjectiveCommand
         {
             Objective = body,
@@ -41,12 +41,12 @@ public sealed class EnterpriseStrategyObjectivesController : EnterpriseStrategyA
 
     [HttpGet("{objectiveId}")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ObjectiveView)]
-    public async Task<ActionResult<ApiResponseEnvelope<ObjectiveDetailDto>>> Get(string objectiveId, CancellationToken ct)
+    public async Task<ActionResult<Response<ObjectiveDetailDto>>> Get(string objectiveId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetObjectiveByIdQuery { ObjectiveId = objectiveId }, ct), _correlation.CorrelationId);
 
     [HttpPut("{objectiveId}")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ObjectiveEdit)]
-    public async Task<ActionResult<ApiResponseEnvelope<ObjectiveDto>>> Update(string objectiveId, [FromBody] ObjectiveDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
+    public async Task<ActionResult<Response<ObjectiveDto>>> Update(string objectiveId, [FromBody] ObjectiveDto body, [FromHeader(Name = "If-Match")] int expectedVersion, CancellationToken ct)
         => HandleResult(await _mediator.Send(new UpdateObjectiveCommand
         {
             ObjectiveId = objectiveId,
@@ -58,7 +58,7 @@ public sealed class EnterpriseStrategyObjectivesController : EnterpriseStrategyA
 
     [HttpPatch("{objectiveId}/status")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ObjectiveActivate)]
-    public async Task<ActionResult<ApiResponseEnvelope<ObjectiveDto>>> ChangeStatus(string objectiveId, [FromBody] StatusChangeRequestDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<ObjectiveDto>>> ChangeStatus(string objectiveId, [FromBody] StatusChangeRequestDto body, CancellationToken ct)
         => HandleResult(await _mediator.Send(new ChangeObjectiveStatusCommand
         {
             ObjectiveId = objectiveId,
@@ -70,7 +70,7 @@ public sealed class EnterpriseStrategyObjectivesController : EnterpriseStrategyA
 
     [HttpPost("{objectiveId}/archive")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ObjectiveArchive)]
-    public async Task<ActionResult<ApiResponseEnvelope<ObjectiveDto>>> Archive(string objectiveId, [FromBody] MutationMetadataDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<ObjectiveDto>>> Archive(string objectiveId, [FromBody] MutationMetadataDto body, CancellationToken ct)
         => HandleResult(await _mediator.Send(new ArchiveObjectiveCommand
         {
             ObjectiveId = objectiveId,
@@ -81,7 +81,7 @@ public sealed class EnterpriseStrategyObjectivesController : EnterpriseStrategyA
 
     [HttpPost("{objectiveId}/restore")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ObjectiveEdit)]
-    public async Task<ActionResult<ApiResponseEnvelope<ObjectiveDto>>> Restore(string objectiveId, [FromBody] MutationMetadataDto body, CancellationToken ct)
+    public async Task<ActionResult<Response<ObjectiveDto>>> Restore(string objectiveId, [FromBody] MutationMetadataDto body, CancellationToken ct)
         => HandleResult(await _mediator.Send(new RestoreObjectiveCommand
         {
             ObjectiveId = objectiveId,
@@ -92,16 +92,16 @@ public sealed class EnterpriseStrategyObjectivesController : EnterpriseStrategyA
 
     [HttpGet("{objectiveId}/initiatives")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ObjectiveView)]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<InitiativeStrategyLinkViewDto>>>> Initiatives(string objectiveId, CancellationToken ct)
+    public async Task<ActionResult<Response<IReadOnlyList<InitiativeStrategyLinkViewDto>>>> Initiatives(string objectiveId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetObjectiveInitiativesQuery { ObjectiveId = objectiveId }, ct), _correlation.CorrelationId);
 
     [HttpGet("{objectiveId}/projects")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ObjectiveView)]
-    public async Task<ActionResult<ApiResponseEnvelope<IReadOnlyList<ProjectStrategyLinkViewDto>>>> Projects(string objectiveId, CancellationToken ct)
+    public async Task<ActionResult<Response<IReadOnlyList<ProjectStrategyLinkViewDto>>>> Projects(string objectiveId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetObjectiveProjectsQuery { ObjectiveId = objectiveId }, ct), _correlation.CorrelationId);
 
     [HttpGet("{objectiveId}/alignment-summary")]
     [EnterpriseStrategyPermission(EnterpriseStrategyPermissions.ObjectiveView)]
-    public async Task<ActionResult<ApiResponseEnvelope<ObjectiveAlignmentSummaryDto>>> AlignmentSummary(string objectiveId, CancellationToken ct)
+    public async Task<ActionResult<Response<ObjectiveAlignmentSummaryDto>>> AlignmentSummary(string objectiveId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new GetObjectiveAlignmentSummaryQuery { ObjectiveId = objectiveId }, ct), _correlation.CorrelationId);
 }

@@ -4,7 +4,7 @@ using MediatR;
 
 namespace Diten.Application.Queries.DemandIdeaQueries;
 
-public sealed class GetRelatedDemandIdeasQuery : IRequest<Result<IReadOnlyList<RelatedIdeaItemDto>>>
+public sealed class GetRelatedDemandIdeasQuery : IRequest<Response<IReadOnlyList<RelatedIdeaItemDto>>>
 {
     public string? Title { get; set; }
     public string? RequestType { get; set; }

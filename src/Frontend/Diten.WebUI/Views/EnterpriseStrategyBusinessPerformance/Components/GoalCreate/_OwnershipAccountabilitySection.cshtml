@@ -19,10 +19,9 @@
       </select>
     </div>
     <div class="col-12 col-md-4 form-control-validation">
-      <label for="goal-owner-person" class="form-label">Current Owner Person</label>
-      <select id="goal-owner-person" class="form-select">
-        <option value="">Select current owner person...</option>
-      </select>
+      <label for="goal-owner-person-display" class="form-label">Current Owner Person</label>
+      <input id="goal-owner-person-display" class="form-control bg-light" readonly tabindex="-1" placeholder="Auto-filled from selected position" />
+      <input id="goal-owner-person" type="hidden" />
       <div id="goal-owner-person-hint" class="form-text">Current Owner Person resolves automatically from the active incumbent when one exists.</div>
     </div>
     <div class="col-12 col-md-6 form-control-validation">

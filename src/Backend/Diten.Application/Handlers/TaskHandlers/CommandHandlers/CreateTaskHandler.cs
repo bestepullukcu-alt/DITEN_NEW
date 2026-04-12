@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Diten.Application.Handlers.TaskHandlers.CommandHandlers;
 
-public class CreateTaskHandler : IRequestHandler<CreateTaskCommand, ServiceResponse<string>>
+public class CreateTaskHandler : IRequestHandler<CreateTaskCommand, Response<string>>
 {
     private readonly ITaskRepository _taskRepository;
 
@@ -17,7 +17,7 @@ public class CreateTaskHandler : IRequestHandler<CreateTaskCommand, ServiceRespo
         _taskRepository = taskRepository;
     }
 
-    public async Task<ServiceResponse<string>> Handle(CreateTaskCommand request, CancellationToken cancellationToken)
+    public async Task<Response<string>> Handle(CreateTaskCommand request, CancellationToken cancellationToken)
     {
         var task = new TaskAggregate
         {
@@ -28,6 +28,6 @@ public class CreateTaskHandler : IRequestHandler<CreateTaskCommand, ServiceRespo
 
         await _taskRepository.AddAsync(task);
 
-        return ServiceResponse<string>.ReturnSuccess(task.Id, "Task created successfully.");
+        return Response<string>.Ok(task.Id, 201);
     }
 }

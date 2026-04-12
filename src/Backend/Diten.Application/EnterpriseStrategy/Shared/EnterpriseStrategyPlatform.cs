@@ -315,17 +315,17 @@ public static class EnterpriseStrategyResult
     public static bool IsStaleWrite(int expectedVersion, int currentVersion)
         => expectedVersion > 0 && expectedVersion != currentVersion;
 
-    public static Result<T> Forbidden<T>(string message = "Forbidden")
-        => Result<T>.Failure(EnterpriseStrategyErrorCodes.Forbidden, Build(message));
+    public static Response<T> Forbidden<T>(string message = "Forbidden")
+        => Response<T>.Fail(EnterpriseStrategyErrorCodes.Forbidden, Build(message));
 
-    public static Result<T> DependencyUnavailable<T>(string message = "Dependency unavailable")
-        => Result<T>.Failure(EnterpriseStrategyErrorCodes.DependencyUnavailable, Build(message));
+    public static Response<T> DependencyUnavailable<T>(string message = "Dependency unavailable")
+        => Response<T>.Fail(EnterpriseStrategyErrorCodes.DependencyUnavailable, Build(message));
 
-    public static Result<T> StaleVersion<T>(string message = "Record has been updated by another request")
-        => Result<T>.Failure(EnterpriseStrategyErrorCodes.StaleVersion, Build(message));
+    public static Response<T> StaleVersion<T>(string message = "Record has been updated by another request")
+        => Response<T>.Fail(EnterpriseStrategyErrorCodes.StaleVersion, Build(message));
 
-    public static Result<T> Validation<T>(string message = "Validation failed")
-        => Result<T>.Failure(EnterpriseStrategyErrorCodes.ValidationError, Build(message));
+    public static Response<T> Validation<T>(string message = "Validation failed")
+        => Response<T>.Fail(EnterpriseStrategyErrorCodes.ValidationError, Build(message));
 
     private static Dictionary<string, List<string>> Build(string message)
         => new(StringComparer.OrdinalIgnoreCase) { ["general"] = new() { message } };
